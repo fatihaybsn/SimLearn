@@ -1940,6 +1940,84 @@
         "V04",
         "V06"
       ]
+    },
+    {
+      "id": "M25",
+      "name": "Kalibrasyon ve reddetme",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C25"
+      ],
+      "scenario_ids": [
+        "S10",
+        "S13"
+      ],
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r22",
+        "technical.md#r23"
+      ],
+      "inputs": [
+        "Val logitleri ve etiketleri",
+        "veya dondurulmuş T ile test confidence",
+        "reliability kovaları"
+      ],
+      "outputs": [
+        "Kalibrasyon T ve val eşik politikası",
+        "reliability ve coverage raporu"
+      ],
+      "parameters": {
+        "temperature_default": 1,
+        "min_T": 0.05,
+        "max_T": 20,
+        "default_threshold": null
+      },
+      "formulas": {
+        "calibrated_p": "softmax(z/T)",
+        "fit": "argmin(T>0) mean(logsumexp(z/T)−z_y/T)",
+        "ECE": "Σ_b n_b/N·abs(acc_b−conf_b)",
+        "coverage": "accepted/N",
+        "brier": "mean(Σ_k (p_k−1[y=k])²)"
+      },
+      "algorithm_steps": [
+        "Val ile T’yi fit et veya demo T ile sonucu karşılaştır.",
+        "Kovaları confidence ve accuracy üzerinden oluştur.",
+        "Eşiği val üzerinde ölç ve dondur.",
+        "Testte sabit ayarı kullan, yeniden fit etme."
+      ],
+      "visual_steps": [
+        "T 1→2 olasılık izini ve aynı argmax’ı göster",
+        "Reliability scatter ve destek",
+        "Eşik→coverage ve kabul accuracy ilişkisi"
+      ],
+      "engine_only": [
+        "log(T) ∈ [log(.05),log(20)] üzerinde deterministic golden-section minimizasyonu; max 80 adım veya interval ≤1e−8. NLL eşitliğinde T=1 içerdeyse T=1.",
+        "Her kova [lo,hi), son kova sağ kapalı. Boş kovaya ECE katkısı 0.",
+        "Coverage 0 ise selective_accuracy null."
+      ],
+      "intermediate_values": {
+        "S13": {
+          "ece": 0.15,
+          "coverage": 0.5,
+          "selective_accuracy": 1
+        }
+      },
+      "state_changes": [
+        "val_decision_policy_draft → frozen_policy",
+        "test_predictions → calibration_report"
+      ],
+      "guards": [
+        "Kalibrasyon fit girdisi daima val kalibrasyon bölümü.",
+        "Test düşük performansında T veya threshold değişmez."
+      ],
+      "operation_ids": [
+        "O25"
+      ],
+      "visualization_ids": [
+        "V05",
+        "V06"
+      ]
     }
   ]
 }

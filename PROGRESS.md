@@ -23,12 +23,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G14 | O23 S13 confusion, pay/payda, top-k/NLL ve bağımsız OvR. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G15 | O30 dondurulmuş val yürütümü, O19 seçim ve early stop. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G16 | S14/O26 atomik checkpoint, E14 restore, L060 sampler planı ve ayrı çıkarım şeması. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G17 | O25 kalibrasyon ve reddetme, val-only temperature fit. |
-| Başlanmadı | G18–G21 | G17 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G17 | O25 temperature fit, reliability/ECE, coverage ve L059 val politika taslağı. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G18 | O26 protokol fingerprint'i, O22 dondurulmuş çıkarım ve test. |
+| Başlanmadı | G19–G21 | G18 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Checkpoint ve sürdürme](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=checkpoint), doğrulama ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Kalibrasyon ve reddetme](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=calibration), checkpoint ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -175,9 +176,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V04/V06 ve E01/E03/E11/E13/E14/E15. JSON indirme, kesilmiş dosya ve inference yükleme reddi, geçerli restore, raycast ve alan seçimi, 4× oynatma, kamera ve geçmişin korunması doğrulandı. [1366×768 iki iz](tests/evidence/g16-devam.png), [dosya](tests/evidence/g16-dosya.png), [genel](tests/evidence/g16-genel.png) ve [1920×1080 çıkarım](tests/evidence/g16-cikarim.png). 120 kare SwiftShader yakın 5,5 FPS (p95 348,8 ms), genel 8,0 FPS (p95 229,2 ms). GPU hedefi açık.
 - **Aşama sınırı** · S14 checkpoint analitik epoch durumudur. Üretim reçetesine ait veri ve runtime G20/G22'de doğrulanır. G17 politika taslağı, G18 S10 paket ve test yetkilendirmesi ayrı aşamalardır.
 
+### G17 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 106/106. C25/M25/O25, z=[2,1,0] logitlerinde T=1→2 argmax 0. S13 güven kovalarında .65↔.5 ve .85↔1, ECE .15. τ .75 için 2/4 coverage, 2/2 kabul doğruluğu. Eşiklik, boş kova ve sıfır kabul doğrulandı.
+- **Val ve portlar** · E12 Q05/O30 L053, gerçek O30 sayısal QA çıktısı ve ayrık calibration grubuyla sınandı. Analitik iç minimum T=2/log(6), kaynak log-T aralığı ve 1e−8 duruş kuralı, T=1 tie, sabit tam argmax, NLL/Brier, yanlış test/selection kaynağının reddi ve L059 frozen paket sözleşmesi doğrulandı. Varsayılan val kova kenarları [0,.2,.4,.6,.8,1] olarak taslakla sürümleniyor. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E12/E13. T ve sınıf seçimi, iki kova ve kimlikli confidence satırları, τ=.75 ve τ=1, eksik val Q01, genel/yakın görünüm, kamera, 4× oynatma ve geçmiş. [1366×768 temperature](tests/evidence/g17-temperature.png), [genel](tests/evidence/g17-genel.png), [1920×1080 reliability](tests/evidence/g17-guven.png). 120 kare SwiftShader yakın 6,8 FPS (p95 433,4 ms), genel 10,2 FPS (p95 139,5 ms). GPU hedefi açık.
+- **Aşama sınırı** · S13 hedefi bağımsız analitik probdur. Val fit otomatik QA'da izinli O30 satırlarıyla yürütüldü. Sahaya ait val girdisi ve G18 L066 dondurulmuş test raporu kendi koşullarına bağlıdır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G17. O25'te S13 bağımsız temperature/reliability/reject problarını, L053 doğal val fit guard'ını ve O26'ya sürümlü L059 politika taslağını bağla. E12 ve V05/V06 motor ve 3B kabulünü doğrula.
+- `simlearn/remaining-stages` dalında sıradaki aşama G18. E07 ile O26 fingerprint ve ölçüm protokolünü kilitle. E08/E09 ve O22 ile S10 epoch 3 ile S13 standalone'ı aynı 100 temsili satıra bağla. O23 matrisi, O25 locked raporu, karar-sonrası etiket, digest sabitliği ve tek kare yolunu doğrula.
 
 ## Açık konular
 

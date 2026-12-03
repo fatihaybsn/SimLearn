@@ -55,7 +55,7 @@ export function createValidationRun(getBackbone=()=>null,getSplit=()=>null){
     }catch(err){if(!(err instanceof ValidationInputError||err instanceof BackboneInputError))throw err;error=err.message;}
     const steps=error?[['O30','blocked']]:[['O30','ready'],
       ...result.epochs.flatMap((row,i)=>row.selection?[['O30','val',i],['O19','select',i]]:[['O30','calibration',i]]),
-      ['O19','publish',result.epochs.length-1]];
+      [result.selection?'O19':'O30','publish',result.epochs.length-1]];
     const history=steps.map(([op_id,type,operand],index)=>freeze({
       op_id,type,operand,index,scenario_id:config.source==='s10'?'S10':'S09',branch_id:id,snapshot_id:id+'/'+index,
       event_id:index===0?event_id:type==='publish'&&result.selection?.stop?'E06':config.source==='s10'&&index===1?'E10':'E03',
@@ -92,7 +92,8 @@ export function createValidationRun(getBackbone=()=>null,getSplit=()=>null){
     if(snapshot.state!=='Q05'||stale())return null;
     const {report,lr}=result.epochs.at(-1);
     if(!result.selection)return freeze({...snapshot,id:'selection.calibration_rows',connection:'L053',rows:report.rows,
-      splitVersion:report.snapshot.splitVersion});
+      splitVersion:report.snapshot.splitVersion,recipeId:report.snapshot.recipeId,weightsVersion:report.snapshot.version,
+      testLock:report.testLock});
     return freeze({...snapshot,id:'selection.best',best:result.selection.best,logs:result.selection.logs,
       stop:result.selection.stop,badEpochs:result.selection.badEpochs,valRows:report.rows??null,
       splitVersion:result.splitVersion??null,baseline:report.baseline??null,lr,test_lock:true});

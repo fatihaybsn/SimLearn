@@ -174,6 +174,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O26/O15/O17 · L058/L060 · V06 | [S14 dalı](scenes/simlearn-cnn/state/checkpoint-run.js) O19 en iyi snapshot referansını korur. L060 restore sampler planından sonra ilk üç batch ID ve O17 commit'i kesintisiz yürütümle eşleşir. |
 | E01/E03/E11/E13/E14/E15 · Q02/Q08 | [3B sahne](scenes/simlearn-cnn/world/checkpoint-view.js) iki geometrik koşu ve seçilebilir alanlar, [dosya paneli](scenes/simlearn-cnn/world/checkpoint-controls.js) JSON indirme ve geçmişi koruyan E14 içe alımı. [G16 testleri](tests/g16.test.mjs) ayrı çıkarım şemasını, kapalı kilidi ve eşleşmeyi doğrular. L059 ve test açılışı G17–G18. |
 
+### G17 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C25/M25 · S13 · O25 · V05 | [Kalibrasyon motoru](scenes/simlearn-cnn/engine/calibration.js) stabil softmax, z/T ve argmax, doğru kova uçları ve ECE katkıları. ECE .15, coverage .5, selective accuracy 1. Güven eşiğe eşitse kabul. Boş kova sıfır katkı, coverage 0 ise selective accuracy null. |
+| E12 · L053/L059 · V06 | [Kalibrasyon dalı](scenes/simlearn-cnn/state/calibration-run.js) yalnız O30 val calibration portu. Deterministik 80-adım veya 1e−8 log-T fit, T=1 tie ve NLL/Brier. Salt okunur taslak [O26](scenes/simlearn-cnn/engine/checkpoint.js) tarafından θ/split/reçete guard'ıyla alınır. S13 probu politika portu yayımlamaz. |
+| E01/E03/E11/E12/E13/E15 | [3B alan](scenes/simlearn-cnn/world/calibration-view.js) iki T için hacimli sınıf değerleri, confidence/accuracy kovaları, örnek desteği ve eşik çizgisi. [G17 testleri](tests/g17.test.mjs), kaynak örneği, bağımsız NLL optimumu, doğal val kimliği ve test kaynaklı fit reddini doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

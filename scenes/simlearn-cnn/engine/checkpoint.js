@@ -1,5 +1,6 @@
 import { deepSnapshot } from './validation.js';
 import { sequence } from './rng.js';
+import { freezeDecisionPolicy } from './calibration.js';
 
 const freeze=Object.freeze;
 export const resumeFormat='simlearn.resume/v1';
@@ -110,9 +111,11 @@ export async function restoreCheckpoint(input,contract){
   return item;
 }
 
-export async function createInferenceBundle({theta,bn,contract,policy,provenance,reference}){
+export async function createInferenceBundle({theta,bn,contract,policy,policyDraft,provenance,reference}){
   common(contract);weightsAndBN(theta,bn);
-  ensure(policy&&['analytic','protocol_fixture','live'].includes(provenance)&&nonempty(reference),'Inference politika ve köken bilgisi eksik.');
+  ensure((policy||policyDraft)&&['analytic','protocol_fixture','live'].includes(provenance)&&nonempty(reference),'Inference politika ve köken bilgisi eksik.');
+  const resolved=policyDraft?freezeDecisionPolicy(policyDraft,{weightsVersion:theta.version,
+    splitVersion:contract.split,recipeId:contract.recipe}):policy;
   const model=freeze({version:theta.version,parameters:theta.parameters});
-  return envelope(inferenceFormat,{theta:model,bn,contract,policy,provenance,reference,testLock:true});
+  return envelope(inferenceFormat,{theta:model,bn,contract,policy:resolved,provenance,reference,testLock:true});
 }

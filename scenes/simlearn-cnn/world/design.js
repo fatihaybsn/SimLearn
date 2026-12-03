@@ -96,6 +96,7 @@ export function makeDesign() {
 
 export const valueText = (value) => {
   if (value === undefined) return '·';
+  if (value === null) return 'Tanımsız';
   if (Object.is(value, -0) || value === 0) return '0';
   return String(Number(value.toPrecision(5))).replace('-', '−');
 };

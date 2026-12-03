@@ -833,6 +833,35 @@
         "selection.patience": "resume_only",
         "weights.config": "resume_only"
       }
+    },
+    {
+      "id": "O25",
+      "name": "Kalibrasyon ve coverage",
+      "mechanism_ids": [
+        "M25"
+      ],
+      "reads": [
+        "selection.calibration_rows",
+        "eval.test_rows",
+        "eval.policy"
+      ],
+      "writes": [
+        "eval.policy",
+        "eval.calibration"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Val’da fit ve threshold keşfi ile aday T/τ üret.",
+        "Kilitten sonra T/τ salt okunur; reliability/coverage raporunu üret."
+      ],
+      "guard": [
+        "Kilitli koşuda yalnız rapor yazılabilir.",
+        "S13 analitik alt paneli test kararını etkileyemez."
+      ],
+      "write_scope": {
+        "eval.policy": "unfrozen_validation_or_isolated_demo_only",
+        "eval.calibration": "validation_or_frozen_test_report"
+      }
     }
   ],
   "connections": [
@@ -1357,6 +1386,24 @@
       "target_field": "control.resume_batch_plan",
       "condition": "resume",
       "description": "Resume sampler durumu ve başlangıç offset."
+    },
+    {
+      "id": "L059",
+      "from_operation": "O25",
+      "to_operation": "O26",
+      "source_field": "eval.policy",
+      "target_field": "eval.policy",
+      "condition": "freeze",
+      "description": "Kalibrasyon/karar ayarı bundle içine konur."
+    },
+    {
+      "id": "L066",
+      "from_operation": "O22",
+      "to_operation": "O25",
+      "source_field": "eval.test_rows",
+      "target_field": "eval.test_rows",
+      "condition": "post_test",
+      "description": "Kilitli reliability/coverage değerlendirmesi."
     }
   ],
   "visualization_requirements": [
@@ -1525,6 +1572,15 @@
       "operation_ids": [],
       "effect": "Varsayılan senaryo girdileri ve RNG ile yeni branch. Geçmiş salt okunur kalır.",
       "state_policy": "Yeni branch ve ilk senaryo durumu çözülür. Zorunlu girdi eksikse Q01, aksi halde Q02."
+    },
+    {
+      "id": "E12",
+      "name": "Val kalibrasyonu / eşik önerisi",
+      "trigger": "ui_validation_calibration",
+      "operation_ids": [
+        "O25"
+      ],
+      "effect": "Val-only fit veya threshold seçiminin karşılaştırmasını aç."
     }
   ],
   "states": [
@@ -1994,6 +2050,35 @@
         "O19"
       ],
       "mutability": "before_protocol_freeze"
+    },
+    {
+      "id": "TEMPERATURE",
+      "scope": "val fit veya analitik",
+      "type": "positive_float",
+      "default": 1,
+      "domain": [
+        0.05,
+        20
+      ],
+      "affects_operation_ids": [
+        "O25",
+        "O26",
+        "O22"
+      ],
+      "mutability": "before_protocol_freeze_or_separate_demo"
+    },
+    {
+      "id": "REJECT_THRESHOLD",
+      "scope": "val veya analitik",
+      "type": "nullable_float",
+      "default": null,
+      "domain": "null veya [0,1]",
+      "affects_operation_ids": [
+        "O25",
+        "O26",
+        "O22"
+      ],
+      "mutability": "before_protocol_freeze_or_separate_demo"
     }
   ],
   "objects": [

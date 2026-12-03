@@ -13,6 +13,7 @@ import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './op
 import { attachTrainingPanel,trainingPanelMarkup,trainingReadout } from './training-controls.js';
 import { attachImbalancePanel,imbalancePanelMarkup,imbalanceReadout } from './imbalance-controls.js';
 import { attachMetricPanel,metricPanelMarkup,metricReadout } from './metric-controls.js';
+import { attachCalibrationPanel,calibrationPanelMarkup,calibrationReadout } from './calibration-controls.js';
 import { attachCheckpointPanel,checkpointPanelMarkup,checkpointReadout } from './checkpoint-controls.js';
 import { attachValidationPanel,validationPanelMarkup,validationReadout } from './validation-controls.js';
 
@@ -89,7 +90,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="imbalance">Dengesizlik</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="metrics">Metrikler</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="validation">Doğrulama</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="checkpoint">Checkpoint</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="checkpoint">Checkpoint</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="calibration">Kalibrasyon</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -125,6 +127,7 @@ export function attachControls(canvas, navigation, session, signal) {
     metricPanelMarkup(),
     validationPanelMarkup(),
     checkpointPanelMarkup(),
+    calibrationPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -177,6 +180,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderImbalance=attachImbalancePanel(imbalancePanel,session,signal);
   const metricPanel=find('.sl-metrics');
   const renderMetric=attachMetricPanel(metricPanel,session,signal);
+  const calibrationPanel=find('.sl-calibration');
+  const renderCalibration=attachCalibrationPanel(calibrationPanel,session,signal);
   const checkpointPanel=find('.sl-checkpoint');
   const renderCheckpoint=attachCheckpointPanel(checkpointPanel,session,signal);
   const validationPanel=find('.sl-validation');
@@ -247,6 +252,7 @@ export function attachControls(canvas, navigation, session, signal) {
     const metrics=frame.mode==='metrics';
     const validation=frame.mode==='validation';
     const checkpoint=frame.mode==='checkpoint';
+    const calibration=frame.mode==='calibration';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
@@ -254,7 +260,7 @@ export function attachControls(canvas, navigation, session, signal) {
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
         loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',
-        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme'}[frame.mode];
+        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme',calibration:'Kalibrasyon ve reddetme'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -270,6 +276,7 @@ export function attachControls(canvas, navigation, session, signal) {
       metricPanel.hidden=!metrics;
       validationPanel.hidden=!validation;
       checkpointPanel.hidden=!checkpoint;
+      calibrationPanel.hidden=!calibration;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -297,7 +304,7 @@ export function attachControls(canvas, navigation, session, signal) {
       splitting?(snapshot.state==='Q08'&&frame.result?.output?'1':'0'):
       rgb?(snapshot.state==='Q08'&&!frame.stale?String(frame.result.items.length):'0'):
       optimizer&&frame.result?.next?(!frame.stale&&['commit','forward','loss','publish'].includes(snapshot.type)?'1':'0'):
-      convolution?String(snapshot.committed):((snapshot.state==='Q08'||validation&&snapshot.state==='Q05')&&!frame.stale?'1':'0');
+      convolution?String(snapshot.committed):((snapshot.state==='Q08'||(validation||calibration)&&snapshot.state==='Q05')&&!frame.stale?'1':'0');
     phase.textContent=snapshot.index+'/'+totalSteps;
     if (intake) {
       const readout=intakeReadout(frame);
@@ -414,6 +421,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderMetric(frame);
+      return;
+    }
+    if (calibration) {
+      const readout=calibrationReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderCalibration(frame);
       return;
     }
     if (checkpoint) {

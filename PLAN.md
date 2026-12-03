@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G16 tamamlandı. G17, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G17 tamamlandı. G18, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -87,6 +87,7 @@ flowchart LR
 | Sınıf dengesizliği `(−48.6,0,−16.4)` | Doğal, beklenen ve gerçekleşen sınıf desteği 3B hacimlerle karşılaştırılır. L056 CE ağırlığı, L057 replacement sırası. Focal eğrisi aynı p ekseninde CE ile görünür. |
 | Metrikler `(57.8,0,−25.25)` | O23 confusion hücresinden S13 satırlarına ve sınıf pay/paydasına geçilir. Bağımsız OvR eşiği PR/ROC işaretçisini taşır. L067 hücre adresi G19 hata incelemesine gider. |
 | Doğrulama ve seçim `(37.9,0,−27.5)` | O30 val CE/Macro F1 ile O19 snapshot ve sayaç bağı. Ayrı kalibrasyon portu ve kapalı test geçidi aynı 3B alandadır. |
+| Checkpoint ve kalibrasyon `(15,0,−36.1)`, `(36.8,0,−38.05)` | O26 epoch sınırı ve iki sürdürme yolu. O25 logit ve confidence hacimleri, güven kovaları ve eşik çizgisi O30 ile O26 arasında. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -287,6 +288,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Stabil softmax z/T, val-only deterministic golden-section log T [log(.05),log(20)], 80 adım veya aralık ≤1e−8 ve kaynak tie kuralı. Reliability bin, ECE, NLL/Brier, coverage ve selective accuracy.
 - **3B, kontrol ve bağ** · Logit vektöründen güven hacmine T karşılaştırması. Bin seçimiyle örnek desteği ve kabul çizgisi. Q05 val taslağı O26'ya. S13 bağımsız demo ayarları kendi izini yönetir.
 - **Kabul** · T=1→2 argmax değişmez, ECE .15, coverage .5 ve accept accuracy 1, confidence=τ kabul, sıfır kabulde null. Boş kova ve T=1 tie. Test kaynaklı fit reddi.
+
+**G17 uygulama kaydı.** S13 temperature ve reliability kaynak probları ayrıdır. O25 yalnız Q05/O30 L053 kalibrasyon portundan fit eder. E12, arşivlenmiş sonuç ve T=1 karşılaştırmasını açar. Varsayılan bağlı val raporu `o25-f64-v1` için [0,.2,.4,.6,.8,1] kova kenarlarını kullanır ve taslakta saklar. O26 L059 taslağını θ, split ve reçete eşleşmesiyle dondurur. Eşik val üzerinde kullanıcı girdisiyle seçilir, kaynak otomatik bir politika seçme hedefi tanımlamaz. L066 test raporu G18 kapsamındadır.
 
 ### G18 · Dondurulmuş çıkarım ve kilitli test
 

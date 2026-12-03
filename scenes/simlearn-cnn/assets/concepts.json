@@ -298,6 +298,19 @@
         "technical.md#r25",
         "technical.md#r28"
       ]
+    },
+    {
+      "id": "C25",
+      "name": "Kalibrasyon ve reddetme",
+      "description": "Val üzerinde sıcaklık, reliability, ECE, coverage ve seçici accuracy.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "OOD algılama garantileri ve kalibrasyon yöntemleri kataloğu.",
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r22",
+        "technical.md#r23"
+      ]
     }
   ],
   "edges": [
