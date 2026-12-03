@@ -374,6 +374,30 @@
         "from_scratch_trainable": "all model params",
         "from_scratch_optimizer_groups": "conv/head W decay; BN affine + bias no decay"
       }
+    },
+    {
+      "id": "O11",
+      "name": "BatchNorm dönüşümü ve running izini hesapla",
+      "mechanism_ids": [
+        "M11"
+      ],
+      "reads": [
+        "fwd.conv",
+        "weights.bn",
+        "weights.theta"
+      ],
+      "writes": [
+        "fwd.bn_trace",
+        "fwd.bn_pending"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Train ise istatistik ve önerilen running buffer üret.",
+        "Eval ise dondurulmuş buffer oku, güncelleme üretme."
+      ],
+      "guard": [
+        "Bir train micro-batch içindeki ileri izde yeni buffer bir sonraki micro-batch için pending durumuna yazılır."
+      ]
     }
   ],
   "connections": [
@@ -655,6 +679,15 @@
       "target_field": "fwd.gap",
       "condition": "always",
       "description": "Ana ağ/transfer GAP → dropout/identity."
+    },
+    {
+      "id": "L027",
+      "from_operation": "O09",
+      "to_operation": "O11",
+      "source_field": "fwd.conv",
+      "target_field": "fwd.conv",
+      "condition": "main_blocks",
+      "description": "Conv→BatchNorm."
     }
   ],
   "visualization_requirements": [
@@ -1052,6 +1085,35 @@
       "affects_operation_ids": [
         "O10",
         "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "BN_MODE",
+      "scope": "S05/katman izleme",
+      "type": "enum",
+      "default": "train",
+      "domain": [
+        "train",
+        "eval"
+      ],
+      "affects_operation_ids": [
+        "O11"
+      ],
+      "mutability": "analytic_or_runtime_owned"
+    },
+    {
+      "id": "BN_MOMENTUM",
+      "scope": "scratch model branch",
+      "type": "float",
+      "default": 0.1,
+      "domain": [
+        0,
+        1
+      ],
+      "affects_operation_ids": [
+        "O11",
         "O28"
       ],
       "mutability": "new_branch"

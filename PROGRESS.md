@@ -13,8 +13,8 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G04 | S02 RGB, O31 dosya/EXIF, O06 train artırma, O05 geometri ve CHW, O27 NCHW. Sayısal, CLI ve tarayıcı kabulleri geçti. |
 | Tamamlandı | G05 | S03/S04/S06/S07 için O07 affine ve logit, O08 aktivasyon ve eğim, O13 başlatma. Motor, CLI ve tarayıcı kabulü geçti. |
 | Tamamlandı | G06 | O10 max, average, GAP, yerel geri dağıtım ve O12 alıcı alan hesabı. S04/S06/S07, motor, CLI ve tarayıcı kabulleri geçti. |
-| Devam ediyor | — | Aktif geliştirme yok. |
-| Başlanmadı | G07–G21 | Sıradaki aşama **G07 · BatchNorm ve running durum**. Kullanıcı komutu bekleniyor. |
+| Devam ediyor | G07 | O11 sayısal motoru, S05 dalı ve ilk testler hazır. 3B sahne, portların kullanıcı akışı ve tarayıcı kabulü sırada. |
+| Başlanmadı | G08–G21 | G07 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
@@ -92,8 +92,15 @@ Güncelleme · 03.12.2026
 - **Görsel kanıt** · [1920×1080 Max ve eşitlik](tests/evidence/g06-max.png), [1920×1080 geri dağıtım](tests/evidence/g06-gradyan.png), [1920×1080 alıcı alan](tests/evidence/g06-alici-alan.png), [1366×768 stride kıyası](tests/evidence/g06-stride.png), [1366×768 başlık maliyeti](tests/evidence/g06-maliyet.png) ve [1366×768 genel](tests/evidence/g06-genel.png). RTX 3050 Ti ile 120 karelik yakın RF ve genel görünüm ölçümleri yaklaşık 60 FPS.
 - **Aşama sınırı** · O10 pooling/GAP ve yerel geri dağıtım hazır. S06 alıcı alanı geometrik katman desteğidir. O12’nin tam topolojisi, O28 backbone yürütümü ve uçtan uca gradyan kendi aşamalarındadır.
 
+### G07 · Devam noktası
+
+- GitHub çalışma dalı `simlearn/remaining-stages`. Kullanıcı bu çalışma için aşama geçişlerini peşinen onayladı. Her aşamayı ayrı tamamla, motor/Scenie/tarayıcı kabulünü kaydet, PLAN/COVERAGE/PROGRESS dosyalarını güncelle, commit oluştur ve çalışma dalını gönder. Ana dala yazma.
+- Kaynak ZIP'ten S05/C11/M11/O11/L027/L028 ve BN parametreleri çıkarıldı. `engine/batchnorm.js` train/eval, ayrı running adayı, GroupNorm ve iki yerel türev yolunu sağlıyor. `state/bn-run.js` S05 ve konvolüsyon kaynak dalını, snapshot'ı ve E11/E13/E15 akışını kuruyor.
+- `npm test` 53/53 geçti. G07 için S05 forward ve running, dX/γ sayısal farkı, eval türevi, n=1 ve GroupNorm örnek izolasyonu doğrulandı.
+- Sırada `scene.js`, G05 BN giriş portu, dünya geometrisi, kamera, ayarlar, tarayıcı kabulü ve G07 kapanış kaydı var. G08 ancak G07 kabulünden sonra başlar. S09/S11 canlı kabul girdileri için AÇ01/AÇ02 durumunu koru.
+
 ## Açık konular
 
-[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. G01–G06 için açık kabul engeli yoktur. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. G07, yeni aşama komutuyla başlayabilir.
+[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. G01–G06 için açık kabul engeli yoktur. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. G07 devam ediyor. Tamamlanma koşulları PLAN.md içinde.
 
 Her geliştirme aşamasından sonra bu kayda durum, uygulanan bileşen, kaynak/test kimlikleri, çalıştırılan komut ve sonuç, görsel kabul ve kalan engeller eklenir.

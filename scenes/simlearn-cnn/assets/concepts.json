@@ -149,6 +149,19 @@
         "technical.md#r13",
         "technical.md#r14"
       ]
+    },
+    {
+      "id": "C11",
+      "name": "BatchNorm",
+      "description": "Kanal başına batch istatistiği, affine parametre, running buffer ve train/eval davranışı.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "İstatistiksel ispat ve tüm norm aileleri.",
+      "technical_ref": "technical.md#bn",
+      "source_refs": [
+        "technical.md#r15",
+        "technical.md#r16"
+      ]
     }
   ],
   "edges": [

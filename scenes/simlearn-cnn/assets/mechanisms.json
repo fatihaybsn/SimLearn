@@ -898,6 +898,105 @@
         "V02",
         "V06"
       ]
+    },
+    {
+      "id": "M11",
+      "name": "BatchNorm",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C11"
+      ],
+      "scenario_ids": [
+        "S05",
+        "S06",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#bn",
+      "source_refs": [
+        "technical.md#r15",
+        "technical.md#r16"
+      ],
+      "inputs": [
+        "NCHW aktivasyonlar",
+        "gamma, beta",
+        "running buffer",
+        "model modu"
+      ],
+      "outputs": [
+        "Normalize affine çıktı",
+        "mode/istatistik izi",
+        "train için yeni running buffer"
+      ],
+      "parameters": {
+        "eps": 1e-05,
+        "momentum": 0.1,
+        "track_running_stats": true
+      },
+      "formulas": {
+        "train": "mu=mean(x); vb=mean((x−mu)^2); y=gamma·(x−mu)/sqrt(vb+eps)+beta",
+        "running": "stat_new=(1−m)stat_old+m·stat_batch; var_batch=vb·n/(n−1)",
+        "eval": "y=gamma·(x−run_mean)/sqrt(run_var+eps)+beta"
+      },
+      "algorithm_steps": [
+        "Mod ve seçilen kanalı belirle.",
+        "Train için batch mean ve varyansla normalize et.",
+        "Train running istatistiğini güncelle.",
+        "Eval için sabit running istatistiğiyle dönüştür."
+      ],
+      "visual_steps": [
+        "Her kanalda kaç değer toplandığı",
+        "Anlık ve running istatistik çiftleri",
+        "Girdi, normalize ve affine değerler"
+      ],
+      "engine_only": [
+        "Train backward: dHat=dy·gamma; dx=invstd/n·(n·dHat−sum(dHat)−hat·sum(dHat·hat)); dgamma=sum(dy·hat); dbeta=sum(dy).",
+        "Bufferlar optimizer gradienti değildir.",
+        "Frozen BN eval türevi gerekirse dx=dy·gamma·invstd."
+      ],
+      "intermediate_values": {
+        "S05": {
+          "mean": 4,
+          "biased_variance": 5,
+          "unbiased_variance": 6.666666666666667,
+          "normalized": [
+            -1.3416394448610998,
+            -0.4472131482870333,
+            0.4472131482870333,
+            1.3416394448610998
+          ],
+          "running_after": [
+            0.4,
+            1.5666666666666669
+          ],
+          "eval_input": 3,
+          "train_affine": [
+            -1.5124591672916496,
+            -0.17081972243054988,
+            1.1708197224305499,
+            2.5124591672916496
+          ],
+          "eval_affine": 3.6158383574050466
+        }
+      },
+      "state_changes": [
+        "train_bn_buffer_v → train_bn_buffer_v_next",
+        "eval_bn_buffer_v → aynı sürüm"
+      ],
+      "guards": [
+        "Train için kanal başına n>1.",
+        "Eval running buffer içerik ve sürümü korunur."
+      ],
+      "operation_ids": [
+        "O11",
+        "O12",
+        "O28"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
     }
   ]
 }
