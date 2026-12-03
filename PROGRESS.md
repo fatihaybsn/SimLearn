@@ -266,6 +266,19 @@ Aynı Chromium/SwiftShader oturumunda 1046×768 sahne alanı ve 120 kareyle gene
 
 [Genel görünüm](tests/evidence/grafit-genel.png) · [CNN katman ayrıntısı](tests/evidence/grafit-cnn.png)
 
+### Kareden CNN kararına 3B yakın görünüm
+
+03.12.2026 · S02/S06 ana rotasının RGB, CNN ve karar sahneleri gerçek operandları gösteren derinlikli görünümler olarak düzenlendi. S07’de seçili aktivasyon ve Dense çıkışı için küresel düğümler kullanıldı. Koyu grafit üzerinde ışık, sayısal katkının işaretini ve hangi bağlantının etkin olduğunu gösterir.
+
+- **V01 · O31/O06/O05/O27 · L017** · Kaynak kare, kadraj ve ışık işlemi, yeniden boyutlandırma/dolgu, seçili piksel ve R/G/B sayısal yüzeyleri görünür. Altı karelik batch sayfası, seçili örneği çerçeveler. L017 üç kanalın gerçek tensör yüzeyini taşır. CNN’in giriş önizlemesi O27 revizyonundan çözülür.
+- **V02/V03 · O07/O08/O09/O10/O11/O28 · L038** · Yükselen özellik haritaları, gerçek hücrelerden alınmış 5 × 5’e kadar örneklem ve seçili hücrenin hesap düğümü görünür. Pencere çarpımları, BN istatistiği ve affine, ReLU’nun sıfırlaması, MaxPool kazananı, GAP ortalaması ve başlık aynı motor izinden beslenir. O14 aynı örneği ve logitleri ayrı girdiler olarak gösterir. S02 kararında pul için yaklaşık %92,65.
+- **E03/E13 · V06** · Tek adımda hesap imleci bir kez ilerler. Duraklatılmış görünümde sinyal animasyonu ve kamera kendi sürelerinde işlemeye devam eder. Aktarım sırasında seçim indeksleri korunur. Yayımlanmış RGB önizlemesi aynı dalın revizyonundan çözülür, kaynak yeni dala geçince önceki O07/O14 portları geçersizleşir.
+- **Doğrulama** · `npm test` 130/130, Scenie sahne doğrulaması, Chromium’da 21 bölüm ve dört uçtan uca rota. S02 fotoğraf, O09 ve karar görüntüleri normal girişten alındı. S07 ağırlık güncellemesi testi aynı girdide 1,6134 → 1,0418 kaybını doğruladı. Duraklatılmış CNN adımında 120 kare boyunca hesap sürümü sabit kaldı. Chromium/SwiftShader, 1046×768 sahne alanı, 120 kare · genel 9,7 FPS (p95 152,4 ms), O09 yakın görünümü 4,6 FPS (p95 334,6 ms). Donanım hızlandırmalı ölçüm açık.
+- **Dar görünüm** · 960×720’de RGB galerisi ve üç kanal sayısal yüzeyi alt kontrollerin üzerinde. Reçete panelinin konumu dar ekran doğrulamasında kontrol edildi. Sayfa ve konsol hatası görülmedi.
+- **Kapsam sınırı** · S02’de kaynak geometrik analitik karedir. G22/G23 için yetkili gerçek kare ve protokol gereksinimleri Bölüm 5’teki gibidir.
+
+[Kare ve kanallar](tests/evidence/kareden-tensore.png) · [CNN hesap düğümü](tests/evidence/cnn-hesap-dugumu.png) · [Aynı karenin kararı](tests/evidence/cnn-sinif-karari.png)
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

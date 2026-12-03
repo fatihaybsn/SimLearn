@@ -12,6 +12,7 @@ const output=process.env.SIMLEARN_BROWSER_OUTPUT;
 const page=await browser.newPage({viewport:{width:1366,height:768}});
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
+page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
 page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
 const root=page.locator('.simlearn-controls');
 const next=root.locator('[name=continueFlow]');
@@ -60,6 +61,9 @@ try{
   await start('image','rgb');
   await finish();
   const rgbRevision=await attr('snapshot');
+  await page.waitForFunction(()=>document.querySelector('canvas[aria-label]')?.dataset.detailStation==='rgb');
+  await page.waitForTimeout(2000);
+  await shot('fotoğraf-ve-sayısal-kanallar');
   await forward('backbone');
   await panels.locator('summary').click();
   assert.match(await ports.textContent(),/S02:procedural_rgb_fixture/);
@@ -83,6 +87,9 @@ try{
   await finish();
   assert.match(await root.locator('.sl-flow-position').textContent(),/Akış tamamlandı/);
   assert.match(await ports.locator('dd').last().textContent(),/etiketsiz sınıf kararı/);
+  await panels.locator('summary').click();
+  await page.waitForFunction(()=>document.querySelector('canvas[aria-label]')?.dataset.detailStation==='loss');
+  await page.waitForTimeout(1400);
   await shot('pikselden-karara');
   console.log('S02: gerçek RGB tensörü → üç CNN bloğu → aynı örnekte etiketsiz karar');
 

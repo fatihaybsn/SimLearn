@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { channelSurface, makeOptics, spectrum } from './optics.js';
 
 const vertical=new THREE.Vector3(0,1,0);
 const headLength=3.25;
@@ -65,13 +66,22 @@ export function buildActiveTransport(parent){
   const tipGeometry=new THREE.ConeGeometry(1,1,4);
   const shade=new THREE.MeshBasicMaterial({color:0x141215,toneMapped:false});
   const light=new THREE.MeshBasicMaterial({toneMapped:false});
-  const stripe=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   const tip=new THREE.Mesh(tipGeometry,light);
-  const parcel=new THREE.Mesh(bodyGeometry,light);
-  const parcelStripe=new THREE.Mesh(bodyGeometry,stripe);
-  parcel.scale.set(1.9,1.2,1.9);
-  parcelStripe.scale.set(.22,1.21,1.91);
-  parcel.add(parcelStripe);
+  const optics=makeOptics();
+  const parcel=new THREE.Group();
+  const marker=optics.light(parcel,spectrum.white,.46);
+  const channels=Array.from({length:3},(_,i)=>{
+    const plate=optics.plate(parcel);
+    plate.mesh.position.set((i-1)*.42,(i-1)*.40,(i-1)*-.23);
+    plate.mesh.scale.set(2.4,2.4,1);
+    plate.mesh.rotation.set(-.5,-.25,.16);
+    return plate;
+  });
+  const logits=[spectrum.amber,spectrum.orchid,spectrum.jade].map((ink,i)=>{
+    const dot=optics.light(parcel,ink,.38);
+    dot.position.x=(i-1)*.86;
+    return {dot,ink};
+  });
   group.add(tip,parcel);
   group.visible=false;
   parent.add(group);
@@ -85,7 +95,7 @@ export function buildActiveTransport(parent){
     mesh.scale.set(width,dir.length(),depth);
     mesh.quaternion.setFromUnitVectors(vertical,dir.normalize());
   }
-  function show(points,color,animate){
+  function show(points,color,animate,payload){
     const {verts,parts}=lineParts(points.map(([x,y,z])=>[x,y+3.9,z]),false);
     while(shafts.length<parts.length){
       const outer=new THREE.Mesh(bodyGeometry,shade);
@@ -107,6 +117,20 @@ export function buildActiveTransport(parent){
     light.color.setHex(color);
     parcel.position.copy(verts[0]);
     parcel.visible=animate;
+    marker.visible=animate&&!payload;
+    marker.material=optics.basic(color);
+    channels.forEach((plate,c)=>{
+      plate.mesh.visible=!!payload?.tensor;
+      if(plate.mesh.visible)plate.set([payload.tensor,payload.n,c],
+        ()=>channelSurface(payload.tensor,payload.n,c,{limit:3}));
+    });
+    logits.forEach(({dot,ink},i)=>{
+      dot.visible=!!payload?.logits;
+      if(!dot.visible)return;
+      const value=payload.logits[i];
+      dot.scale.setScalar(.24+Math.min(.31,Math.abs(value)*.19));
+      dot.material=optics.basic(value<0?spectrum.violet:ink);
+    });
     path=new THREE.CurvePath();
     for(let i=1;i<verts.length;i++)path.add(new THREE.LineCurve3(verts[i-1],verts[i]));
     travel=animate?0:null;
@@ -122,6 +146,8 @@ export function buildActiveTransport(parent){
   }
   return {show,hide,update,dispose(){
     group.removeFromParent();
-    for(const asset of [bodyGeometry,tipGeometry,shade,light,stripe])asset.dispose();
+    channels.forEach(plate=>plate.dispose());
+    optics.dispose();
+    for(const asset of [bodyGeometry,tipGeometry,shade,light])asset.dispose();
   }};
 }

@@ -4,6 +4,7 @@ import { cellAddress, curveSegments } from '../state/neuron-run.js';
 import { classNames } from '../engine/curation.js';
 import { color,valueText as val } from './design.js';
 import { kinds } from './neuron-controls.js';
+import { makeOptics, spectrum, verticalLabel } from './optics.js';
 
 export const NEURON_TARGET=[37.9,0.72,1.8];
 export const NEURON_EYE=[36,25.5,22.1];
@@ -25,6 +26,7 @@ export function buildNeuronView(scene,d) {
   const detail=new THREE.Group(), overview=new THREE.Group();
   world.add(detail,overview);
   const owned=[], inscriptions=[];
+  const optics=makeOptics();
   function text(parent,x,z,width,height,label='',options={}) {
     const entry=d.inscription(parent,[x,options.y??-.34,z],width,height,{text:label,ink,font:'730 76px Arial',...options});
     inscriptions.push(entry);
@@ -78,12 +80,14 @@ export function buildNeuronView(scene,d) {
       const value=text(row,x,.73,1.77,.46,'',{y:-.19});
       return {socket,tower,value,i};
     });
-    const result=place(row,-4.98,yBase,0,1.38,.20,1.15,color.graphite);
-    result.userData.selection={type:'row',i:j};
+    const result=optics.orb(row,spectrum.amber,.47);
+    result.group.position.set(-4.98,.79,0);
+    result.shell.userData.selection={type:'row',i:j};
+    terms.forEach(term=>{term.wire=optics.conductor(row,0x9d7755,.024);});
     const resultValue=text(row,-4.96,.71,1.78,.47,'',{y:-.175});
     rail(row,[[-11.1,-.077,0],[-5.74,-.077,0]],color.data);
     place(row,-5.87,-.15,0,.28,.16,.34,color.ink);
-    const pulse=place(row,-11,.22,0,.26,.25,.26,color.data);
+    const pulse=optics.light(row,spectrum.amber,.14);
     const selected=place(row,-4.98,-.326,0,1.59,.105,1.30,color.dataPale);
     const name=text(row,-8.11,-.78,7.2,.42,'',{y:-.19,align:'left'});
     denseRows.push({row,terms,result,resultValue,pulse,name,selected});
@@ -204,6 +208,13 @@ export function buildNeuronView(scene,d) {
   }
   const maskBeam=d.beam(masks,color.weight,.053);
   const a=new THREE.Vector3(),b=new THREE.Vector3();
+  const gate=optics.orb(masks,spectrum.jade,.42);
+  gate.group.position.set(.62,1.54,-1.78);
+  const gateInput=optics.conductor(masks,spectrum.amber,.023);
+  const gateOutput=optics.conductor(masks,spectrum.jade,.025);
+  const gatePulse=optics.light(masks,spectrum.amber,.105);
+  const gateText=verticalLabel(d,masks,.62,2.25,-1.6,4.7,.45);
+  inscriptions.push(gateText);
 
   place(init,9.05,-.294,1.35,6.44,.25,8.61,color.tile);
   const histBase=1.8;
@@ -246,11 +257,17 @@ export function buildNeuronView(scene,d) {
       entry.row.position.z=head?(-1.73+j*2.67):1.43;
       entry.selected.visible=j===selected;
       entry.name.setText(head?classNames[j]+'  /  j='+j:'n=1  /  elle verilen ağırlıklar',tone[j]);
-      entry.terms.forEach(({socket,tower,value},i)=>{
+      entry.terms.forEach((entryTerm,i)=>{
+        const {socket,tower,value,wire}=entryTerm;
         const term=row.terms[i];
         socket.visible=!!term;
         tower.visible=!!term&&i<=revealed;
         value.setText(!term?'':i<=revealed?'× '+val(term.weight)+' → '+val(term.product):'w '+val(term.weight));
+        wire.mesh.visible=!!term;
+        if(term){
+          entryTerm.ink=term.product<0?spectrum.violet:spectrum.amber;
+          wire.join(socket.position,entry.result.group.position,i<=revealed?entryTerm.ink:0x614b41);
+        }
         if (term&&tower.visible) {
           const height=.10+Math.abs(term.product)/peak*1.73;
           tower.material=d.solid(sign(term.product));
@@ -259,9 +276,9 @@ export function buildNeuronView(scene,d) {
         }
       });
       entry.resultValue.setText(biased?'z '+val(row.value):summed?'Σ '+val(row.subtotal):'b '+val(row.bias));
-      entry.result.material=d.solid(biased?sign(row.value):color.graphite);
+      entry.result.signal(biased?Math.min(1,.21+Math.abs(row.value)*.65):0,row.value<0?spectrum.violet:spectrum.amber);
       entry.pulse.visible=snapshot.type==='multiply';
-      if (head) hitObjects.push(entry.result);
+      if (head) hitObjects.push(entry.result.shell);
     });
     affineLabel.setText(head?'L033 · h '+features.map(val).join('  ')+'    /    L038 · Logit çıkışı':'L030 · Ara affine → Aktivasyon');
   }
@@ -282,6 +299,11 @@ export function buildNeuronView(scene,d) {
     mapFooter.setText(cellAddress(map.shape,selected).join(' / ')+'   '+val(cell.z)+(selected<=limit?' → '+val(cell.a)+'   ·   f′ '+val(cell.slope):''));
     sketch.map=maskCells[selected];
     sketch.relayReady=selected<=limit;
+    gate.signal(sketch.relayReady&&cell.a!==0 ? .87 : 0);
+    gateText.setText('z '+val(cell.z)+(sketch.relayReady?' → '+val(cell.a):''));
+    gateInput.join(sketch.map.input.position,gate.group.position,cell.z<0?spectrum.violet:spectrum.amber);
+    gateOutput.mesh.visible=sketch.relayReady&&cell.a!==0;
+    if(gateOutput.mesh.visible)gateOutput.join(gate.group.position,sketch.map.block.position);
     relayLabels[0].setText('g  '+val(cell.upstream));
     relayLabels[1].setText(selected<=limit?'f′ '+val(cell.slope):'');
     relayLabels[2].setText(selected<=limit?'g·f′  '+val(cell.gradient):'');
@@ -330,15 +352,19 @@ export function buildNeuronView(scene,d) {
     if (type==='multiply') {
       denseRows.filter(({row})=>row.visible).forEach(entry=>{
         const term=entry.terms[operand];
-        const end=entry.result.position.x-.91;
-        entry.pulse.position.x=term.socket.position.x+(end-term.socket.position.x)*progress;
-        entry.pulse.position.y=.16+.99*Math.sin(progress*Math.PI);
-        entry.pulse.material=term.tower.material;
+        entry.pulse.position.lerpVectors(term.socket.position,entry.result.group.position,progress);
+        entry.pulse.material=optics.basic(term.ink);
       });
     }
     if (map) {
       relayUp.join(start,middle,1);
       relayOut.join(middle,end,relayReady?Math.min(1,Math.abs(map.cell.gradient))*(type==='map-cell'?progress:1):0);
+    }
+    gatePulse.visible=!!map&&type==='map-cell'&&progress>0&&progress<1;
+    if(gatePulse.visible){
+      if(progress<.55)gatePulse.position.lerpVectors(map.input.position,gate.group.position,progress/.55);
+      else if(gateOutput.mesh.visible)gatePulse.position.lerpVectors(gate.group.position,map.block.position,(progress-.55)/.45);
+      else gatePulse.visible=false;
     }
     if (map && relayReady) {
       a.copy(map.input.position);a.y=.24;
@@ -386,6 +412,7 @@ export function buildNeuronView(scene,d) {
     hit(hit) {return hit.object.userData.selection;},
     targets() {return near?hitObjects:[];},
     dispose() {
+      optics.dispose();
       for (const {mesh} of inscriptions) {mesh.material.map.dispose();mesh.material.dispose();}
       plots.forEach(({lines})=>lines.forEach(line=>line.geometry.dispose()));
       owned.forEach(resource=>resource.dispose());

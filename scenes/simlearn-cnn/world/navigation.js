@@ -24,6 +24,7 @@ import { CHECKPOINT_EYE,CHECKPOINT_TARGET } from './checkpoint-view.js';
 import { VALIDATION_EYE, VALIDATION_TARGET } from './validation-view.js';
 
 const overviewEye = [7, 249, 239];
+const opticalStations=new Set(['rgb','backbone','loss']);
 const original = {
   intake:['Veri kökeni', INTAKE_TARGET, [-52.8,29.5,30.5], 49],
   split:['Gruplu bölme', SPLIT_TARGET, [-28.7,28.5,49.3], 46],
@@ -82,7 +83,7 @@ export function buildOverviewLabels(scene){
     const route=campusRoutes.find(item=>item.id===edge.id&&item.from===edge.from&&item.to===edge.to);
     const points=routePoints(route??edge);
     const tone=route?.tone??(edge.id>='L058'?'result':edge.id>='L039'?'weight':edge.id<='L016'?'data':'inference');
-    transport.show(points,color[tone],animate);
+    transport.show(points,color[tone],animate,edge.payload);
   }
   const targets=[];
   function badge(title,[x,y,z],width,{tone='#242326',ink='#f6f3f6',outline='#a5a2a9',height=4.15}={}){
@@ -183,6 +184,12 @@ export function bindNavigation(canvas, camera, session, signal) {
     else if(camera.aspect<1.12){
       const scale=Math.min(1.12/camera.aspect,.96*radius/goal.distanceTo(pivot));
       if(scale>1)goal.sub(pivot).multiplyScalar(scale).add(pivot);
+      if(opticalStations.has(id)){
+        const panelSpace=.14*THREE.MathUtils.clamp((1.12-camera.aspect)/.24,0,1);
+        const offset=2*goal.distanceTo(pivot)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*panelSpace;
+        goal.y-=offset;
+        pivot.y-=offset;
+      }
     }
     aim();
     if (immediate) {

@@ -22,8 +22,8 @@ Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç
 ## İlk deneme
 
 1. Alt çubuktaki **Ana akış** menüsünden **S02 · Pikselden karara** seç ve **Akışı başlat** düğmesine bas.
-2. RGB alanında bir piksel seç. **Tek adım** veya **Play** ile artırma, küçültme, dolgu, normalizasyon ve NCHW çıkışını izle. Çıkış yayımlandığında **Sonraki bölüme aktar** açılır.
-3. CNN alanında aynı kareyi ve tensör sürümünü **Giriş / işlem / çıkış** bölümünde gör. Konvolüsyon, BatchNorm, ReLU ve pooling her blokta ayrı adımlardır. GAP ve sınıflandırma başlığından sonra **Karar ve kayıp** alanına geç.
+2. RGB galerisinde kareye tıklayıp bir piksel seç. **Tek adım** veya **Play** ile görüntünün küçültülmesini, doldurulmasını ve üç sayısal kanalın NCHW paketine girmesini izle. Çıkış yayımlandığında **Sonraki bölüme aktar** açılır.
+3. CNN’de aynı kareyi takip et. Özellik yüzeyine tıklayarak hücre seç. Küresel hesap düğümünde pencere terimleri, BatchNorm istatistiği, ReLU çıkışı ve MaxPool kazananı görünür. GAP ve tam bağlı başlıktan sonra aynı örneğin üç olasılığı **Karar ve kayıp** alanında açılır. **Giriş / işlem / çıkış** örnek kimliğini ve tensör sürümünü gösterir.
 
 **S01 · Kaynaktan batch planına** manifest, fiziksel grup ayrımı ve train sırasını takip eder. RGB adımı için yerel train karelerini **Veri kökeni** bölümünden manifestle birlikte bağla. **S07 · Bir ağırlık güncellemesi** aynı mikro girdiyi konvolüsyondan yeni ileri geçişe kadar izletir. **S10 · Val seçiminden hata kaydına** temsili epoch verisinden kilitli rapora gider. Test sırasında **Protokol ve tek kare girdisi** panelinde dondurma ve test düğmelerini kullan.
 

@@ -86,12 +86,12 @@ const neuron=buildNeuronView(stationGroup(scene,'neuron'),design);
 const pooling=buildPoolingView(stationGroup(scene,'pooling'),design);
 const bn=buildBNView(stationGroup(scene,'bn'),design);
 const backboneRun=createBackboneRun(rgbRun.outputPort,neuronRun.outputPort);
-const backbone=buildBackboneView(stationGroup(scene,'backbone'),design);
+const backbone=buildBackboneView(stationGroup(scene,'backbone'),design,rgbRun.preview);
 const lossRun=createLossRun(()=> {
   const port=neuronRun.outputPort();
   return port?.id==='fwd.logits'?port:null;
 },backboneRun.logitsPort,imbalanceRun.weightsPort);
-const loss=buildLossView(stationGroup(scene,'loss'),design);
+const loss=buildLossView(stationGroup(scene,'loss'),design,rgbRun.preview);
 const backwardRun=createBackwardRun(lossRun.gradientPort);
 const backward=buildBackwardView(stationGroup(scene,'backward'),design);
 const optimizerRun=createOptimizerRun(backwardRun.outputPort,()=>validationRun.outputPort());
@@ -151,6 +151,9 @@ const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backw
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'intake';
 let elapsed = 0;
+let manualMotion=null;
+let focusFog=0;
+const opticalModes=new Set(['rgb','backbone','loss']);
 let rate = 1;
 let visibleStation=null;
 let frame;
@@ -205,10 +208,9 @@ function enterJourney(id,index,input,selection=null){
   }
   const pending=options?run.configure(options):variant==='microConv'?run.reset():run.follow();
   journey.branch=run.frame().activeBranch;
-  if(destination==='backbone'&&selection?.surface==='output'){
-    // Follow the receptive field containing the selected processed input coordinate.
-    run.select({n:selection.n??0,block:0,h:Math.floor(selection.y/2),w:Math.floor(selection.x/2)});
-  }
+  if(destination==='backbone'&&selection)run.select(selection.surface==='output'?
+    {n:selection.n,block:0,h:Math.floor(selection.y/2),w:Math.floor(selection.x/2)}:{n:selection.n});
+  if(destination==='loss'&&selection?.sample!==undefined)run.select({sample:selection.sample});
   session.switchMode(destination,true);
   refresh();
   pending?.then?.(()=>{if(journey?.id===id&&journey.index===index&&mode===destination&&!lifetime.signal.aborted)refresh();});
@@ -229,6 +231,7 @@ function filteredGroups(data) {
 }
 
 function refresh({ render = true } = {}) {
+  if(render)manualMotion=null;
   frame = activeRun().frame();
   const view={ ...frame,mode,filters,journey:journeyView() };
   if (mode==='intake') {
@@ -265,10 +268,15 @@ const session = {
       const followsPixel=selection?.surface==='output'||evidence.dest&&evidence.trace.terms.some(tap=>
         tap.xy[0]===evidence.dest[0]&&tap.xy[1]===evidence.dest[1]);
       const [x,y]=evidence.trace.xy;
-      selection=followsPixel?{surface:'output',x,y,n:frame.n}:null;
+      selection=followsPixel?{surface:'output',x,y,n:frame.n}:{n:frame.n};
     }
-    const identity=flowIdentity(producer,frame.n??0);
-    const transport={from:mode,to:state.next.mode,id:state.next.link};
+    if(mode==='backbone')selection={sample:frame.selection?.n??0};
+    const n=frame.n??frame.selection?.n??frame.selection?.sample??0;
+    const identity=flowIdentity(producer,n);
+    const id=state.next.link;
+    const payload=id==='L017'?{tensor:producer.batch.X,n}:
+      id==='L038'&&producer.shape?.[1]===3?{logits:producer.values.slice(n*3,n*3+3)}:null;
+    const transport={from:mode,to:state.next.mode,id,payload};
     enterJourney(state.id,state.index+1,identity,selection);
     return frame.error?null:transport;
   },
@@ -290,7 +298,18 @@ const session = {
   },
   link:overviewLabels.link,
   transferFlow:overviewLabels.transfer,
-  animateFlow:overviewLabels.animate,
+  animateFlow(dt){
+    overviewLabels.animate(dt);
+    const focus=Number(opticalModes.has(visibleStation));
+    focusFog=THREE.MathUtils.lerp(focusFog,focus,1-Math.exp(-5*Math.max(0,dt)));
+    scene.fog.near=THREE.MathUtils.lerp(305,31,focusFog);
+    scene.fog.far=THREE.MathUtils.lerp(760,59,focusFog);
+    campus.showRoutes(focusFog<.73);
+    if(!manualMotion)return;
+    manualMotion.progress=Math.min(1,manualMotion.progress+Math.max(0,dt)/.8);
+    activeWorld().animate(manualMotion.progress);
+    if(manualMotion.progress===1)manualMotion=null;
+  },
   visibility(next) {
     function detail(id,on){
       if(id==='convolution')convolution.detail(on);
@@ -338,7 +357,10 @@ const session = {
     const changed=run.step(run.frame().snapshot.snapshot_id);
     elapsed=0;
     refresh();
-    if (changed) activeWorld().animate(1);
+    if(changed&&(opticalModes.has(mode)||mode==='neuron')){
+      manualMotion={progress:0};
+      activeWorld().animate(0);
+    }else if(changed)activeWorld().animate(1);
   },
   restart() {
     const pending=activeRun().reset();
@@ -612,7 +634,7 @@ export function update(_time,dt) {
     }
     refresh();
   }
-  activeWorld().animate(frame.snapshot.state==='Q08'?1:elapsed/interval);
+  if(!manualMotion)activeWorld().animate(frame.snapshot.state==='Q08'?1:elapsed/interval);
 }
 
 export function dispose() {

@@ -93,6 +93,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '@container(max-width:690px){.sl-deck{grid-template-columns:1fr;padding:7px 9px;gap:5px;bottom:12px}.sl-actions,.sl-view{justify-content:flex-start}',
     '.sl-brand{top:12px;left:12px}.sl-brand h1{font-size:23px}.sl-brand p{display:none}',
     '.sl-links{left:12px;top:95px;z-index:1}.sl-window:not(.sl-links){top:131px;right:12px;max-height:calc(100% - 345px)}}',
+    '@container(min-width:560px) and (max-width:690px){',
+    '.simlearn-controls:is([data-mode="rgb"],[data-mode="backbone"],[data-mode="loss"]) .sl-window:not(.sl-links){top:12px}}',
     '</style>',
     '<header class="sl-brand"><small>SimLearn / CNN</small><h1>Konvolüsyon</h1>',
     '<p>Genel görünümde bölüm etiketlerini seç.</p></header>',

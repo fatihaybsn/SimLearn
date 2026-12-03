@@ -124,7 +124,9 @@ export function buildLayout(scene,d){
   plan.name='Sistem yerleşimi';
   scene.add(plan);
   const releaseDecks=buildDecks(plan,d);
-  const releaseRoutes=buildCampusTransport(plan,campusRoutes.map(route=>({
+  const routes=new THREE.Group();
+  plan.add(routes);
+  const releaseRoutes=buildCampusTransport(routes,campusRoutes.map(route=>({
     points:routePoints(route),color:color[route.tone],conditional:route.conditional,
   })));
 
@@ -145,7 +147,7 @@ export function buildLayout(scene,d){
   d.box(stage,[23.5,-.22,0],[.55,.22,.55],color.result);
   d.box(stage,[.1,-.32,-7.5],[45.2,.1,.085],color.rail);
   d.box(stage,[.1,-.32,7.4],[45.2,.1,.085],color.rail);
-  return {stage,dispose(){
+  return {stage,showRoutes(value){routes.visible=value;},dispose(){
     releaseDecks();
     releaseRoutes();
     for(const {mesh} of labels){mesh.material.map.dispose();mesh.material.dispose();}

@@ -11,12 +11,15 @@ const finish=run=>{while(run.step()){}};
 
 test('S02 published pixels and the first RGB tensor feed every true CNN layer in order',()=>{
   const rgb=createRGBRun();
+  assert.equal(rgb.preview(rgb.frame().snapshot.snapshot_id,0),null);
   finish(rgb);
   const frames=rgb.frame();
   const item=frames.result.items[0];
   const pixel=pixelEvidence(frames.result,item,{surface:'source',x:24,y:35});
   assert.ok(pixel.trace.terms.some(tap=>tap.xy.join()===pixel.dest.join()));
   const source=rgb.outputPort();
+  assert.equal(rgb.preview(source.snapshot_id,0),item);
+  assert.equal(rgb.preview(source.snapshot_id,1),null);
   const cnn=createBackboneRun(rgb.outputPort);
   cnn.configure({experiment:'forward',weights:'scratch'});
   const seen=[];
@@ -39,9 +42,11 @@ test('S02 published pixels and the first RGB tensor feed every true CNN layer in
   decision.configure({source:'backbone',target:'none',mode:'eval'});
   finish(decision);
   assert.equal(decision.frame().result.port.sample_refs[0],source.batch.sample_refs[0]);
+  assert.equal(rgb.preview(decision.frame().result.port.source_snapshot_id,0),item);
   assert.equal(decision.gradientPort(),null);
   assert.equal(flowIdentity(decision.outputPort()).sample,source.batch.sample_refs[0].sample_id);
   rgb.reset();
+  assert.equal(rgb.preview(source.snapshot_id,0),item);
   assert.equal(cnn.logitsPort(),null);
   assert.equal(decision.outputPort(),null);
 });

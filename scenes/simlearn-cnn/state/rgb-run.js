@@ -238,6 +238,10 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
   }
   fork(rgbDefaults,'E01',null);
   return freeze({frame,step,seek,select,follow,
+    preview(revision,n){
+      const branch=branches.find(item=>item.history?.[item.latest]?.snapshot_id===revision&&item.history[item.latest].type==='publish');
+      return branch?.result.items[n]??null;
+    },
     reset:()=>fork(active.config,'E15'),configure:config=>fork(config,'E11'),dispose:()=>{closed=true;},
     branches:()=>branches.map(({id,latest})=>({id,latest})),
     outputPort:()=>!stale()&&active.history[active.latest].type==='publish'?freeze({
