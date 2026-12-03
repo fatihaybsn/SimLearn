@@ -213,6 +213,18 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V04/V06 ve E11/E13. Ağırlıksız 3B plan, residual/projeksiyon ve katman seçimi, ayrı plan fazı, resmi SHA, gerçek CPU Faz 1/Faz 2, aşama sonrası adayın görünmesi ve kilitli test. [1366×768 residual](tests/evidence/g21-residual.png), [genel](tests/evidence/g21-genel.png), [1920×1080 faz planı](tests/evidence/g21-fazlar.png) ve [CPU](tests/evidence/g21-cpu.png). 120 kare SwiftShader yakın 9,4 FPS (p95 189,8 ms), genel 9,4 FPS (p95 140,5 ms). GPU hedefi açık.
 - **Aşama sınırı** · Resmi ağırlık çalışma ortamında doğrulandı ve depoya eklenmedi. Analitik QA sayıları hedef saha performansı değildir. Gerçek scratch ve transfer kıyası AÇ01 ile aynı G22/G23 değerlendirme protokolüne bağlı.
 
+### Explore ve oynatma düzeltmesi
+
+- **Giriş ve gezinme** · Scenie 0.1.2 Explore kartı yalnız O09 açıklamasını gösteriyordu. **Bölüme git** seçicisi mevcut 21 mekanizmayı odaklar. Bölüm geçişi görünüm komutudur. Chromium / Playwright ile 1366×768 genel ve yakın görünüm, tüm seçenekler, aynı seçimi yineleme, 1920×1080 ResNet18 doğrudan girişi ve duraklatılmış S04 snapshot’ına dönüş doğrulandı. V02/V06. 1920×1080 pencerede 1600×1080 yakın sahne, 120 karede 100,4 FPS (p95 34,9 ms). Tarayıcı hatası görülmedi.
+- **Adım ve bağlantılar** · E03/E11/E13/E15 ile tek adım düğmesi, N, Play/Pause, 4× hız, stride değişikliği, geçmiş ve yeniden başlatma denetlendi. S04/O09 8 çıkış yayımladı. O08 eksik L029 ile Q01 gösterdi ve O09 tamamlandıktan sonra deney ayarı yeniden uygulanınca `S04-002/104` NCHW girdisini okudu. S07/O17 E04 ağırlık yayını sonrası CE 1,6134 → 1,0418 ve sınıf 0 → 1 görüldü.
+- **Komut ve regresyon** · Kurulu Scenie `update` CLI komutunu tanımıyor. Sahne dosyaları değiştiğinde tarayıcı yenilenir. Motorun `update(t, dt)` oynatma yolu tarayıcıda çalıştı. `scenie validate scenes/simlearn-cnn`, `npm run validate` ve `npm test` 120/120 geçti.
+
+### Veri kökeni oynatma regresyonu
+
+- **Neden ve düzeltme** · S01/O01–O03 otomatik oynatması, süre tablosunda nöron deneyine ait `frame.config.experiment` alanını okumaya çalışınca duruyordu. Bu okuma artık yalnız nöron görünümünde yapılıyor. Tek adım E03 yolunu ayrı yürütür.
+- **Tarayıcı** · Chromium / Playwright. 1366×768 Explore girişinde S01’in 0–13 adımları sıralı ilerledi ve O03 toplam 1.000 kabul kaydı yayımladı. 1× yaklaşık 8,5 s, 4× yaklaşık 2,4 s. E13 geçmişte Play ilerlemedi, **Günceli izle** son snapshot’a döndü. Kamera sıfırlama aynı snapshot’ı korudu, E15 yeni denemeyi 0/13’te açtı. L004/L005 ile tamamlanmış O03 manifesti O04’e bağlandı ve 70/20/10 bölmesinde 700 train-fit kaydı görüldü. S04/O09 Play ile 8 çıkış yayımladı. 1920×1080 doğrudan S01 girişinde yakın görünüm ve yayım doğrulandı. 1600×1080 sahne alanında 120 karede 144 FPS (p95 7,2 ms). Tarayıcı hatası görülmedi. V01/V06.
+- **Regresyon** · `npm test` 120/120, `scenie validate scenes/simlearn-cnn` ve `npm run validate` geçti.
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

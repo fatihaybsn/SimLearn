@@ -1,5 +1,5 @@
 {
   "title": "SimLearn · CNN",
-  "description": "Veri kökeninden RGB ve konvolüsyona, BatchNorm (S05), aktivasyon ve pooling ile ortak 3B sahne. G genel görünüm, F seçili mekanizmaya odaklan, N tek adım. Oynatma Scenie Explore sekmesinde.",
+  "description": "Bir CNN’in görüntüyü nasıl işlediğini, nasıl öğrendiğini ve nasıl sınandığını 3B sahnede incele. **Explore → Bölüme git** ile Konvolüsyon’u seç. **Pause** ile duraklat, **Tek adım** ile hesap izini ilerlet. **Genel · G** tüm sahneyi gösterir.",
   "tags": ["simlearn", "cnn", "convolution", "three-dimensional"]
 }

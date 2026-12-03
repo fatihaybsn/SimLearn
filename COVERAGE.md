@@ -52,6 +52,7 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | S01 / V01 / V06 | [Sürümlü kayıt akışı](scenes/simlearn-cnn/state/intake-run.js) ve [3B veri alanı](scenes/simlearn-cnn/world/intake-view.js). RAW-001 inceleme, RAW-002 ret, RAW-003 sınıf 2 kabul. Kaynak 100 gruplu kota, ayrı P07 ↔ P12 probu, seçilebilir örnek ve çekim dilimi. |
 | L001–L005 | Çekim planı ve sınıf haritası O02/O03'e bağlıdır. Kabul kayıtları, karar günlüğü ve yakın bağlar yalnız O03 tamamlanınca yayımlanır. O04 bölme davranışı G03'te izlenir. |
 | Test | [G02 motor testleri](tests/g02.test.mjs), [genel görünüm](tests/evidence/g02-genel.png), [hakem geçişi](tests/evidence/g02-hakem.png), [karar ayrıntısı](tests/evidence/g02-karar.png). |
+| E03 / E13 / E15 | Explore’dan S01 seçimi ve doğrudan giriş, Play ile O01–O03 izini sonuna kadar oynattı. Geçmiş, güncele dönüş, yeni deneme ve O03→O04 bağı tarayıcıda doğrulandı. [Oynatma regresyonu](PROGRESS.md#veri-kökeni-oynatma-regresyonu). |
 
 ### G03 doğrulama durumu
 
@@ -467,6 +468,8 @@ Q/E tablosu kaynak makinenin indeksidir. E13/Q02–Q08 salt okunur görünüm, E
 | **E13** Geçmiş/sayı inceleme | ui_timeline_seek_or_select · — |
 | **E14** Checkpoint kaydet veya sürdür | ui_checkpoint_control · O26, O15 |
 | **E15** Sıfırlama | ui_reset · — |
+
+Explore menüsündeki bölüm seçimi 21 mevcut mekanizmayı aynı sahnede açar ve kamerayı odaklar. V02/V06, E03/E13/E15 tarayıcı denetiminde duraklatılmış bölüm geçişi ve geri dönüş aynı snapshot’ı korudu. S04/O09 yayını L029 ile O08 tarafından okundu ve S07/O17 ağırlık güncellemesi E04 ile yayımlandı. Kanıt [PROGRESS.md](PROGRESS.md#explore-ve-oynatma-düzeltmesi) içinde.
 
 | Parametre | Etkilenen işlemler | Düzenlenebilirlik |
 |---|---|---|

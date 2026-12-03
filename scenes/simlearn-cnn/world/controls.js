@@ -57,11 +57,9 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}',
     '.sl-axes input{width:100%;background:#fffef7;color:#2c2420;border:1px solid #b6a28c;font:680 14px Consolas,monospace;',
     'padding:4px 6px;min-height:27px;border-radius:3px}.sl-parameters p{margin:7px 0;color:#654b3c;font-size:11px}',
-    '.sl-modes{margin-top:10px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}',
     '.sl-select-grid[hidden],.sl-select-grid label[hidden]{display:none}',
     '.sl-split-form input{width:100%;box-sizing:border-box;color:#332a22;background:#fffef7;border:1px solid #b6a28c;padding:5px 7px;border-radius:3px}',
     '.sl-split-form{border-bottom:1px solid #e1d4c1;padding-bottom:8px}.sl-split-form .sl-split-help{margin:7px 0}',
-    '.sl-modes [aria-pressed=true]{background:#a64120;color:#fff9ee;border-color:#a64120}',
     '.sl-intake{width:min(320px,calc(100% - 36px));max-height:calc(100% - 185px);overflow:auto}',
     '.sl-intake[hidden],.sl-window[hidden]{display:none}',
     '.sl-intake-body{padding:10px 12px;display:grid;gap:8px}',
@@ -73,33 +71,11 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-intake-form[hidden]{display:none}.sl-intake-form{display:grid;gap:5px;padding:8px 0}.sl-intake-form input{max-width:100%}',
     '.sl-intake-form p,.sl-intake-body p{font-size:11px;margin:2px 0;color:#594538}',
     '.sl-source-preview{display:block;max-width:100%;max-height:125px;object-fit:contain;background:#eee4d5}.sl-source-preview[hidden]{display:none}',
-    '.sl-hint{position:absolute;left:26px;bottom:21px;color:#625349;font-size:11px;max-width:125px}',
-    '@media(max-width:1180px){.sl-hint{display:none}}',
     '@media(max-width:690px){.sl-deck{grid-template-columns:1fr;padding:7px 9px;gap:5px;bottom:12px}.sl-actions,.sl-view{justify-content:flex-start}',
-    '.sl-brand{top:12px;left:12px}.sl-brand h1{font-size:24px}.sl-brand p{display:none}}',
+    '.sl-brand{top:12px;left:12px}.sl-brand h1{font-size:24px}}',
     '</style>',
-    '<header class="sl-brand"><small>SimLearn / CNN</small><h1>Konvolüsyon</h1><p>Sürükle · bakış &nbsp; / &nbsp; Sağ sürükle · yörünge</p>',
-    '<div class="sl-modes" aria-label="Mekanizmalar"><button class="sl-controls-button" type="button" data-mode-button="intake">Veri kökeni</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="split">Gruplu bölme</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="rgb">RGB ve tensör</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="convolution">Konvolüsyon</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="bn">BatchNorm</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="neuron">Nöron ve aktivasyon</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="pooling">Pooling ve alan</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="backbone">CNN topolojisi</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="loss">Karar ve kayıp</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="backward">Geri yayılım</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="optimizer">Optimizer ve LR</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="training">Mini-batch</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="imbalance">Dengesizlik</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="metrics">Metrikler</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="validation">Doğrulama</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="checkpoint">Checkpoint</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="calibration">Kalibrasyon</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="inference">Kilitli test</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="errors">Hata dilimleri</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="live">Canlı CNN</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="transfer">ResNet18</button></div></header>',
+    '<header class="sl-brand"><small>SimLearn / CNN</small><h1>Konvolüsyon</h1>',
+    '<p>Explore → Bölüme git</p></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -153,7 +129,6 @@ export function attachControls(canvas, navigation, session, signal) {
     '<span class="sl-phase"></span><button class="sl-controls-button" data-action="follow" type="button">Günceli izle</button></div>',
     '<div class="sl-view"><button class="sl-controls-button" data-action="overview" type="button">Genel · G</button>',
     '<button class="sl-controls-button" data-action="resetView" type="button">Kamerayı sıfırla</button></div></div>',
-    '<span class="sl-hint">Oynat / Duraklat<br>Keşfet · /</span>',
   ].join('');
   canvas.parentElement.append(root);
   signal.addEventListener('abort', () => root.remove(), { once:true });
@@ -237,11 +212,6 @@ export function attachControls(canvas, navigation, session, signal) {
   root.addEventListener('click',(event) => {
     const name = event.target.closest('button[data-action]')?.dataset.action;
     if (name) actions[name]();
-    const next=event.target.closest('button[data-mode-button]')?.dataset.modeButton;
-    if (next) {
-      session.switchMode(next);
-      navigation.focus();
-    }
   }, { signal });
   speed.addEventListener('change',() => session.speed(Number(speed.value)),{ signal });
   branch.addEventListener('change',() => {
@@ -307,9 +277,6 @@ export function attachControls(canvas, navigation, session, signal) {
       transferPanel.hidden=!transfer;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
-      for (const button of root.querySelectorAll('[data-mode-button]')) {
-        button.setAttribute('aria-pressed',String(button.dataset.modeButton===frame.mode));
-      }
     }
     const branches=session.branches();
     const key=branches.map(({ id })=>id).join('/');

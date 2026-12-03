@@ -513,7 +513,7 @@ export function update(_time,dt) {
   const waiting=frame.snapshot.state==='Q05'&&!(mode==='live'&&frame.snapshot.data?.phase==='boundary');
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || mode==='live'&&frame.error ||
     waiting || ['Q01','Q08'].includes(frame.snapshot.state)) return;
-  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
+  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:mode==='neuron'&&frame.config.experiment==='conv'?0.54:0.92,
     pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94,errors:.94,live:.72,transfer:.83}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {

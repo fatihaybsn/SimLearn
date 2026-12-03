@@ -15,7 +15,21 @@ npm run validate
 npm start
 ```
 
-Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç ve **Explore** sekmesine geç. Son tamamlanan aşamaya [ResNet18 transfer görünümünden](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=transfer) doğrudan erişebilirsin. Tarayıcı WebGL 2 desteklemeli.
+Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç. Tarayıcı WebGL 2 desteklemeli.
+
+## İlk deneme
+
+1. Sağda **Explore → Bölüme git → Konvolüsyon** yolunu izle. Kamera filtreye ve çıkış hücrelerine yaklaşır.
+2. **Pause** ile duraklat. Alttaki **Tek adım** düğmesine basarak filtrenin çarpımlarını ve çıkışa yazdığı sonucu izle. **Play** otomatik ilerletir. **Baştan başlat** deneyi başa alır.
+3. Bir çıkış hücresine tıkla. **Genel · G** tüm sahneyi, **Odaklan · F** seçili bölümü gösterir. Fareyle sürükle ve tekerlekle yakınlaş.
+
+**Karar ve kayıp** modelin tahminini, **Geri yayılım** hatanın gradyanını, **Optimizer ve LR** ağırlıkların nasıl güncellendiğini gösterir. Bir deney girdi bekliyorsa sağ üstteki ayarlardan varsa hazır örneği seç. Bağlı girdiyi kullanmak için önce kaynak hesabı tamamla, ardından **Deney dalını uygula** düğmesine bas.
+
+Baştan keşfetmek için **Veri kökeni** bölümünde **Play** ile 13 adımı tamamla. Ardından menüden **Gruplu bölme**ye geç. **Günceli izle** geçmişten etkin denemenin son adımına döner. **Kamerayı sıfırla** genel görüşe döner ve hesap adımını korur.
+
+Scenie 0.1.2 komut listesi için `scenie help` kullan. Çalışan sahne dosyalarındaki değişiklikleri görmek için tarayıcı sayfasını yenile.
+
+## Bağımlılıklar ve port
 
 `npm ci`, Scenie ve Three.js sürümlerini kilit dosyasından kurar. Komutlar projeye ait geçici Scenie yapılandırmasını kullanır. Varsayılan port 3471. Başka bir port kullanmak için `npm start` öncesinde ortamda `SIMLEARN_PORT` değerini ayarla ve tarayıcı adresini güncelle.
 
@@ -39,7 +53,7 @@ Varsayılan Python komutu `python3`. Başka yorumlayıcı için `SIMLEARN_PYTHON
 
 ## ResNet18 transferi
 
-ResNet18 planı `npm start` ile açılır. Resmi Torchvision CPU yürütümü için aynı sanal ortama ek bağımlılıkları kur, [resmi IMAGENET1K_V1 dosyasını](https://download.pytorch.org/models/resnet18-f37072fd.pth) yerelde sakla ve dosya yolunu `SIMLEARN_RESNET18_WEIGHTS` ile ver.
+[ResNet18 planı](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=transfer) `npm start` ile açılır. Resmi Torchvision CPU yürütümü için aynı sanal ortama ek bağımlılıkları kur, [resmi IMAGENET1K_V1 dosyasını](https://download.pytorch.org/models/resnet18-f37072fd.pth) yerelde sakla ve dosya yolunu `SIMLEARN_RESNET18_WEIGHTS` ile ver.
 
 ```sh
 python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r backend/requirements-transfer.txt
