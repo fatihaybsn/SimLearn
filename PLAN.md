@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G15 tamamlandı. G16, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G16 tamamlandı. G17, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -278,6 +278,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Epoch sınırında sürümlü atomik kaydet/restore, optimizer ve scheduler, running BN, RNG/sampler, early-stop ve sayaçlar. Resume ve inference şemaları. Aynı yerde kesintisiz ve serializasyon sonrası devam.
 - **3B, kontrol ve bağ** · İki koşu izi step 66'da ayrılır. Checkpoint bölümleri ve eşleşen alanlar seçilebilir. E14 ve control.resume_batch_plan mevcut geçmişi koruyan dala, hatalar bekleme durumuna.
 - **Kabul** · Epoch 3→4 ve step 66→67, S14 matching_fields tam eşleşir. Inference paketi eğitim durumundan ayrı şemadadır. Kırpılmış veya digest uyuşmaz checkpoint ve farklı recipe/split reddi.
+
+**G16 uygulama kaydı.** O26, epoch sınırında sürümlü canonical JSON ve SHA-256 kullanır. E14, fingerprint ve tam girdi sözleşmesini doğrulayıp yeni Q02 dalı açar. S14 analitik fixture, L060 üzerinden O15 sırasını, O17 AdamW adımını ve ayrı RNG imleçlerini geri yükler. O19 yayını varsa L058 seçimi kimliği görünür. S14 çıkarım JSON'u yalnız θ, BN, politika ve bağımlılık kimliklerini içerir. S10 test yetkilendirmesi ve L059 G17–G18 kapsamındadır.
 
 ### G17 · Kalibrasyon ve reddetme politikası
 

@@ -1868,6 +1868,78 @@
         "V04",
         "V06"
       ]
+    },
+    {
+      "id": "M26",
+      "name": "Tekrarlanabilirlik ve kayıt",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C26"
+      ],
+      "scenario_ids": [
+        "S09",
+        "S10",
+        "S11",
+        "S14"
+      ],
+      "technical_ref": "technical.md#repro",
+      "source_refs": [
+        "technical.md#r25",
+        "technical.md#r28"
+      ],
+      "inputs": [
+        "Model, buffer, optimizer, scheduler, RNG ve veri sürümleri",
+        "epoch sınırı veya kilit isteği"
+      ],
+      "outputs": [
+        "Resume checkpoint veya frozen inference bundle",
+        "audit log ve state digest"
+      ],
+      "parameters": {
+        "resume_checkpoint_boundary": "epoch_end",
+        "seed": 17
+      },
+      "formulas": {},
+      "algorithm_steps": [
+        "Veri/split/konfigürasyon kimliklerini sakla.",
+        "Epoch sınırında RNG ve tüm mutable training state’i snapshot al.",
+        "Resume’da version ve scope uyumunu ayır ve yükle.",
+        "İnference bundle için sadece model, bufferlar ve karar/reçete erişimini sakla."
+      ],
+      "visual_steps": [
+        "Aynı noktadan kesintisiz/yeniden başlatılmış iki durum izi",
+        "Kilitli model ve eğitim checkpoint yapısı",
+        "Running buffer ve optimizer moment örneği"
+      ],
+      "engine_only": [
+        "Serialization atomik olmalı, immutable seçilmiş checkpoint korunur.",
+        "Model/optimizer/scheduler ve RNG yükleme sırası kaydedilir.",
+        "Split veya recipe değiştiyse geçmiş checkpoint sessizce yeniden kullanılamaz."
+      ],
+      "intermediate_values": {
+        "S14": {
+          "epoch": 3,
+          "step": 66,
+          "resume_first_step": 67
+        }
+      },
+      "state_changes": [
+        "epoch_closed → checkpointed → resumed",
+        "selected → bundle_frozen"
+      ],
+      "guards": [
+        "Farklı donanım ve release için bit eşitliği beklenmez.",
+        "Read-only geçmişte state mutation yok."
+      ],
+      "operation_ids": [
+        "O26",
+        "O29"
+      ],
+      "visualization_ids": [
+        "V04",
+        "V06"
+      ]
     }
   ]
 }

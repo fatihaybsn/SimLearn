@@ -22,12 +22,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G14 | O23 S13 confusion, pay/payda, top-k/NLL ve bağımsız OvR. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G15 | O30 dondurulmuş val yürütümü, O19 seçim ve early stop. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G16 | O26 eğitim checkpoint'i ve deterministik resume. |
-| Başlanmadı | G17–G21 | G16 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G16 | S14/O26 atomik checkpoint, E14 restore, L060 sampler planı ve ayrı çıkarım şeması. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G17 | O25 kalibrasyon ve reddetme, val-only temperature fit. |
+| Başlanmadı | G18–G21 | G17 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Doğrulama ve seçim](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=validation), metrikler ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Checkpoint ve sürdürme](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=checkpoint), doğrulama ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -167,9 +168,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V04/V06, E01/E03/E06/E10/E11/E13/E15. 3B epoch raycast'i, seçili snapshot, kilit, 4× replay, geçmiş, kamera, eksik val portu ve O19→O17 plateau bağlantısı. [1366×768 epoch 3](tests/evidence/g15-secim.png), [genel](tests/evidence/g15-genel.png) ve [1920×1080 epoch 5 duruşu](tests/evidence/g15-dur.png). Tarayıcı hatası görülmedi. 120 kare SwiftShader yakın 6,4 FPS (p95 400,6 ms) ve genel 9,7 FPS (p95 203,1 ms). GPU hedefi açık.
 - **Aşama sınırı** · S10 skorları temsili replay'dir. O30 sayısal val motoru QA verisiyle yürütüldü. O26 kalıcı checkpoint ve G18 test kilidi açılışı ayrı aşamalardır.
 
+### G16 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 101/101. C26/M26/O26, S14 epoch 3/step 66 checkpoint'inden epoch 4/step 67 üretir. θ, Adam m/v ve sayaç, BN running, batch ID, global step ve sonraki RNG tam eşleşir. Ayrı sampler ve augmentation imleçleriyle 11 alan eşleşti. AdamW, kaynak reçetesi ve bağımsız float64 formülle 1e−12 toleransında doğrulandı. Batch ID'leri analitik S14 geometrisine aittir.
+- **Dosya ve portlar** · E14/L060, canonical JSON SHA-256, kesilme ve digest farkı, dataset/split/reçete/ortam uyumsuzluğu, epoch içi kayıt, negatif running varyans, eski veya kapanmış import reddi. Ayrı çıkarım şeması θ/BN/politika ve kapalı test kilidini taşır. L058 O19 seçimi okundu. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V04/V06 ve E01/E03/E11/E13/E14/E15. JSON indirme, kesilmiş dosya ve inference yükleme reddi, geçerli restore, raycast ve alan seçimi, 4× oynatma, kamera ve geçmişin korunması doğrulandı. [1366×768 iki iz](tests/evidence/g16-devam.png), [dosya](tests/evidence/g16-dosya.png), [genel](tests/evidence/g16-genel.png) ve [1920×1080 çıkarım](tests/evidence/g16-cikarim.png). 120 kare SwiftShader yakın 5,5 FPS (p95 348,8 ms), genel 8,0 FPS (p95 229,2 ms). GPU hedefi açık.
+- **Aşama sınırı** · S14 checkpoint analitik epoch durumudur. Üretim reçetesine ait veri ve runtime G20/G22'de doğrulanır. G17 politika taslağı, G18 S10 paket ve test yetkilendirmesi ayrı aşamalardır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G16. O26 epoch sonu checkpoint'ini ayrı inference şemasından ayır. S14 epoch 3/step 66 ile kesintisiz ve serileştirilip geri yüklenen koşuları epoch 4/step 67'de karşılaştır ve E14/uyumluluk guard'ını sınayıp yayınla.
+- `simlearn/remaining-stages` dalında sıradaki aşama G17. O25'te S13 bağımsız temperature/reliability/reject problarını, L053 doğal val fit guard'ını ve O26'ya sürümlü L059 politika taslağını bağla. E12 ve V05/V06 motor ve 3B kabulünü doğrula.
 
 ## Açık konular
 

@@ -3610,6 +3610,64 @@
       "assumptions": [
         "Kayıtlar kurmacadır. OvR ve reliability girdileri argmax test tablosuna bağlı değildir."
       ]
+    },
+    {
+      "id": "S14",
+      "name": "Eğitim durumunu yaz ve aynı noktadan sürdür",
+      "mode": "analytic",
+      "concept_ids": [
+        "C15",
+        "C17",
+        "C19",
+        "C26"
+      ],
+      "mechanism_ids": [
+        "M15",
+        "M17",
+        "M19",
+        "M26"
+      ],
+      "technical_ref": "technical.md#repro",
+      "initial_conditions": {
+        "checkpoint_boundary": "epoch_end",
+        "same_environment_required": true
+      },
+      "example_data": {
+        "seed": 17,
+        "epoch": 3,
+        "global_step": 66,
+        "optimizer": "AdamW",
+        "expected_next_epoch": 4,
+        "running_stat_policy": "restore",
+        "sample_order_contract": "Aynı epoch, seed/PRNG ve manifest ile tekrar üret.",
+        "resume_state_fixture": {
+          "weight": 0.75,
+          "adam_m": 0.15,
+          "adam_v": 0.004,
+          "optimizer_step": 66,
+          "bn_running": {
+            "mean": 0.4,
+            "variance": 1.5666666666666667
+          },
+          "lr": 0.001,
+          "best_epoch": 3,
+          "best_score": 0.78,
+          "bad_epochs": 0,
+          "probe_gradient": 0.2,
+          "sampler_epoch": 3,
+          "next_position_in_new_epoch": 0,
+          "rng_state_contract": "Seed ve algoritma versiyonu yanında RNG’nin ayrı augmentation ve sample-order durumlarını sakla.",
+          "probe_gradient_next": 0.2
+        }
+      },
+      "operations": [
+        "O26",
+        "O15",
+        "O17"
+      ],
+      "assumptions": [
+        "Sıraya göre kaydedilen deterministik analitik durumdan devam edilir. Bit eşitliği farklı ortamlar için taahhüt edilmez."
+      ]
     }
   ]
 }

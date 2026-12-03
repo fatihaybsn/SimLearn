@@ -14,6 +14,8 @@ import { createOptimizerRun } from './state/optimizer-run.js';
 import { createTrainingRun } from './state/training-run.js';
 import { createImbalanceRun } from './state/imbalance-run.js';
 import { createMetricRun } from './state/metric-run.js';
+import { createCheckpointRun } from './state/checkpoint-run.js';
+import { buildCheckpointView } from './world/checkpoint-view.js';
 import { createValidationRun } from './state/validation-run.js';
 import { decodeLocalRGB } from './state/local-rgb.js';
 import { RGBInputError } from './engine/rgb.js';
@@ -79,10 +81,12 @@ const metricRun=createMetricRun();
 const metrics=buildMetricView(scene,design);
 const validationRun=createValidationRun(backboneRun.validationInputs,splitRun.outputPort);
 const validation=buildValidationView(scene,design);
+const checkpointRun=createCheckpointRun(validationRun.outputPort);
+const checkpoint=buildCheckpointView(scene,design);
 const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
   backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun,imbalance:imbalanceRun,metrics:metricRun,
-  validation:validationRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation};
+  validation:validationRun,checkpoint:checkpointRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -133,7 +137,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -152,6 +156,7 @@ const session = {
     imbalance.detailAt(imbalanceVisible);
     metrics.detailAt(metricVisible);
     validation.detailAt(validationVisible);
+    checkpoint.detailAt(checkpointVisible);
   },
   targets() {
     if (mode!=='convolution') return activeWorld().targets();
@@ -295,6 +300,24 @@ const session = {
     elapsed=0;
     refresh();
   },
+  configureCheckpoint(config) {
+    checkpointRun.configure(config);
+    elapsed=0;
+    refresh();
+  },
+  checkpointFile() {
+    if(mode!=='checkpoint'||frame.historical)return null;
+    return checkpointRun.file();
+  },
+  async loadCheckpoint(text,branch) {
+    if(mode!=='checkpoint'||branch!==frame.activeBranch)return false;
+    const accepted=await checkpointRun.importFile(text,branch,lifetime.signal);
+    if(accepted&&mode==='checkpoint'){
+      elapsed=0;
+      refresh();
+    }
+    return accepted;
+  },
   configureRGB(config) {
     const pending=rgbRun.configure(config);
     backbone.paint(backboneRun.frame());
@@ -336,6 +359,7 @@ training.paint(trainingRun.frame());
 imbalance.paint(imbalanceRun.frame());
 metrics.paint(metricRun.frame());
 validation.paint(validationRun.frame());
+checkpoint.paint(checkpointRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -354,7 +378,7 @@ export function applyParams(values, change) {
 export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q05','Q08'].includes(frame.snapshot.state)) return;
   const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
-    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95}[mode];
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -384,6 +408,7 @@ export function dispose() {
   imbalance.dispose();
   metrics.dispose();
   validation.dispose();
+  checkpoint.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

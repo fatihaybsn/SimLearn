@@ -166,6 +166,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | S10 · O19 · L054/L055 · V04 | [Val dalı](scenes/simlearn-cnn/state/validation-run.js) E10/Q04 temsili replay, epoch 3 seçimi, epoch 5 E06 duruşu, sayaç 2, Q05 snapshot. L054 aynı split stop ve L055 yayınlanmış val CE günlükleri. |
 | E01/E03/E06/E10/E11/E13/E15 · V06 | [3B doğrulama alanı](scenes/simlearn-cnn/world/validation-view.js) train/val CE ve macro-F1, sayaç, snapshot ve kilit. [G15 testleri](tests/g15.test.mjs) tam val, readonly θ/BN/optimizer, tie/min_delta, ayrı calibration, stale ve test kilidini doğrular. |
 
+### G16 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C26/M26 · S14 · O26 · E14 · V04 | [Checkpoint motoru](scenes/simlearn-cnn/engine/checkpoint.js) epoch sınırı, θ, optimizer anları, BN, scaler, scheduler, seçim, sampler ve ayrı RNG kayıtlarını doğrular. Canonical JSON ve SHA-256 kesik, değiştirilmiş veya başka sözleşmeye ait girdiyi reddeder. |
+| O26/O15/O17 · L058/L060 · V06 | [S14 dalı](scenes/simlearn-cnn/state/checkpoint-run.js) O19 en iyi snapshot referansını korur. L060 restore sampler planından sonra ilk üç batch ID ve O17 commit'i kesintisiz yürütümle eşleşir. |
+| E01/E03/E11/E13/E14/E15 · Q02/Q08 | [3B sahne](scenes/simlearn-cnn/world/checkpoint-view.js) iki geometrik koşu ve seçilebilir alanlar, [dosya paneli](scenes/simlearn-cnn/world/checkpoint-controls.js) JSON indirme ve geçmişi koruyan E14 içe alımı. [G16 testleri](tests/g16.test.mjs) ayrı çıkarım şemasını, kapalı kilidi ve eşleşmeyi doğrular. L059 ve test açılışı G17–G18. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

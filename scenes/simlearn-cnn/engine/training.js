@@ -1,6 +1,6 @@
 import { smoothedTarget } from './cross-entropy.js';
 import { commitUpdate, proposeUpdate } from './optimizer.js';
-import { sequence } from './rng.js';
+import { sequence, shuffle } from './rng.js';
 import { replacementSample } from './imbalance.js';
 
 const freeze=Object.freeze;
@@ -31,10 +31,7 @@ export function makeEpochPlan(port,{seed,epoch=1,batchSize,accumulation=1,dropLa
     sampleTrace=replacementSample(refs,{draws:sampler.draws,seed:sampler.seed,epoch,domain:'O21'});
     rows=sampleTrace.ordered;
   }else{
-    for(let i=refs.length-1;i>0;i--){
-      const j=Math.floor(rng.next()*(i+1));
-      [refs[i],refs[j]]=[refs[j],refs[i]];
-    }
+    rows=shuffle(refs,rng);
   }
   const batches=[];
   for(let start=0;start<rows.length;start+=batchSize){

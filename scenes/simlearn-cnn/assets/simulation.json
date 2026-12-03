@@ -775,6 +775,64 @@
         "validation": "O31→O05→O27→O28→O18→O07→O14→O23; eval local. Tam val skorunu selection.logs içinde epoch anahtarına yaz.",
         "calibration": "Dedicated val calibration varsa ayrı rows; aynı split verilirse provenance kaydında açıkça belirtilir."
       }
+    },
+    {
+      "id": "O26",
+      "name": "Checkpoint, restore, protokol kilidi",
+      "mechanism_ids": [
+        "M22",
+        "M26",
+        "M19"
+      ],
+      "reads": [
+        "selection.best",
+        "selection.metric_protocol",
+        "eval.policy",
+        "weights.theta",
+        "weights.bn",
+        "weights.optimizer",
+        "weights.config",
+        "batch.global_step",
+        "batch.plan",
+        "selection.patience",
+        "bundle.versions",
+        "bundle.resume"
+      ],
+      "writes": [
+        "bundle.resume",
+        "bundle.frozen",
+        "bundle.fingerprint",
+        "bundle.test_lock",
+        "bundle.audit",
+        "weights.theta",
+        "weights.bn",
+        "weights.optimizer",
+        "weights.version",
+        "batch.global_step",
+        "batch.plan",
+        "selection.patience",
+        "weights.config"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Epoch sınırı resume durumu veya immutable seçilmiş inference bundle yaz.",
+        "Restore komutunda epoch/sampler, RNG ve parametre durumunu geri al.",
+        "Test kilidi açmadan önce bundle ve ölçüm tanımını fingerprint’e bağla."
+      ],
+      "guard": [
+        "Restore yalnız checkpoint uyumlu.",
+        "Replay fixture checkpoint kendi açık türüyle taşınır."
+      ],
+      "write_scope": {
+        "weights.theta": "resume_only",
+        "weights.bn": "resume_only",
+        "weights.optimizer": "resume_only",
+        "weights.version": "resume_only",
+        "batch.global_step": "resume_only",
+        "batch.plan": "resume_only",
+        "selection.patience": "resume_only",
+        "weights.config": "resume_only"
+      }
     }
   ],
   "connections": [
@@ -1281,6 +1339,24 @@
       "target_field": "selection.logs",
       "condition": "plateau_schedule",
       "description": "Plateau scheduler seçili metriği okuyabilir."
+    },
+    {
+      "id": "L058",
+      "from_operation": "O19",
+      "to_operation": "O26",
+      "source_field": "selection.best",
+      "target_field": "selection.best",
+      "condition": "always",
+      "description": "Bağımsız en iyi snapshot seçilir."
+    },
+    {
+      "id": "L060",
+      "from_operation": "O26",
+      "to_operation": "O15",
+      "source_field": "batch.plan",
+      "target_field": "control.resume_batch_plan",
+      "condition": "resume",
+      "description": "Resume sampler durumu ve başlangıç offset."
     }
   ],
   "visualization_requirements": [
