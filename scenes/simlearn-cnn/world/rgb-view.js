@@ -144,7 +144,7 @@ export function buildRGBView(scene,d) {
   probe.scale.set(0.28,0.20,0.28);
   detail.add(probe);
   own.push(probeMaterial);
-  const track=box(detail,[-0.22,-0.286,3.28],[7.06,0.31,6.13],0xdad1c4);
+  const track=box(detail,[-0.22,-0.286,3.28],[7.06,0.31,6.13],color.tile);
   const channelsRoot=new THREE.Group();
   channelsRoot.position.set(-0.42,0,3.00);
   detail.add(channelsRoot);
@@ -166,7 +166,7 @@ export function buildRGBView(scene,d) {
   const magnifier=new THREE.Group();
   magnifier.position.set(-5.13,-0.025,3.43);
   detail.add(magnifier);
-  box(magnifier,[0,-0.19,0],[2.75,0.4,5.22],0xe3d7c7);
+  box(magnifier,[0,-0.19,0],[2.75,0.4,5.22],color.tile);
   const magnifyTitle=label(detail,[-5.13,-0.426,6.82],3.5,0.76,'O05 · Filtre izi',{font:'750 77px Arial'});
   const tapsLabel=label(detail,[-5.13,-0.425,7.39],3.22,0.54,'',{font:'720 66px Arial'});
   // One weighted height per tap when it fits. At wider kernels the full trace remains inspectable.
@@ -179,7 +179,7 @@ export function buildRGBView(scene,d) {
   const batchRoot=new THREE.Group();
   batchRoot.position.set(4.8,0,3.15);
   detail.add(batchRoot);
-  const batchBase=box(batchRoot,[0,-0.20,0],[3.25,0.43,5.22],0xe3d7c7);
+  const batchBase=box(batchRoot,[0,-0.20,0],[3.25,0.43,5.22],color.tile);
   const batchTitle=label(detail,[4.77,-0.426,6.62],3.65,0.76,'O27 · NCHW',{font:'760 83px Arial'});
   const batchStatus=label(detail,[4.77,-0.425,7.14],3.4,0.54,'',{font:'715 69px Arial'});
   const batchBlocks=[];

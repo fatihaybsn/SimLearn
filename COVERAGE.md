@@ -514,7 +514,7 @@ Explore ve genel görünümdeki 3B işaretler aynı sahnenin 21 bölümüne eri�
 | V03 · S07–S09/S12 | Kayıp, gradyan, optimizer ve baştan ileri hesap ayrı fazlar. S07 CE 1,613432646 → 1,041775708. ZIP sayıları, sonlu fark, sabit maskeler ve optimizer transaction test edildi. | Canlı CPU sabit sürümlü eğitim reçetesi kullanır. Analitik ayarlar ayrı dallardır. |
 | V04 · S10/S11/S14 | S10 epoch 3 seçimi ve epoch 5 stop, checkpoint resume, iki ResNet18 fazı ve testte sıfır mutasyon doğrulandı. | Onaylı saha verisiyle aynı test protokolünde scratch/transfer kıyası bekliyor. |
 | V05 · S13 | Matris, seçili beş pul→somun kaydı, grup bootstrap, PR/ROC, ECE ve coverage. NLL ve top-k aşırı logit regresyonu eklendi. | Raporlar kendi analitik, temsili veya yerel kaynak etiketini taşır. |
-| V06 · Ortak sahne | Genel görünümde 21 bölüm etiketi, yakında etkin istasyon ayrıntısı. Kamera, geçmiş, hız ve teknik parametre ayrı komutlar. | Farklı donanımlarda kare hızı ölçümü açık. |
+| V06 · Ortak sahne | Beş yükseltilmiş platform, 21 bölüm etiketi ve derinlikli yön okları genel görünümde. Yakında etkin istasyonun büyütülmüş ayrıntısı. Kamera, geçmiş, hız ve teknik parametre ayrı komutlar. [Chromium sistemi](tests/browser/system.mjs) bölüm odakları ve gezinmeyi sınar. | Farklı donanımlarda kare hızı ölçümü açık. |
 
 Arşiv eşitliği ve ilişkilerin arayüze erişimi [kaynak ve denetim testleri](tests/final-audit.test.mjs) ile programa bağlıdır. Görünüm ve normal giriş denetimi [Chromium testi](tests/browser/system.mjs) üzerinden tekrar çalıştırılabilir.
 
@@ -527,5 +527,7 @@ Arşiv eşitliği ve ilişkilerin arayüze erişimi [kaynak ve denetim testleri]
 | S07 · L029/L031/L033/L038/L039/L043/L045 · V03/V06 | Konvolüsyon → ReLU → GAP → logit → CE → backward → optimizer → yeni ileri geçiş. | Geri geçiş aynı aktivasyon/GAP cache’ini okur. Yeni θ ile aynı girdide CE 1,6134 → 1,0418. |
 | S10/S13 · L058/L061–L065/L067 · V04/V05 | Epoch seçimi → protokol dondurma → kilitli test → matris hücresi → aynı raporun hata kayıtları. | E07/E08 olmadan sonraki aktarım kapalıdır. Metrik ve hata dilimi aynı test parmak izine bağlanır. |
 | S11/S14 ve alternatif incelemeler | ResNet18, canlı CPU, bağımsız resume ve kalibrasyon kendi girişlerinden açılır. | Saha kıyası için G22/G23 koşulları sürer. |
+| V01/V02/V06 · L004/L007/L016/L017/L038 | Veri hazırlığı soldan sağa sıralanır. RGB çıkışı, ileri geçiş platformundaki CNN’e yükselen hacimli okla bağlanır. Topoloji içinde bloklar ve başlık arasındaki yön ile etkin katmanın giriş ve çıkış bağları görünür. | [Yerleşim regresyonu](tests/flow.test.mjs) ilk sıranın teknik akışını, 3B okların kaynak ve hedef platform sınırlarını ve kaynak kimliklerini doğrular. L038, topolojideki O07 başlığının logit çıkışını gösterir. |
+| V03–V06 · L039/L045/L058/L061/L064/L067/L066 | Eğitim geri dönüşleri ile değerlendirme bağlantıları farklı platform ve renkte. Kesikli hat geri dönüş, protokol kapısı veya test sonrası dalı gösterir. Bir aktarımda bölümün 3B taşıyıcısı ilgili hattı izler. | [Yerleşim testi](tests/flow.test.mjs) kapıların gösterimini, [tarayıcı akış testi](tests/browser/flow.mjs) gerçek aktarım izinlerini ve rapor kimliğini sınar. |
 
 [Kaynak ve durum testleri](tests/flow.test.mjs) · [Tarayıcı akış testi](tests/browser/flow.mjs)

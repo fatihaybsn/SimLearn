@@ -4,7 +4,7 @@ import { color, valueText as val } from './design.js';
 
 export const BACKWARD_TARGET=[11.4,.65,19.2];
 export const BACKWARD_EYE=[10.4,25.7,37.6];
-const signed=value=>value===0?0xbbaa93:value<0?color.negative:color.positive;
+const signed=value=>value===0?color.stone:value<0?color.negative:color.positive;
 const axes=[-7,-2.3,2.3,7];
 const stages=['dX','dK / db','GAP / Maske','dlogits / Dense'];
 const progress={ready:0,dense:1,gap:2,mask:2,bn:2,kernel:3,input:4,clip:4,publish:4};

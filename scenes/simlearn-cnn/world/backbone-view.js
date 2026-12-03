@@ -29,6 +29,17 @@ export function buildBackboneView(scene,d) {
     resources.push(line.geometry,line.material);
     return line;
   }
+  const arrowGeometry=new THREE.ConeGeometry(.27,.59,4);
+  const arrowMaterial=new THREE.MeshBasicMaterial({color:color.inference,toneMapped:false});
+  resources.push(arrowGeometry,arrowMaterial);
+  function arrow(parent,start,end,y,z){
+    const beam=d.box(parent,[(start+end-.59)/2,y,z],[end-start-.59,.14,.23],color.inference);
+    beam.material=arrowMaterial;
+    const head=new THREE.Mesh(arrowGeometry,arrowMaterial);
+    head.rotation.z=-Math.PI/2;
+    head.position.set(end-.295,y,z);
+    parent.add(head);
+  }
   box(root,0,-.64,0,25.4,.24,14.1,color.graphite);
   box(root,0,-.49,0,25.2,.09,13.9,color.stone);
   box(root,0,-.40,0,25,.075,13.7,color.paper);
@@ -44,7 +55,11 @@ export function buildBackboneView(scene,d) {
   box(overview,10.66,.15,z,2.32,.80,2.12,color.weightPale);
   const volumeFrames=[];
   const dummy=new THREE.Object3D();
-  const routeLine=wire(detail,[[-11.23,.22,z],[-9.87,.22,z],[-4.57,.22,z],[-3.17,.22,z],[1.97,.22,z],[3.44,.22,z],[8.57,.22,z],[9.68,.22,z]],olive);
+  const routeLine=new THREE.Group();
+  detail.add(routeLine);
+  for(const [start,end] of [[-11.8,-9.66],[-4.74,-2.86],[1.67,4.04],[7.94,9.47]]){
+    arrow(routeLine,start,end,.45,z);
+  }
   const shortcut=wire(detail,[[-11.35,.15,1.36],[-11.35,2.3,3.77],[-4.75,3.6,3.77],[2.48,2.3,3.77],[2.48,.15,1.36]],plum);
   const junction=box(detail,2.48,.26,1.36,.48,.48,.48,plum);
   const residualLabel=label(detail,-4.35,4.18,12.7,.71);
@@ -65,7 +80,8 @@ export function buildBackboneView(scene,d) {
   const operator=box(transform,0,.27,0,3.4,.54,1.05,plum);
   const shapesAfter=box(transform,7.3,.24,0,3.15,.48,.99,color.resultPale);
   const carrier=box(transform,-5.55,.58,0,.25,.25,.25,gold);
-  wire(transform,[[-5.55,.12,0],[-1.9,.12,0],[1.9,.12,0],[5.55,.12,0]],olive);
+  arrow(transform,-5.55,-1.87,.32,0);
+  arrow(transform,1.87,5.55,.32,0);
   const beforeText=label(transform,-7.3,1.06,6.85,.55);
   const opText=label(transform,0,1.06,6.85,.6);
   const afterText=label(transform,7.3,1.06,6.85,.55);
@@ -117,7 +133,7 @@ export function buildBackboneView(scene,d) {
     const stack=new THREE.InstancedMesh(d.boxGeometry,d.solid(tint[i]),64);
     stack.frustumCulled=false;
     detail.add(stack);
-    const plate=new THREE.Mesh(d.panelGeometry,new THREE.MeshBasicMaterial({color:0xecdeca,side:THREE.DoubleSide}));
+    const plate=new THREE.Mesh(d.panelGeometry,new THREE.MeshBasicMaterial({color:color.tile,side:THREE.DoubleSide}));
     plate.rotation.x=-Math.PI/2;
     plate.scale.set(size,size,1);
     plate.userData.block=i;

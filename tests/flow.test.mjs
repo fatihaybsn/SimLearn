@@ -5,7 +5,7 @@ import { createBackboneRun, backboneLayerProbe } from '../scenes/simlearn-cnn/st
 import { createLossRun } from '../scenes/simlearn-cnn/state/loss-run.js';
 import { flows, flowIdentity } from '../scenes/simlearn-cnn/state/flow.js';
 import { operationLinks } from '../scenes/simlearn-cnn/world/relationships.js';
-import { stationCenters, flowCorridors } from '../scenes/simlearn-cnn/world/station-layout.js';
+import { campusRoutes, flowCorridors, routePoints, stationCenters, stationCorridors, stationFootprints } from '../scenes/simlearn-cnn/world/station-layout.js';
 
 const finish=run=>{while(run.step()){}};
 
@@ -56,6 +56,30 @@ test('Guided handoffs have explicit source contracts and every station has an as
   }
   assert.equal(flows.data.steps.find(step=>step.mode==='rgb').requiresFiles,true);
   assert.equal(flows.test.steps.find(step=>step.mode==='inference').gate,true);
+});
+
+test('Overview arrows connect the source and destination platforms in their process order',()=>{
+  const front=flowCorridors.slice(0,2).flatMap(row=>row.modes);
+  assert.deepEqual(front,['intake','split','training','rgb','backbone','loss']);
+  assert.ok(front.slice(1).every((mode,index)=>stationCenters[mode][0]>stationCenters[front[index]][0]));
+  assert.equal(stationCenters.training[1],stationCenters.rgb[1]);
+  assert.notEqual(stationCorridors.rgb,stationCorridors.backbone);
+  const contracts=new Map(operationLinks.map(link=>[link.id,link]));
+  for(const route of campusRoutes){
+    const link=contracts.get(route.id);
+    assert.equal(route.to,link.to,route.id);
+    // The topology view also executes the O07 head and shows its logits leaving the CNN.
+    assert.equal(route.from,route.id==='L038'?'backbone':link.from,route.id);
+    const points=routePoints(route);
+    for(const [mode,[x,y,z]] of [[route.from,points[0]],[route.to,points.at(-1)]]){
+      const [cx,cz]=stationCenters[mode];
+      const [width,depth]=stationFootprints[mode];
+      const boundary=Math.max(Math.abs(x-cx)/(width+.8),Math.abs(z-cz)/(depth+.8));
+      assert.ok(Math.abs(boundary-1)<1e-9,route.id);
+      assert.equal(y,stationCorridors[mode].height-.2);
+    }
+  }
+  assert.ok(['L039','L045','L061','L066'].every(id=>campusRoutes.find(route=>route.id===id)?.conditional));
 });
 
 test('S07 backward uses the activation and GAP saved by the same guided forward pass',async()=>{

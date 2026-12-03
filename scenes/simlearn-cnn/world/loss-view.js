@@ -51,7 +51,7 @@ export function buildLossView(scene,d) {
     label(rows,x,-3.52,3.15,.68,names[i]);
     const bars=classNames.map((_,k)=>{
       const z=-1.89+1.83*k;
-      const plinth=box(rows,x,.06,z,2.0,.32,1.07,0xc5b4a0);
+      const plinth=box(rows,x,.06,z,2.0,.32,1.07,color.stone);
       const bar=box(rows,x,.30,z,1.88,.35,1.0,colors[i]);
       bar.userData.selection=plinth.userData.selection={klass:k};
       const text=label(rows,x,z,1.76,.61,'',.485);
@@ -100,7 +100,7 @@ export function buildLossView(scene,d) {
           const value=values?.[klass];
           bar.visible=value!==undefined;
           const selected=klass===k;
-          plinth.material=d.solid(selected?0xe6aa57:0xc5b4a0);
+          plinth.material=d.solid(selected?0xe6aa57:color.stone);
           text.setText(bar.visible?val(value):'',selected?'#432514':'#fff9ee');
           if(available)targets.push(plinth);
           if (!bar.visible) return;

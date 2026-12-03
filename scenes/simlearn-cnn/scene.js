@@ -36,7 +36,7 @@ import { RGBInputError } from './engine/rgb.js';
 import { registerSession, releaseSession } from './state/session.js';
 import { makeDesign } from './world/design.js';
 import { buildLayout } from './world/layout.js';
-import { buildOverviewLabels, stationGroup, stationOffset } from './world/navigation.js';
+import { buildOverviewLabels, placeStation, stationGroup } from './world/navigation.js';
 import { flows, flowIdentity } from './state/flow.js';
 import { buildCorrelationView } from './world/correlation-view.js';
 import { buildIntakeView } from './world/intake-view.js';
@@ -56,8 +56,8 @@ import { buildValidationView } from './world/validation-view.js';
 
 export const scene = new THREE.Scene();
 const design = makeDesign();
-const { stage } = buildLayout(scene, design);
-stage.position.set(...stationOffset('convolution'));
+const campus=buildLayout(scene,design);
+const stage=placeStation(campus.stage,'convolution');
 const overviewLabels=buildOverviewLabels(scene);
 const convolution = buildCorrelationView(stage, design);
 const intake = buildIntakeView(stationGroup(scene,'intake'),design);
@@ -619,6 +619,7 @@ export function dispose() {
   lifetime.abort();
   overviewLabels.dispose();
   convolution.dispose();
+  campus.dispose();
   intake.dispose();
   split.dispose();
   rgb.dispose();

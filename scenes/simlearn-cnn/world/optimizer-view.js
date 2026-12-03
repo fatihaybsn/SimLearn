@@ -43,7 +43,7 @@ export function buildOptimizerView(scene,d) {
     box(overview,x,-.16,0,1.91,.41,5.08,palette[i%4]);
     const base=box(detail,x,-.24,-.17,1.94,.18,5.15,color.stone);
     const name=label(detail,x,-3.55,2.24,.68);
-    const old=box(detail,x,.2,.88,1.12,.40,1.05,0xaf9e8c);
+    const old=box(detail,x,.2,.88,1.12,.40,1.05,color.stone);
     const priorValue=label(detail,x,.88,1.08,.47,'',.52);
     const current=box(detail,x,.2,-.69,1.24,.4,1.13,plum);
     const value=label(detail,x,-.69,1.18,.54,'',.52);

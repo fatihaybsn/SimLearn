@@ -254,6 +254,18 @@ Aynı Chromium/SwiftShader oturumunda 1046×768 sahne alanı ve 120 kareyle gene
 
 [Genel akış](tests/evidence/akis-genel.png) · [CNN katman adımı](tests/evidence/akis-katman.png) · [Aynı karenin sınıf kararı](tests/evidence/akis-karar.png)
 
+### Grafit 3B yerleşim ve okunabilirlik
+
+03.12.2026 · Kullanıcının Three.js örneğindeki yönlü ışık, yüzey derinliği ve aydınlatılmış kenarlar görsel referans olarak kullanıldı. Ortam nötr grafit, akış vurguları kehribar, yeşim, erguvan ve açık yeşil. Farklı boyut ve yükseklikte beş platform, 21 bölüm işareti ve %14 büyütülmüş istasyon modelleri ortak 3B sahnede. Genel kamera alt kontrol panelinin üzerinde ilk iki platformun başlıklarını açık bırakır. İstasyon çerçeveleri birleşik geometri, kenar vurguları ve gölgeler `InstancedMesh` ile çizilir.
+
+- **V01/V02/V06 · L004/L007/L016/L017/L038** · Veri kökeni → Gruplu bölme → Mini-batch → RGB ve tensör aynı platformda soldan sağa. RGB’den çıkan hacimli ok ileri geçiş platformuna yükselir. CNN’in blokları, başlığı ve etkin katmanın tensör yüzeyleri arasında yön okları vardır.
+- **V03–V06 · L027/L028/L031/L039/L043/L045/L058/L061/L064/L066/L067** · Katman, güncelleme ve değerlendirme hatları model giriş ve çıkış sınırlarına dayanır. Eğitim geri dönüşü, test kapısı ve test sonrası kalibrasyon kesikli hatla gösterilir. Yayımlanmış aktarımın taşıyıcısı ilgili hattı izler. Kamera E13 ve görünüm animasyonu mevcut hesap imlecini korur.
+- **Yerleşim ve görünüm** · Node yerleşim regresyonu platform sırasını, gerçek bağlantı uçlarını ve kapı biçimlerini sınar. 1366×768 genel çekimde bölüm etiketinden BatchNorm seçildi. 960×720 ve 1920×1080 genel görünümlerinde ön platform başlıklarının ve alt kontrollerin birbirini örtmediği kontrol edildi.
+- **Komutlar** · `npm test` 130/130, `npm run validate` 4/4 ve `npm run test:flow` dört rota geçti. `npm run test:browser` 21 bölüm, farklı kamera açısı, 960/1366/1920 px, E11/E13, L027, yeniden açılış ve S01/S07/S10 geçişlerinde geçti. Chromium’da sayfa, konsol veya HTTP hatası görülmedi.
+- **Kare hızı** · Aynı Chromium/SwiftShader oturumunda, 1046×768 sahne alanı ve 120 kareyle önceki sürüm `24c01b5` 13,9 FPS (p95 83,6 ms), grafit düzen 9,8 FPS (p95 131,6 ms). Ölçüm yazılım WebGL ortamına aittir. Donanım hızlandırmalı GPU ölçümü açık.
+
+[Genel görünüm](tests/evidence/grafit-genel.png) · [CNN katman ayrıntısı](tests/evidence/grafit-cnn.png)
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

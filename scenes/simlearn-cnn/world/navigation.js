@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { flowCorridors, stationCenters } from './station-layout.js';
+import { flowCorridors, stationCenters, stationCorridors, stationScale, campusRoutes, routePoints } from './station-layout.js';
+import { buildActiveTransport } from './transport.js';
 import { color, DETAIL_TARGET, OVERVIEW_TARGET } from './design.js';
 import { INTAKE_TARGET } from './intake-view.js';
 import { SPLIT_TARGET } from './split-view.js';
@@ -22,7 +23,7 @@ import { CALIBRATION_EYE,CALIBRATION_TARGET } from './calibration-view.js';
 import { CHECKPOINT_EYE,CHECKPOINT_TARGET } from './checkpoint-view.js';
 import { VALIDATION_EYE, VALIDATION_TARGET } from './validation-view.js';
 
-const overviewEye = [8, 195, 178];
+const overviewEye = [7, 249, 239];
 const original = {
   intake:['Veri kökeni', INTAKE_TARGET, [-52.8,29.5,30.5], 49],
   split:['Gruplu bölme', SPLIT_TARGET, [-28.7,28.5,49.3], 46],
@@ -47,21 +48,26 @@ const original = {
   transfer:['ResNet18', TRANSFER_TARGET, TRANSFER_EYE, 45],
 };
 
-export function stationOffset(mode){
+function stationOffset(mode){
   const [,from]=original[mode];
   const [x,z]=stationCenters[mode];
-  return [x-from[0],0,z-from[2]];
+  return [x-from[0]*stationScale,stationCorridors[mode].height,z-from[2]*stationScale];
 }
 function placed(mode,point){
-  return point.map((value,index)=>value+stationOffset(mode)[index]);
+  const offset=stationOffset(mode);
+  return point.map((value,index)=>value*stationScale+offset[index]);
 }
 const stations=Object.fromEntries(Object.keys(original).map(mode=>{
   const [title,target,eye,radius]=original[mode];
-  return [mode,[title,placed(mode,target),placed(mode,eye),radius]];
+  return [mode,[title,placed(mode,target),placed(mode,eye),radius*stationScale]];
 }));
+export function placeStation(object,mode){
+  object.position.set(...stationOffset(mode));
+  object.scale.setScalar(stationScale);
+  return object;
+}
 export function stationGroup(scene,mode){
-  const group=new THREE.Group();
-  group.position.set(...stationOffset(mode));
+  const group=placeStation(new THREE.Group(),mode);
   scene.add(group);
   return group;
 }
@@ -70,36 +76,28 @@ export function buildOverviewLabels(scene){
   const group=new THREE.Group();
   group.name='Bölüm işaretleri';
   scene.add(group);
-  const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,color.data);
-  arrow.visible=false;
-  const parcel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.60,1.25),
-    new THREE.MeshBasicMaterial({color:color.data,depthTest:false,toneMapped:false}));
-  parcel.renderOrder=8;
-  parcel.visible=false;
-  scene.add(arrow,parcel);
-  const fromPoint=new THREE.Vector3(),toPoint=new THREE.Vector3();
-  let travel=null;
-  function showLink(edge) {
-    arrow.visible=!!edge&&edge.from!==edge.to;
-    if(!arrow.visible)return;
-    const [,from]=stations[edge.from], [,to]=stations[edge.to];
-    fromPoint.set(from[0],4.25,from[2]);
-    toPoint.set(to[0],4.25,to[2]);
-    const delta=new THREE.Vector3().subVectors(toPoint,fromPoint);
-    arrow.position.copy(fromPoint);
-    arrow.setLength(delta.length(),2,.9);
-    arrow.setDirection(delta.normalize());
-    arrow.setColor(new THREE.Color(edge.id>='L058'?color.result:edge.id>='L039'?color.weight:color.data));
+  const transport=buildActiveTransport(scene);
+  function highlight(edge,animate=false){
+    if(!edge||edge.from===edge.to){transport.hide();return;}
+    const route=campusRoutes.find(item=>item.id===edge.id&&item.from===edge.from&&item.to===edge.to);
+    const points=routePoints(route??edge);
+    const tone=route?.tone??(edge.id>='L058'?'result':edge.id>='L039'?'weight':edge.id<='L016'?'data':'inference');
+    transport.show(points,color[tone],animate);
   }
   const targets=[];
-  function badge(title,[x,y,z],width,{tone='#fff9ec',ink='#302720',outline='#9b806d',height=3.44}={}){
+  function badge(title,[x,y,z],width,{tone='#242326',ink='#f6f3f6',outline='#a5a2a9',height=4.15}={}){
     const canvas=document.createElement('canvas');
     canvas.width=512;canvas.height=88;
     const context=canvas.getContext('2d');
-    context.fillStyle=tone;
+    const sheen=context.createLinearGradient(0,0,0,88);
+    sheen.addColorStop(0,tone);
+    sheen.addColorStop(1,'#131215');
+    context.fillStyle=sheen;
     context.fillRect(0,0,512,88);
     context.strokeStyle=outline;context.lineWidth=5;
     context.strokeRect(2.5,2.5,507,83);
+    context.fillStyle=outline;
+    context.fillRect(8,12,5,64);
     context.fillStyle=ink;
     context.font='bold 58px system-ui';
     context.textAlign='center';context.textBaseline='middle';
@@ -113,36 +111,26 @@ export function buildOverviewLabels(scene){
     group.add(sprite);
     return sprite;
   }
-  const corridorInk=['#7a3b25','#594277','#4c5f35','#5d5245'];
-  for(const [i,row] of flowCorridors.entries()){
-    badge(row.name,[-55,5,row.z],48,{tone:corridorInk[i],ink:'#fffaf0',outline:corridorInk[i],height:3.9});
+  for(const row of flowCorridors){
+    const [first]=row.modes;
+    const [x]=stationCenters[first];
+    badge(row.name,[x+17,row.height+3.1,row.z],46,{
+      tone:'#353237',outline:'#'+color[row.tone].toString(16).padStart(6,'0'),height:4.9,
+    });
   }
   for(const [mode,[title,[x,,z]]] of Object.entries(stations)){
-    const sprite=badge(title,[x,5.5,z],17.4);
+    const corridor=stationCorridors[mode];
+    const sprite=badge(title,[x,corridor.height+5.85,z],23.2,{
+      outline:'#'+color[corridor.tone].toString(16).padStart(6,'0'),
+    });
     sprite.userData.station=mode;
     targets.push(sprite);
   }
   return {
     show(value){group.visible=value;},
-    link(edge){travel=null;parcel.visible=false;showLink(edge);},
-    transfer(edge){
-      showLink(edge);
-      if(!arrow.visible)return;
-      travel=0;
-      parcel.visible=true;
-      parcel.position.copy(fromPoint);
-    },
-    animate(dt){
-      if(travel===null)return;
-      travel=Math.min(1,travel+dt/1.1);
-      parcel.position.lerpVectors(fromPoint,toPoint,travel);
-      parcel.position.y+=Math.sin(travel*Math.PI)*4;
-      if(travel===1){
-        parcel.visible=false;
-        arrow.visible=false;
-        travel=null;
-      }
-    },
+    link:highlight,
+    transfer:edge=>highlight(edge,true),
+    animate:transport.update,
     targets:()=>group.visible?targets:[],
     dispose(){
       for(const label of group.children){
@@ -150,9 +138,7 @@ export function buildOverviewLabels(scene){
         label.material.dispose();
       }
       group.removeFromParent();
-      arrow.removeFromParent();
-      arrow.dispose();
-      parcel.geometry.dispose();parcel.material.dispose();parcel.removeFromParent();
+      transport.dispose();
     },
   };
 }
@@ -193,7 +179,7 @@ export function bindNavigation(canvas, camera, session, signal) {
     const [position,center]=mode==='detail'?(special?special.map(point=>placed(id,point)):[eye,target]):[overviewEye,OVERVIEW_TARGET];
     goal.set(...position);
     pivot.set(...center);
-    if(mode==='overview')goal.sub(pivot).multiplyScalar(THREE.MathUtils.clamp(1.49/camera.aspect,1,2)).add(pivot);
+    if(mode==='overview')goal.sub(pivot).multiplyScalar(THREE.MathUtils.clamp(1.40/camera.aspect,1,2)).add(pivot);
     else if(camera.aspect<1.12){
       const scale=Math.min(1.12/camera.aspect,.96*radius/goal.distanceTo(pivot));
       if(scale>1)goal.sub(pivot).multiplyScalar(scale).add(pivot);
@@ -226,9 +212,9 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   function clampPosition() {
-    goal.x = THREE.MathUtils.clamp(goal.x,-160,160);
-    goal.y = THREE.MathUtils.clamp(goal.y,0.65,410);
-    goal.z = THREE.MathUtils.clamp(goal.z,-160,390);
+    goal.x = THREE.MathUtils.clamp(goal.x,-194,181);
+    goal.y = THREE.MathUtils.clamp(goal.y,0.65,545);
+    goal.z = THREE.MathUtils.clamp(goal.z,-195,495);
   }
 
   function pick(event) {
@@ -254,7 +240,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   camera.near = 0.15;
-  camera.far = 700;
+  camera.far = 1000;
   camera.fov = 39;
   camera.updateProjectionMatrix();
   canvas.tabIndex = 0;

@@ -1,12 +1,20 @@
 import * as THREE from 'three';
 
 export const color = Object.freeze({
-  paper: 0xf4eee3, tile: 0xfff8ed, stone: 0xe5dacc, ink: 0x232426, graphite: 0x3b3938,
-  rail: 0xb9aa98, muted: 0x6c625b, data: 0xba4d23, dataPale: 0xf3b180, weight: 0x614787,
-  weightPale: 0xbfaadc, result: 0x525a34, resultPale: 0xc7cd9f, negative: 0x604987, positive: 0xb44d25,
+  sky:0x0d0c0e, deck:0x29282b, structure:0x151417,
+  paper:0x2c2b2e, tile:0x454349, stone:0x58565a, ink:0x17161a, graphite:0x151417,
+  rail:0xa5a2a9, muted:0xb4b0b6, data:0xffae62, dataPale:0xf2b98f, inference:0x5fe0b6,
+  weight:0xe890d8, weightPale:0xcda6cb, result:0xc5df77, resultPale:0xd9e7b3,
+  negative:0xa799ef, positive:0xfa9b64,
 });
 export const DETAIL_TARGET = [0, 1, 0];
-export const OVERVIEW_TARGET = [0, 3, 0];
+export const OVERVIEW_TARGET = [-12, 4, 20];
+
+// Floor inscriptions carry semantic tint and need more luminance on graphite surfaces.
+function textInk(ink){
+  const rgb=new THREE.Color(ink);
+  return rgb.getHSL({}).l<.19?'#'+rgb.lerp(new THREE.Color('#ede9ef'),.62).getHexString():ink;
+}
 
 export function makeDesign() {
   const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -14,7 +22,7 @@ export function makeDesign() {
   const surfaces = new Map();
 
   function solid(hex) {
-    if (!surfaces.has(hex)) surfaces.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.86 }));
+    if (!surfaces.has(hex)) surfaces.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness:.52,metalness:.12 }));
     return surfaces.get(hex);
   }
 
@@ -27,7 +35,7 @@ export function makeDesign() {
   }
 
   function inscription(parent, position, width, height, {
-    text = '', ink = '#292728', font = '600 45px Arial', align = 'center',
+    text = '', ink = '#efedf0', font = '600 45px Arial', align = 'center',
   } = {}) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.min(1536, Math.ceil(128 * width / height));
@@ -35,6 +43,7 @@ export function makeDesign() {
     const ctx = canvas.getContext('2d');
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
     const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
     const mesh = new THREE.Mesh(panelGeometry, material);
     mesh.rotation.x = -Math.PI / 2;
@@ -50,7 +59,7 @@ export function makeDesign() {
       mesh.visible = message !== '';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.font = font;
-      ctx.fillStyle = nextInk;
+      ctx.fillStyle = position[1]<.2?textInk(nextInk):nextInk;
       ctx.textAlign = align;
       ctx.textBaseline = 'middle';
       ctx.fillText(message, align === 'left' ? 5 : canvas.width / 2, canvas.height / 2 + 1, canvas.width - 10);

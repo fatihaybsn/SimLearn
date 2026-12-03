@@ -53,7 +53,7 @@ export function buildNeuronView(scene,d) {
   text(world,9.28,7.44,5.93,.65,'L025 · θ → CNN');
   for (const [x,width,tint] of [[-8.1,7.56,color.dataPale],[1.12,7.93,color.weightPale],[9.1,6.44,color.resultPale]]) {
     place(overview,x,-.20,1.5,width-.8,.40,6.63,tint);
-    place(world,x,-.427,1.35,width,.04,8.83,0xece2d4);
+    place(world,x,-.427,1.35,width,.04,8.83,color.tile);
     rail(world,[[x-width/2,-.395,-3],[x-width/2,-.395,5.78]],color.rail);
   }
   const dense=new THREE.Group(), curves=new THREE.Group(), masks=new THREE.Group(), init=new THREE.Group();
@@ -65,7 +65,7 @@ export function buildNeuronView(scene,d) {
 
   const denseRows=[];
   const inputLabels=[];
-  const denseDeck=place(dense,-8.18,-.31,1.24,7.56,.22,8.89,0xe6d8c9);
+  const denseDeck=place(dense,-8.18,-.31,1.24,7.56,.22,8.89,color.tile);
   const inputX=[-11,-8.92,-6.84];
   for (let i=0;i<3;i++) inputLabels.push(text(dense,inputX[i],-2.87,1.96,.54,'',{y:-.165}));
   for (let j=0;j<3;j++) {
@@ -100,7 +100,7 @@ export function buildNeuronView(scene,d) {
   const plotCoords=(component,z,value)=>[plotX+plotW*z/12,plotY[component]+yScale[component]*value,plotZ[component]];
   for (let p=0;p<2;p++) {
     const x=plotX,z=plotZ[p];
-    place(curves,x,-.29,z,7.6,.28,2.66,0xe3d6c7);
+    place(curves,x,-.29,z,7.6,.28,2.66,color.tile);
     place(curves,plotLeft,.20,z,.08,1.21,.085,color.rail);
     place(curves,x+plotW/2,.20,z,.08,1.21,.085,color.rail);
     const span=p?[0,1.05]:[-1.07,6.19];
@@ -160,7 +160,7 @@ export function buildNeuronView(scene,d) {
     curveLabel.setText(sample.z>=-6&&sample.z<=6?'z '+val(sample.z)+(type==='forward'?'':'  /  g × f′ '+val(sample.gradient)):'z '+val(sample.z)+' · grafik alanı dışında');
   }
 
-  place(masks,1.12,-.26,1.55,7.93,.29,8.09,0xe5d7c6);
+  place(masks,1.12,-.26,1.55,7.93,.29,8.09,color.tile);
   const mapHeader=text(masks,1.11,-2.24,7.51,.48,'',{y:-.096});
   text(masks,-1.54,2.40,2.56,.46,'GİRDİ z',{y:-.096});
   text(masks,2.66,2.40,2.56,.46,'ÇIKIŞ a',{y:-.096});
@@ -205,7 +205,7 @@ export function buildNeuronView(scene,d) {
   const maskBeam=d.beam(masks,color.weight,.053);
   const a=new THREE.Vector3(),b=new THREE.Vector3();
 
-  place(init,9.05,-.294,1.35,6.44,.25,8.61,0xe4d9c8);
+  place(init,9.05,-.294,1.35,6.44,.25,8.61,color.tile);
   const histBase=1.8;
   const bars=Array.from({length:15},(_,i)=>{
     const x=6.19+i*.405;

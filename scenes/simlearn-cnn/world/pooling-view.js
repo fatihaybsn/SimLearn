@@ -40,7 +40,7 @@ export function buildPoolingView(scene,d) {
     resources.push(line.geometry,line.material);
     return line;
   }
-  const board=0xe5d8c7;
+  const board=color.tile;
   block(root,0,-.70,0,25.5,.22,16.85,color.graphite);
   block(root,0,-.537,0,25.28,.10,16.63,color.stone);
   block(root,0,-.453,0,25.05,.065,16.38,color.paper);
@@ -53,7 +53,7 @@ export function buildPoolingView(scene,d) {
   label(root,6.22,7.07,10,.60,'L033 · S07 GAP → O07    /    O12 · Alıcı alan');
   for (const [x,w,tint] of [[-6.06,11.4,0xaabdb2],[6.08,11.4,0xc8b5dc]]) {
     block(overview,x,-.18,-.18,w,.49,7.29,tint);
-    block(root,x,-.421,-.05,w,.035,11.6,0xeee4d5);
+    block(root,x,-.421,-.05,w,.035,11.6,color.tile);
   }
   const inlet=[[12.20,-.367,6.09],[-10.92,-.367,6.09],[-10.92,-.329,2.73]];
   trace(root,inlet,teal,true);
@@ -195,7 +195,7 @@ export function buildPoolingView(scene,d) {
       const term=byHW.get(y+'/'+x);
       const addition=mapGrad.get(i);
       const tone=!term||!drawBox?(value===null?color.rail:value<0?purple:aqua):
-        term.padded?0xbd9c83:available&&term.winner?0xe2a046:
+        term.padded?0x45617f:available&&term.winner?0xe2a046:
           available&&pool.kind==='max'&&term.value===row.value?0xa88bb5:0x75a39a;
       box.material=d.solid(tone);
       shown.setText(value===null?'pad':val(value)+(addition?' / '+val(addition.add):''));
@@ -249,7 +249,7 @@ export function buildPoolingView(scene,d) {
   const heightAt=i=>.10+i*1.01;
   const rfStatic=new THREE.Group(), rfActive=new THREE.Group();
   rf.add(rfStatic,rfActive);
-  block(rf,6.0,-.29,.02,11.38,.17,11.48,0xe8ddd0);
+  block(rf,6.0,-.29,.02,11.38,.17,11.48,color.tile);
   const rfHeadline=label(rf,6.06,-5.21,10.72,.62,'',{y:-.197});
   const rfStatus=label(rf,6.06,4.21,10.72,.62,'',{y:-.197});
   const rfBounds=label(rf,6.06,4.93,10.72,.51,'',{y:-.197});
