@@ -27,7 +27,7 @@ Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç
 
 **S01 · Kaynaktan batch planına** manifest, fiziksel grup ayrımı ve train sırasını takip eder. RGB adımı için yerel train karelerini **Veri kökeni** bölümünden manifestle birlikte bağla. **S07 · Bir ağırlık güncellemesi** aynı mikro girdiyi konvolüsyondan yeni ileri geçişe kadar izletir. **S10 · Val seçiminden hata kaydına** temsili epoch verisinden kilitli rapora gider. Test sırasında **Protokol ve tek kare girdisi** panelinde dondurma ve test düğmelerini kullan.
 
-**Serbest incele**, Explore menüsü ve 3B bölüm etiketleri tek tek mekanizmalara eriştirir. **Teknik bağlantılar** iki portu ve kaynak koşulunu gösterir. **Genel · G** tüm sahneyi, **Odaklan · F** seçili bölümü gösterir. Fareyle bak, sağ tuşla yörüngede dön ve tekerlekle yakınlaş. W/A/S/D hareket, Q/E alçalma ve yükselme içindir.
+**Serbest incele**, Explore menüsü ve 3B bölüm etiketleri tek tek mekanizmalara eriştirir. **Teknik bağlantılar** iki portu ve kaynak koşulunu gösterir. **Genel · G** tüm sahneyi, **Odaklan · F** seçili bölümü gösterir. Sol tıkla seç, sol tuşa basılı sürükleyerek etrafında dön, sağ tuşla sürükleyerek görüntüyü kaydır. Tekerlek veya +/− yakınlığı ayarlar. W/A/S/D yatay hareket, Q/E alçalma ve yükselme, ok tuşları bakış içindir. Shift daha hızlı hareket ettirir. Alt çubuktaki **Kamera** panelinden de aynı hareketleri yapabilirsin.
 
 Scenie 0.1.2 komut listesi için `node scripts/scenie.mjs help` kullan. Çalışan sahne dosyalarındaki değişiklikleri görmek için tarayıcı sayfasını yenile.
 
@@ -98,7 +98,7 @@ npm run test:browser
 SIMLEARN_CHROMIUM_PATH=/usr/bin/chromium npm run test:browser
 ```
 
-Aynı ayarlarla `npm run test:flow` dört ana akışın aktarımlarını ve kilitlerini sınar.
+Aynı ayarlarla `npm run test:flow` dört ana akışın aktarımlarını ve kilitlerini sınar. `node tests/browser/camera.mjs` gerçek kamera hareketlerini, arayüz odağını ve duraklatılmış hesap sürümünü denetler.
 
 Yazılım WebGL ortamında `SIMLEARN_SOFTWARE_GL=1` kullanılabilir. CPU akışı ve ağırlık sorgusu için `npm run start:live` açıkken `SIMLEARN_BROWSER_LIVE=1` ile aynı testi çalıştır.
 

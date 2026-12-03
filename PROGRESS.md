@@ -279,6 +279,18 @@ Aynı Chromium/SwiftShader oturumunda 1046×768 sahne alanı ve 120 kareyle gene
 
 [Kare ve kanallar](tests/evidence/kareden-tensore.png) · [CNN hesap düğümü](tests/evidence/cnn-hesap-dugumu.png) · [Aynı karenin kararı](tests/evidence/cnn-sinif-karari.png)
 
+### Kamera gezinmesi
+
+03.12.2026 · **V06/E13.** Sol tıklama 3B seçim, sol sürükleme yörünge ve sağ sürükleme ekran düzleminde kaydırma olarak ayrıldı. Yavaş sürükleme başlangıçtan itibaren birikir. Kamera ancak gerçek sürüklemede hedefi devralır. W/A/S/D yatay düzlemde, Q/E düşey eksende hareket eder. Ok tuşları ve Alt ile sol sürükleme yerinde bakışı, artı/eksi ve tekerlek yakınlığı ayarlar.
+
+- Tekerlek hareketi, yakınlaştırma aralığı ve bakış hedefi birlikte uygulanır. Elle hareket sırasında odak animasyonu, görüntülenen kameradan devam eder. Scenie’nin aynı render döngüsü ve bölüm odakları kullanılır.
+- Alt çubuktaki **Kamera** paneli hareket, bakış ve yakınlaştırma düğmelerini gösterir. Form odağı ve duraklatılmış hesap sürümü korunur.
+- `node tests/browser/camera.mjs` gerçek kamera konumu ve yönü üzerinden 3B etiket seçimini, yavaş sol sürüklemeyi, sağ kaydırmayı, yerinde bakışı, yatay/dikey hareketi, tekerleği, paneli, form odağını ve sıfırlamayı doğruladı. Duraklatılmış BatchNorm snapshot’ı sabit kaldı. 960, 1366 ve 1920 px tarayıcı görünümleri kontrol edildi.
+- `npm test` 130/130, Scenie doğrulaması 4/4, dört uçtan uca rota ve 21 bölümlü Chromium sistem testi geçti.
+- Tek Chromium/SwiftShader oturumunda 1046×768 genel görünümde 120 kare ölçüldü. Ortalama 8,5 FPS, p95 181,3 ms. Donanım hızlandırmalı ölçüm açık.
+
+[960×720 kamera paneli](tests/evidence/kamera-kontrolleri.png)
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

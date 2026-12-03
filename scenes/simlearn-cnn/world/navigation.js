@@ -143,9 +143,20 @@ export function buildOverviewLabels(scene){
     },
   };
 }
-const movement = new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
-const focusField = (target) => target instanceof HTMLElement
-  && (target.matches('input,select,textarea,button') || target.isContentEditable);
+const motionKeys = {
+  KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',KeyQ:'down',KeyE:'up',
+  ArrowLeft:'turnLeft',ArrowRight:'turnRight',ArrowUp:'lookUp',ArrowDown:'lookDown',
+};
+const zoomKeys={Equal:-1,Minus:1,NumpadAdd:-1,NumpadSubtract:1};
+const minDistance=1.8;
+const maxPitch=Math.PI/2-.08;
+const orbitThreshold=4;
+
+function blocksCameraKey(target,code){
+  if(!(target instanceof Element))return false;
+  if(target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])'))return true;
+  return code.startsWith('Arrow')&&Boolean(target.closest('[role="combobox"],[role="listbox"],[role="slider"],[role="tablist"],[role="menu"],summary'));
+}
 
 export function bindNavigation(canvas, camera, session, signal) {
   const goal = new THREE.Vector3();
@@ -159,14 +170,18 @@ export function bindNavigation(canvas, camera, session, signal) {
   }));
   let visibleStation;
   const direction = new THREE.Vector3();
+  const sideways = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+  const previousPosition = new THREE.Vector3();
+  const cameraBack = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const keys = new Set();
   const pointers = new Map();
-  let gesture;
   let samples = [];
   let previousFrame = 0;
   let requestedPose = 'overview';
+  let transition = false;
 
   function pose(mode, immediate = false) {
     requestedPose = mode;
@@ -192,10 +207,8 @@ export function bindNavigation(canvas, camera, session, signal) {
       }
     }
     aim();
-    if (immediate) {
-      camera.position.copy(goal);
-      camera.quaternion.copy(goalRotation);
-    }
+    transition=!immediate;
+    if(immediate)syncCamera();
   }
 
   function aim() {
@@ -204,24 +217,92 @@ export function bindNavigation(canvas, camera, session, signal) {
     look.setFromQuaternion(goalRotation);
   }
 
-  function rotate(dx,dy,orbit) {
-    const radius = goal.distanceTo(pivot);
-    look.y -= dx * 0.004;
-    look.x = THREE.MathUtils.clamp(look.x-dy*0.004,-1.53,1.53);
-    goalRotation.setFromEuler(look);
-    if (orbit) goal.copy(pivot).add(direction.set(0,0,radius).applyQuaternion(goalRotation));
+  function syncCamera(){
+    camera.position.copy(goal);
+    camera.quaternion.copy(goalRotation);
+    camera.updateMatrixWorld();
   }
 
-  function zoom(delta) {
-    const gap = goal.distanceTo(pivot);
-    goal.add(direction.set(0,0,Math.max(-25,Math.min(25,delta*gap*0.0018))).applyQuaternion(goalRotation));
-    clampPosition();
+  function beginManual(){
+    if(!transition)return;
+    const distance=Math.max(minDistance,camera.position.distanceTo(pivot));
+    transition=false;
+    goal.copy(camera.position);
+    goalRotation.copy(camera.quaternion);
+    look.setFromQuaternion(goalRotation);
+    pivot.copy(goal).addScaledVector(cameraBack.set(0,0,1).applyQuaternion(goalRotation),-distance);
   }
 
   function clampPosition() {
     goal.x = THREE.MathUtils.clamp(goal.x,-194,181);
-    goal.y = THREE.MathUtils.clamp(goal.y,0.65,545);
+    goal.y = THREE.MathUtils.clamp(goal.y,.65,545);
     goal.z = THREE.MathUtils.clamp(goal.z,-195,495);
+  }
+
+  function translate(delta){
+    previousPosition.copy(goal);
+    goal.add(delta);
+    clampPosition();
+    pivot.add(delta.subVectors(goal,previousPosition));
+  }
+
+  function rotate(yaw,pitch,orbit){
+    const radius=goal.distanceTo(pivot);
+    look.y+=yaw;
+    look.x=THREE.MathUtils.clamp(look.x+pitch,-maxPitch,maxPitch);
+    goalRotation.setFromEuler(look);
+    cameraBack.set(0,0,1).applyQuaternion(goalRotation);
+    if(orbit){
+      goal.copy(pivot).addScaledVector(cameraBack,radius);
+      clampPosition();
+      aim();
+    }else{
+      pivot.copy(goal).addScaledVector(cameraBack,-radius);
+    }
+  }
+
+  function pan(dx,dy){
+    const units=2*goal.distanceTo(pivot)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/canvas.clientHeight;
+    translate(offset.set(-dx*units,dy*units,0).applyQuaternion(goalRotation));
+  }
+
+  function zoom(amount){
+    const radius=goal.distanceTo(pivot);
+    const next=THREE.MathUtils.clamp(radius*Math.exp(amount),minDistance,580);
+    goal.copy(pivot).addScaledVector(cameraBack.set(0,0,1).applyQuaternion(goalRotation),next);
+    clampPosition();
+    aim();
+  }
+
+  function move(active,dt,fast=false){
+    const axis=(positive,negative)=>Number(active.has(positive))-Number(active.has(negative));
+    const yaw=axis('turnLeft','turnRight');
+    const pitch=axis('lookUp','lookDown');
+    const strafe=axis('right','left');
+    const forward=axis('forward','back');
+    const lift=axis('up','down');
+    if(!(yaw||pitch||strafe||forward||lift))return;
+    beginManual();
+    if(yaw||pitch)rotate(yaw*1.55*dt,pitch*1.35*dt,false);
+    if(strafe||forward||lift){
+      direction.set(-Math.sin(look.y),0,-Math.cos(look.y));
+      sideways.set(Math.cos(look.y),0,-Math.sin(look.y));
+      const speed=THREE.MathUtils.clamp(goal.distanceTo(pivot)*.94,10,125)*(fast?2:1);
+      offset.copy(direction).multiplyScalar(forward).addScaledVector(sideways,strafe);
+      offset.y=lift;
+      translate(offset.normalize().multiplyScalar(speed*dt));
+    }
+    syncCamera();
+  }
+
+  function nudge(action){
+    if(action==='zoomIn'||action==='zoomOut'){
+      beginManual();
+      zoom(action==='zoomIn'?-.16:.16);
+      syncCamera();
+    }else{
+      move(new Set([action]),.13);
+    }
   }
 
   function pick(event) {
@@ -237,8 +318,12 @@ export function bindNavigation(canvas, camera, session, signal) {
       session.link(null);
       pose('detail');
     }else{
-      pivot.copy(hit.point);
       session.pickHit(hit);
+      if(!transition){
+        cameraBack.set(0,0,1).applyQuaternion(goalRotation);
+        const depth=Math.max(minDistance,offset.subVectors(goal,hit.point).dot(cameraBack));
+        pivot.copy(goal).addScaledVector(cameraBack,-depth);
+      }
     }
   }
 
@@ -253,73 +338,106 @@ export function bindNavigation(canvas, camera, session, signal) {
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label','SimLearn 3B çalışma alanı');
   canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'grab';
   const deepLink=new URLSearchParams(globalThis.location?.search).has('mode');
   pose(deepLink?'detail':'overview',true);
 
   listen(canvas,'pointerdown',(event) => {
-    if (event.button !== 0 && event.button !== 2) return;
-    canvas.focus({ preventScroll:true });
+    if(![0,1,2].includes(event.button)||pointers.size>=2)return;
+    canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
-    gesture = { moved:pointers.size > 1, orbit:event.button === 2 || event.altKey, primary:event.button === 0 };
+    const mode=event.button!==0||event.shiftKey?'pan':event.altKey?'look':'orbit';
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,
+      mode,primary:event.button===0&&!event.shiftKey&&!event.altKey,moved:false});
+    if(pointers.size===2)for(const pointer of pointers.values())pointer.moved=true;
   });
   listen(canvas,'pointermove',(event) => {
-    const previous = pointers.get(event.pointerId);
-    if (!previous || !gesture) return;
-    const dx = event.clientX-previous.x;
-    const dy = event.clientY-previous.y;
-    pointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
-    if (pointers.size === 2) {
-      const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
-      const before = Math.hypot(previous.x-other.x,previous.y-other.y);
-      const after = Math.hypot(event.clientX-other.x,event.clientY-other.y);
-      zoom((before-after)*4);
-      gesture.moved = true;
-      return;
+    const current=pointers.get(event.pointerId);
+    if(!current)return;
+    const x=event.clientX,y=event.clientY;
+    if(!current.moved&&Math.hypot(x-current.startX,y-current.startY)<orbitThreshold)return;
+    const dx=x-current.x,dy=y-current.y;
+    beginManual();
+    current.moved=true;
+    if(pointers.size===2){
+      const other=[...pointers.values()].find(value=>value!==current);
+      const before=Math.hypot(current.x-other.x,current.y-other.y);
+      const after=Math.hypot(x-other.x,y-other.y);
+      pan(dx/2,dy/2);
+      if(before>4&&after>4)zoom(Math.log(before/after));
+    }else if(current.mode==='pan'){
+      pan(dx,dy);
+    }else{
+      const radians=Math.PI/canvas.clientHeight;
+      rotate(-dx*radians,-dy*radians,current.mode==='orbit');
     }
-    if (!gesture.moved && Math.hypot(dx,dy) < 2) return;
-    gesture.moved = true;
-    rotate(dx,dy,gesture.orbit);
+    current.x=x;
+    current.y=y;
+    canvas.style.cursor='grabbing';
+    syncCamera();
   });
-  listen(canvas,'pointerup',(event) => {
-    if (pointers.size === 1 && gesture?.primary && !gesture.moved) pick(event);
+  function endPointer(event){
     pointers.delete(event.pointerId);
-    if (!pointers.size) gesture = undefined;
+    if(!pointers.size)canvas.style.cursor='grab';
+  }
+  listen(canvas,'pointerup',(event)=>{
+    const current=pointers.get(event.pointerId);
+    if(current?.primary&&!current.moved&&Math.hypot(event.clientX-current.startX,event.clientY-current.startY)<orbitThreshold)pick(event);
+    endPointer(event);
   });
-  for (const type of ['pointercancel','lostpointercapture']) listen(canvas,type,(event) => {
-    pointers.delete(event.pointerId);
-    gesture = undefined;
-  });
-  listen(canvas,'contextmenu',(event) => event.preventDefault());
-  listen(canvas,'wheel',(event) => {
+  listen(canvas,'pointercancel',endPointer);
+  listen(canvas,'lostpointercapture',endPointer);
+  listen(canvas,'contextmenu',(event)=>event.preventDefault());
+  listen(canvas,'wheel',(event)=>{
+    if(event.ctrlKey||event.metaKey)return;
     event.preventDefault();
-    zoom(event.deltaY);
-  }, { passive:false });
+    beginManual();
+    const units=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
+    zoom(THREE.MathUtils.clamp(event.deltaY*units*.0018,-.58,.58));
+    syncCamera();
+  },{passive:false});
 
-  function reset() {
+  function reset(){
     keys.clear();
     pose('overview');
   }
 
-  listen(window,'keydown',(event) => {
-    if (event.ctrlKey || event.metaKey || focusField(event.target)) return;
-    const actions = { KeyG:()=>pose('overview'), KeyF:()=>pose('detail'), Home:reset, KeyN:session.step };
-    if (movement.has(event.code)) {
-      keys.add(event.code);
+  const commands={KeyG:()=>pose('overview'),KeyF:()=>pose('detail'),Home:reset,KeyN:session.step};
+  listen(window,'keydown',(event)=>{
+    const {code}=event;
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||blocksCameraKey(event.target,code))return;
+    if(code==='ShiftLeft'||code==='ShiftRight'){
+      keys.add(code);
+      return;
+    }
+    if(Object.hasOwn(motionKeys,code)){
       event.preventDefault();
-    } else if (!event.repeat && actions[event.code]) {
-      actions[event.code]();
+      if(!keys.has(code))move(new Set([motionKeys[code]]),.067,event.shiftKey);
+      keys.add(code);
+    }else if(Object.hasOwn(zoomKeys,code)){
       event.preventDefault();
+      nudge(zoomKeys[code]<0?'zoomIn':'zoomOut');
+    }else if(!event.repeat&&Object.hasOwn(commands,code)){
+      event.preventDefault();
+      commands[code]();
     }
   });
-  listen(window,'keyup',(event) => keys.delete(event.code));
-  listen(window,'blur',() => keys.clear());
-  listen(window,'focusin',(event) => { if (focusField(event.target)) keys.clear(); });
+  listen(window,'keyup',(event)=>keys.delete(event.code));
+  listen(window,'blur',()=>{
+    keys.clear();
+    for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    pointers.clear();
+    canvas.style.cursor='grab';
+  });
+  listen(window,'focusin',(event)=>{
+    if(blocksCameraKey(event.target,'ArrowLeft'))keys.clear();
+  });
 
   function update(dt) {
     session.animateFlow(dt);
     const now = performance.now();
-    if (previousFrame && document.visibilityState === 'visible') samples.push(now-previousFrame);
+    const frameMs=previousFrame?now-previousFrame:0;
+    if(frameMs&&document.visibilityState==='visible')samples.push(frameMs);
     previousFrame = now;
     if (samples.length >= 120) {
       const ordered = samples.sort((a,b)=>a-b);
@@ -331,17 +449,20 @@ export function bindNavigation(canvas, camera, session, signal) {
       });
       samples = [];
     }
-    const angle = 1.1 * dt;
-    const turnX=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
-    const turnY=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
-    if(turnX||turnY)rotate(turnX*angle*210,turnY*angle*210,false);
-    direction.set(Number(keys.has('KeyD'))-Number(keys.has('KeyA')),0,Number(keys.has('KeyS'))-Number(keys.has('KeyW')));
-    if (direction.lengthSq() > 0) goal.addScaledVector(direction.normalize().applyQuaternion(goalRotation), 24*dt);
-    goal.y += (Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*24*dt;
-    clampPosition();
-    const easing = 1-Math.exp(-7*dt);
-    camera.position.lerp(goal,easing);
-    camera.quaternion.slerp(goalRotation,easing);
+    const wallDt=Math.min(frameMs/1000||dt,.18);
+    if(keys.size){
+      const active=new Set([...keys].map(code=>motionKeys[code]));
+      move(active,wallDt,keys.has('ShiftLeft')||keys.has('ShiftRight'));
+    }
+    if(transition){
+      const easing=1-Math.exp(-14*wallDt);
+      camera.position.lerp(goal,easing);
+      camera.quaternion.slerp(goalRotation,easing);
+      if(camera.position.distanceToSquared(goal)<.0025&&camera.quaternion.angleTo(goalRotation)<.002){
+        transition=false;
+        syncCamera();
+      }
+    }
     const mode=session.mode();
     const active=details.find(station=>station.id===mode);
     let visible=camera.position.distanceToSquared(active.target)<active.radiusSquared?mode:null;
@@ -364,7 +485,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   return {
-    update,overview:()=>pose('overview'),reset,
+    update,nudge,overview:()=>pose('overview'),reset,
     focus(){session.link(null);pose('detail');},
     followFlow(edge){session.transferFlow(edge);pose('detail');},
     showLink(edge){session.link(edge);pose('overview');},

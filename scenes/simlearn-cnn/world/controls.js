@@ -23,6 +23,28 @@ import { attachCalibrationPanel,calibrationPanelMarkup,calibrationReadout } from
 import { attachCheckpointPanel,checkpointPanelMarkup,checkpointReadout } from './checkpoint-controls.js';
 import { attachValidationPanel,validationPanelMarkup,validationReadout } from './validation-controls.js';
 
+const cameraButton=(action,text,label,key)=>'<button type="button" class="sl-controls-button" data-camera="'+action+
+  '" aria-label="'+label+'" title="'+label+'" aria-keyshortcuts="'+key+'">'+text+'</button>';
+const cameraMarkup=()=>{
+  const travel=[
+    ['forward','İleri','İleri git','W'],['back','Geri','Geri git','S'],
+    ['left','Sola','Sola kay','A'],['right','Sağa','Sağa kay','D'],
+    ['up','Yukarı','Yüksel','E'],['down','Aşağı','Alçal','Q'],
+  ];
+  const look=[
+    ['turnLeft','↶','Sola dön','ArrowLeft'],['turnRight','↷','Sağa dön','ArrowRight'],
+    ['lookUp','↑','Yukarı bak','ArrowUp'],['lookDown','↓','Aşağı bak','ArrowDown'],
+    ['zoomIn','+','Yakınlaştır','+'],['zoomOut','−','Uzaklaştır','-'],
+  ];
+  return '<details class="sl-camera"><summary class="sl-controls-button">Kamera</summary>'+
+    '<div class="sl-camera-panel"><div class="sl-camera-buttons" role="group" aria-label="Kamerayı hareket ettir">'+
+    travel.map(button=>cameraButton(...button)).join('')+'</div>'+
+    '<div class="sl-camera-buttons" role="group" aria-label="Dönüş ve yakınlık">'+
+    look.map(button=>cameraButton(...button)).join('')+'</div>'+
+    '<p>Sol tıkla seç • Sol sürükle dön • Sağ sürükle kaydır • Tekerlekle yakınlaş</p>'+
+    '<p>W A S D hareket • Q E yükseklik • Ok tuşları bakış • Shift hızlı hareket</p></div></details>';
+};
+
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
   const axes = [
@@ -62,6 +84,11 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-controls-button:hover:not(:disabled),.sl-select:hover{background:#443c44}.sl-controls-button:focus-visible,.sl-select:focus-visible{outline:2px solid #69e2b8;outline-offset:2px}',
     '.sl-controls-button[data-primary]{background:#ffaf6a;border-color:#ffaf6a;color:#23130a}',
     '.sl-controls-button[data-primary]:hover{background:#ffc387}.sl-view{justify-content:flex-end}',
+    '.sl-camera summary{display:list-item}.sl-camera[open] summary{border-color:#ffae62}',
+    '.sl-camera-panel{position:absolute;bottom:calc(100% + 6px);right:0;z-index:3;width:min(440px,100%);',
+    'background:#252226;border:1px solid #645c65;box-shadow:0 6px 18px #08070980;padding:9px}',
+    '.sl-camera-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:5px}',
+    '.sl-camera-buttons button{min-height:34px;padding:4px 2px}.sl-camera-panel p{font-size:11px;margin:4px 0;color:#d1c8d0}',
     '.sl-phase{font:650 11px Consolas,monospace;color:#bdb4bf;white-space:nowrap}',
     '.sl-window{pointer-events:auto;position:absolute;right:28px;top:55px;background:#252226;border:1px solid #5f565e;',
     'font-size:13px;color:#f0edf2;max-width:calc(100% - 40px);box-shadow:0 7px 18px #08070980}',
@@ -156,7 +183,7 @@ export function attachControls(canvas, navigation, session, signal) {
     '<div class="sl-history"><select class="sl-select sl-branch" aria-label="Deneme dalı"></select>',
     '<input class="sl-seek" type="range" aria-label="Hesap geçmişi" min="0" max="0" value="0">',
     '<span class="sl-phase"></span><button class="sl-controls-button" data-action="follow" type="button">Günceli izle</button></div>',
-    '<div class="sl-view"><button class="sl-controls-button" data-action="overview" type="button">Genel · G</button>',
+    '<div class="sl-view">',cameraMarkup(),'<button class="sl-controls-button" data-action="overview" type="button">Genel · G</button>',
     '<button class="sl-controls-button" data-action="resetView" type="button">Kamerayı sıfırla</button></div></div>',
   ].join('');
   canvas.parentElement.append(root);
@@ -241,6 +268,11 @@ export function attachControls(canvas, navigation, session, signal) {
     step:session.step, restart:session.restart, follow:session.follow,
   };
   root.addEventListener('click',(event) => {
+    const cameraAction=event.target.closest('button[data-camera]')?.dataset.camera;
+    if(cameraAction){
+      navigation.nudge(cameraAction);
+      return;
+    }
     const name = event.target.closest('button[data-action]')?.dataset.action;
     if (name) actions[name]();
   }, { signal });
