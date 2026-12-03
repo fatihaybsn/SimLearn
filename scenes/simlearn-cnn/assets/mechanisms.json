@@ -1412,6 +1412,191 @@
         "V03",
         "V06"
       ]
+    },
+    {
+      "id": "M15",
+      "name": "Mini-batch ve eğitim döngüsü",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C15"
+      ],
+      "scenario_ids": [
+        "S07",
+        "S09",
+        "S11",
+        "S12",
+        "S14"
+      ],
+      "technical_ref": "technical.md#training",
+      "source_refs": [
+        "technical.md#r16",
+        "technical.md#r17",
+        "technical.md#r26"
+      ],
+      "inputs": [
+        "Train split",
+        "batch/accumulation ayarı",
+        "seed ve sampler planı"
+      ],
+      "outputs": [
+        "Batch ID kuyruğu",
+        "epoch/adım sayaçları",
+        "reduction birimleri"
+      ],
+      "parameters": {
+        "seed": 17,
+        "batch_size": 32,
+        "drop_last": false,
+        "optimizer": "AdamW",
+        "lr": 0.001,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "epsilon": 1e-08,
+        "weight_decay": 0.01,
+        "decay_targets": [
+          "conv_weights",
+          "dense_weights"
+        ],
+        "scheduler": "none",
+        "loss": "unweighted_hard_target_ce",
+        "accumulation": 1
+      },
+      "formulas": {
+        "batches": "drop_last ? floor(N/B) : ceil(N/B)",
+        "combined_loss": "Σ numerator_i/Σ denominator_i"
+      },
+      "algorithm_steps": [
+        "Seed’li permutation veya replacement sampler ile sıra oluştur.",
+        "Batch üyeleri ve gerçek batch boyutunu belirle.",
+        "Her update öncesinde accumulator aç.",
+        "Forward/backward sonuçlarını gerçek paydalarıyla biriktir.",
+        "Tamamlanan update ve epoch sayaçlarını artır."
+      ],
+      "visual_steps": [
+        "Örnek ID → batch → step → epoch",
+        "Son 28 örneği ve 22 güncellemeyi say",
+        "Online train loss ve dondurulmuş val loss zaman noktası"
+      ],
+      "engine_only": [
+        "Accumulation gradyanları her micro loss payı üzerinden toplar, toplam payda ile normalize eder.",
+        "BN her micro-batch’i ayrı görür.",
+        "Epoch ve global step sayaçları ayrı yapılır."
+      ],
+      "intermediate_values": {
+        "S09": {
+          "N": 700,
+          "batch_size": 32,
+          "steps": 22,
+          "last_batch": 28,
+          "loss_pair": 0.74
+        }
+      },
+      "state_changes": [
+        "epoch_open → batch_queued → update_committed → epoch_closed"
+      ],
+      "guards": [
+        "Val/test epoch’unda step ve RNG train mutasyonu yok."
+      ],
+      "operation_ids": [
+        "O15",
+        "O27",
+        "O29",
+        "O31"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
+    },
+    {
+      "id": "M18",
+      "name": "Düzenlileştirme",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C18"
+      ],
+      "scenario_ids": [
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#training",
+      "source_refs": [
+        "technical.md#r08",
+        "technical.md#r11",
+        "technical.md#r17",
+        "technical.md#r27"
+      ],
+      "inputs": [
+        "Train/eval modu",
+        "aktivasyon, hedef ve düzenlileştirme reçetesi"
+      ],
+      "outputs": [
+        "Dropout çıkışı/maskesi",
+        "etkin hedef politikası",
+        "eğri teşhis bilgisi"
+      ],
+      "parameters": {
+        "dropout_p_default": 0,
+        "demo_dropout_p": 0.5,
+        "demo_smoothing": 0.1
+      },
+      "formulas": {
+        "dropout_train": "a_out=a·mask/(1−p)",
+        "dropout_eval": "a_out=a",
+        "smoothing": "t=(1−eps)one_hot(y)+eps/K"
+      },
+      "algorithm_steps": [
+        "GAP sonrası dropout train modunda etkinleştir.",
+        "Destekleniyorsa smoothing target üret.",
+        "Train ve val eğrilerini epoch bazında hizala.",
+        "Düzenlileştirme alternatifinin val etkisini aynı split üzerinde izle."
+      ],
+      "visual_steps": [
+        "Dropout maskesi ve eval özdeşlik",
+        "Smoothing öncesi/sonrası hedef",
+        "Train azalırken val artan kayıp örneği"
+      ],
+      "engine_only": [
+        "Train ve backward aynı dropout maskesi ve 1/(1−p) ile çalışır.",
+        "Eval’de RNG çekme."
+      ],
+      "intermediate_values": {
+        "S09": {
+          "train": [
+            4,
+            0,
+            2
+          ],
+          "eval": [
+            2,
+            -4,
+            1
+          ],
+          "smooth_target_for_class_1": [
+            0.03333333333333333,
+            0.9333333333333333,
+            0.03333333333333333
+          ]
+        }
+      },
+      "state_changes": [
+        "gap_features → head_features",
+        "hard_target → hard_or_smoothed_target"
+      ],
+      "guards": [
+        "0≤p<1, 0≤eps≤1."
+      ],
+      "operation_ids": [
+        "O18"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
     }
   ]
 }

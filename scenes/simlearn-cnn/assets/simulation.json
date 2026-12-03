@@ -545,6 +545,108 @@
         "weights.optimizer": "analytic_only",
         "weights.version": "analytic_only"
       }
+    },
+    {
+      "id": "O15",
+      "name": "Epoch sırası, batch ve biriktirme penceresi",
+      "mechanism_ids": [
+        "M15"
+      ],
+      "reads": [
+        "data.split",
+        "batch.sampler_config",
+        "weights.config",
+        "control.stop",
+        "control.resume_batch_plan"
+      ],
+      "writes": [
+        "batch.plan",
+        "batch.sample_refs",
+        "batch.batch_index",
+        "batch.active_window"
+      ],
+      "schedule": "per_epoch_and_batch",
+      "steps": [
+        "Epoch’u aç ve split içi sırayı üret.",
+        "Sıradaki sample_refs ve pencere sınırını hazırla."
+      ],
+      "guard": [
+        "Train manifest boşsa girdi bekle.",
+        "Analitik küçük senaryoda sentetik batch oluştur.",
+        "control portları opsiyoneldir. Stop true ise epoch açılmaz. Resume kontrolü varsa yeni epoch konumu restore edilir."
+      ],
+      "external_ports": {
+        "control.stop": "optional bool",
+        "control.resume_batch_plan": "optional BatchPlan"
+      }
+    },
+    {
+      "id": "O18",
+      "name": "Dropout ve hedef düzenlileştirmesi",
+      "mechanism_ids": [
+        "M18"
+      ],
+      "reads": [
+        "fwd.gap",
+        "batch.targets",
+        "weights.config",
+        "selection.logs"
+      ],
+      "writes": [
+        "fwd.head_input",
+        "fwd.dropout_trace",
+        "fwd.targets"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Mode ile dropout/identity ve gerekirse smoothing uygula.",
+        "İsteğe bağlı eğri gözleminde selection.logs oku."
+      ],
+      "guard": [
+        "Analitik dropout paneli giriş ve maskeyi senaryodan alabilir.",
+        "Eval’de smoothing metric hedefini değiştirmez."
+      ]
+    },
+    {
+      "id": "O29",
+      "name": "Ağırlık güncellemesini ve epoch metriklerini commit et",
+      "mechanism_ids": [
+        "M15",
+        "M17",
+        "M26"
+      ],
+      "reads": [
+        "weights.pending",
+        "fwd.bn_pending",
+        "weights.version",
+        "loss.num_denom",
+        "batch.active_window",
+        "batch.plan"
+      ],
+      "writes": [
+        "weights.theta",
+        "weights.bn",
+        "weights.optimizer",
+        "weights.version",
+        "batch.global_step",
+        "batch.epoch_summary",
+        "view.history"
+      ],
+      "schedule": "per_microbatch_and_commit",
+      "steps": [
+        "Epoch online metrik payını step çıktısından ekle.",
+        "Pencere tamamlandıysa pending ağırlık, BN ve optimizer tamponlarını atomik commit et.",
+        "Step sayacını artır; kuyruğun sonunda epoch özetle."
+      ],
+      "guard": [
+        "Aynı update anahtarı ikinci kez commit edilmez.",
+        "Yarım pencere optimizer step sayılmaz."
+      ],
+      "transaction_rules": [
+        "Her mikro kayıp istatistiğini bir kere kaydet.",
+        "Pencere içinde fwd.bn_pending, sadece aynı transaction’ın sonraki micro-batch’i için görülebilir.",
+        "Optimizer başarıyla bitince tüm ağırlık, BN, epoch/step metrik durumunu tek doğrulanmış commit ile yayımla. Hata durumunda aktif window’dan güvenle yeniden başla."
+      ]
     }
   ],
   "connections": [
@@ -934,6 +1036,51 @@
       "target_field": "weights.pending",
       "condition": "live_train",
       "description": "Yeni ağırlık ve optimizer buffer taslağı."
+    },
+    {
+      "id": "L036",
+      "from_operation": "O18",
+      "to_operation": "O14",
+      "source_field": "fwd.targets",
+      "target_field": "fwd.targets",
+      "condition": "training_targets",
+      "description": "Smoothing/varsayılan hard target."
+    },
+    {
+      "id": "L048",
+      "from_operation": "O14",
+      "to_operation": "O29",
+      "source_field": "loss.num_denom",
+      "target_field": "loss.num_denom",
+      "condition": "live_train",
+      "description": "Çevrimiçi epoch metriğine gerçek katkı."
+    },
+    {
+      "id": "L049",
+      "from_operation": "O29",
+      "to_operation": "O28",
+      "source_field": "weights.theta",
+      "target_field": "weights.theta",
+      "condition": "next_batch",
+      "description": "Sonraki train forward yeni commit ile."
+    },
+    {
+      "id": "L050",
+      "from_operation": "O29",
+      "to_operation": "O28",
+      "source_field": "weights.bn",
+      "target_field": "weights.bn",
+      "condition": "next_batch",
+      "description": "Sonraki train batch committed BN ile."
+    },
+    {
+      "id": "L051",
+      "from_operation": "O29",
+      "to_operation": "O30",
+      "source_field": "batch.epoch_summary",
+      "target_field": "batch.epoch_summary",
+      "condition": "always",
+      "description": "Epoch kapanışı ve sabit tam model."
     }
   ],
   "visualization_requirements": [
@@ -1434,6 +1581,61 @@
       "affects_operation_ids": [
         "O17",
         "O19"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "BATCH_SIZE",
+      "scope": "train",
+      "type": "positive_int",
+      "default": 32,
+      "domain": "≥1; BN varsa N*H*W>1",
+      "affects_operation_ids": [
+        "O15",
+        "O27",
+        "O29"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "ACCUMULATION",
+      "scope": "train",
+      "type": "positive_int",
+      "default": 1,
+      "domain": "≥1",
+      "affects_operation_ids": [
+        "O15",
+        "O16",
+        "O17",
+        "O29"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "DROPOUT",
+      "scope": "train GAP çıkışı",
+      "type": "float",
+      "default": 0,
+      "domain": "[0,1)",
+      "affects_operation_ids": [
+        "O18",
+        "O16"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "LABEL_SMOOTHING",
+      "scope": "train CE",
+      "type": "float",
+      "default": 0,
+      "domain": [
+        0,
+        1
+      ],
+      "affects_operation_ids": [
+        "O18",
+        "O14",
+        "O16"
       ],
       "mutability": "new_branch"
     }

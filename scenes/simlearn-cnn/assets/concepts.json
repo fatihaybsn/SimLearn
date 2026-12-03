@@ -215,6 +215,35 @@
         "technical.md#r17",
         "technical.md#r18"
       ]
+    },
+    {
+      "id": "C15",
+      "name": "Mini-batch ve eğitim döngüsü",
+      "description": "Karıştırma, son batch, adım, epoch, toplama ve gradient accumulation.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Dağıtık eğitim ve çok cihazlı senkronizasyon.",
+      "technical_ref": "technical.md#training",
+      "source_refs": [
+        "technical.md#r16",
+        "technical.md#r17",
+        "technical.md#r26"
+      ]
+    },
+    {
+      "id": "C18",
+      "name": "Düzenlileştirme",
+      "description": "Dropout, augmentation, decay, smoothing, erken durdurma ve kayıp eğrisi yorumu.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Düzenlileştirme ispatları.",
+      "technical_ref": "technical.md#training",
+      "source_refs": [
+        "technical.md#r08",
+        "technical.md#r11",
+        "technical.md#r17",
+        "technical.md#r27"
+      ]
     }
   ],
   "edges": [

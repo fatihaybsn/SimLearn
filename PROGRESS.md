@@ -18,12 +18,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G09 | O14 stabil CE, reduction, etiketsiz karar ve sürümlü S07 L038/L039. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G10 | O16 ters geçiş, gradyan katkısı, sürümlü L039/L043, freeze ve clip. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G11 | O17 optimizer, LR planları ve L045 sonrası S07 ikinci ileri geçişi. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G12 | O15 mini-batch, O18 düzenlileştirme ve O29 atomik transaction. |
-| Başlanmadı | G13–G21 | G12 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G12 | O15/O27 batch hattı, O18 düzenlileştirme ve O29 atomik transaction. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. |
+| Başlanmadı | G14–G21 | G13 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Optimizer ve LR](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=optimizer), geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Mini-batch](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=training), optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -135,9 +136,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright ile V03/V06, E01/E03/E11/E13/E15. S08 AdamW anları, SGD 3B seçimi, η=2.1 işaret değişimi, S10 val epoch 5'te plateau LR=.05, O16 yayını→taslak→commit→yeniden forward→CE, geçmiş, reset ve stale port denetlendi. [1366×768 optimizer anları](tests/evidence/g11-anlar.png), [plateau](tests/evidence/g11-plateau.png), [genel](tests/evidence/g11-genel.png) ve [1920×1080 ikinci forward/CE](tests/evidence/g11-sonra.png). Tarayıcı hatası görülmedi. 120 kare SwiftShader örneği 1366×768 yakın 5,4 FPS (p95 310,6 ms), genel 7,8 FPS (p95 229,2 ms). GPU hedefi bu ortamda doğrulanamadı.
 - **Aşama sınırı** · S10 plateau probu temsili val CE kaydını kullanır. Epoch seçimi G15, canlı optimizer taslağı ve ortak BN/optimizer/global-step commit'i G12/O29'dadır.
 
+### G12 · Uygulama ve kabul kanıtı
+
+- **O15/O27** · `npm test` 81/81. C15/M15, S09 700 train, 32 batch, 22 optimizer adımı ve son batch 28. Seed, epoch, ters girdi sırası, drop-last, kısmi pencere ve resume doğrulandı. L016 ile aynı O04 split, örnek adresi, sıra ve hedefler yerel QA RGB dosya çözümlemesiyle O27 NCHW'ye taşındı. Kaynak sürümü değişince port kapandı.
+- **O18/O29** · S09 dropout [2,−4,1]→[4,0,2], eval kimliği, sıfır eval RNG ve [.033333,.933333,.033333] hedefi. S09 .60/.90 ve N=32/28, pay 44,4 ve payda 60 ile .74. Weighted çift mikro, BN önceki sürümü, son kısa pencere, hatalı LR sonrası aynı mikrodan retry ve tek BN/optimizer/global-step commit sınandı. O28 GAP ile O18→O07→O14 bağlı eval izi ve S07 analitik θ commit'i doğrulandı. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright V03/V06 ve E01/E03/E11/E13/E15. Normal giriş, 3B batch seçimi, genel/yakın, hız, oynat/duraklat, geçmiş, O04→O15→O27, S09 train/eval maskesi, S10 temsili curve ve başarısız O29 adayından tek commit görüldü. S01 görüntüleri bağlı olmadığından O27, gerekli dosyayı açıkça bekledi. [1366×768 batch](tests/evidence/g12-batch.png), [dropout](tests/evidence/g12-dropout.png), [train/val eğrisi](tests/evidence/g12-egri.png), [genel](tests/evidence/g12-genel.png) ve [1920×1080 O29 commit](tests/evidence/g12-commit.png). SwiftShader 120 kare örneği 1366×768 yakın 5,7 FPS (p95 421,2 ms), genel 7,8 FPS (p95 289,1 ms). GPU hedefi açık.
+- **Aşama sınırı** · O29 işlem sözleşmesi ve analitik S07 commit'i hazır. Canlı mikro yürütme ve üretim görüntüsü AÇ01/G20/G22, resume tam durum dosyası G16 ve S10 val seçimi G15 kapsamındadır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G12. O04 train manifestinden seed'li O15 sıra/batch/micro, O18 dropout ve hedef düzenlileştirme, O29 üzerinden pay/payda ve tek BN/optimizer/epoch commit'i kur. 700/32 → 22 adım/28 son batch ve .60/.90→.74 kaynak oracle'larını doğrula.
+- `simlearn/remaining-stages` dalında sıradaki aşama G13. S12 train desteği, weighted CE ve gradient faktörü, deterministik replacement sampler ve focal probunu kur. L056/L057 bağlantısını O15/O14'e taşı ve doğal val/test dağılımını koru.
 
 ## Açık konular
 

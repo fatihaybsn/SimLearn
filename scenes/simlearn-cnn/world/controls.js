@@ -10,6 +10,7 @@ import { attachBackbonePanel,backbonePanelMarkup,backboneReadout } from './backb
 import { attachLossPanel,lossPanelMarkup,lossReadout } from './loss-controls.js';
 import { attachBackwardPanel,backwardPanelMarkup,backwardReadout } from './backward-controls.js';
 import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './optimizer-controls.js';
+import { attachTrainingPanel,trainingPanelMarkup,trainingReadout } from './training-controls.js';
 
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
@@ -79,7 +80,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="backbone">CNN topolojisi</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="loss">Karar ve kayıp</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="backward">Geri yayılım</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="optimizer">Optimizer ve LR</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="optimizer">Optimizer ve LR</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="training">Mini-batch</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -110,6 +112,7 @@ export function attachControls(canvas, navigation, session, signal) {
     lossPanelMarkup(),
     backwardPanelMarkup(),
     optimizerPanelMarkup(),
+    trainingPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -156,6 +159,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderBackward=attachBackwardPanel(backwardPanel,session,signal);
   const optimizerPanel=find('.sl-optimizer');
   const renderOptimizer=attachOptimizerPanel(optimizerPanel,session,signal);
+  const trainingPanel=find('.sl-training');
+  const renderTraining=attachTrainingPanel(trainingPanel,session,signal);
   const windowPanel=form.closest('details');
   const preset = find('.sl-preset');
   const fields = Object.fromEntries(technicalKeys.map((key) => [key,form.elements.namedItem(key)]));
@@ -217,13 +222,14 @@ export function attachControls(canvas, navigation, session, signal) {
     const loss=frame.mode==='loss';
     const backward=frame.mode==='backward';
     const optimizer=frame.mode==='optimizer';
+    const training=frame.mode==='training';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
-        loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon'}[frame.mode];
+        loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',training:'Mini-batch ve eğitim'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -234,6 +240,7 @@ export function attachControls(canvas, navigation, session, signal) {
       lossPanel.hidden=!loss;
       backwardPanel.hidden=!backward;
       optimizerPanel.hidden=!optimizer;
+      trainingPanel.hidden=!training;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -351,6 +358,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderOptimizer(frame);
+      return;
+    }
+    if (training) {
+      const readout=trainingReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderTraining(frame);
       return;
     }
     caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +

@@ -868,6 +868,146 @@
       "assumptions": [
         "Epoch ve test çıktıları ayrı sentetik fixture’lardır. Checkpoint nesnesi replay modunda fixture referansıdır."
       ]
+    },
+    {
+      "id": "S09",
+      "name": "Ana CNN eğitim döngüsü ve düzenlileştirme",
+      "mode": "live_input",
+      "concept_ids": [
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C21",
+        "C26"
+      ],
+      "mechanism_ids": [
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "M13",
+        "M14",
+        "M15",
+        "M16",
+        "M17",
+        "M18",
+        "M19",
+        "M21",
+        "M26"
+      ],
+      "technical_ref": "technical.md#training",
+      "initial_conditions": {
+        "requires_manifest_and_images": true,
+        "branch": "train",
+        "mode": "train"
+      },
+      "example_data": {
+        "architecture_ref": {
+          "scenario_id": "S06",
+          "path": "/example_data/architecture"
+        },
+        "training_config": {
+          "seed": 17,
+          "batch_size": 32,
+          "drop_last": false,
+          "optimizer": "AdamW",
+          "lr": 0.001,
+          "betas": [
+            0.9,
+            0.999
+          ],
+          "epsilon": 1e-08,
+          "weight_decay": 0.01,
+          "decay_targets": [
+            "conv_weights",
+            "dense_weights"
+          ],
+          "scheduler": "none",
+          "loss": "unweighted_hard_target_ce",
+          "accumulation": 1
+        },
+        "demonstration_fixtures": {
+          "train_count": 700,
+          "batch_reduction": {
+            "sizes": [
+              32,
+              28
+            ],
+            "loss_means": [
+              0.6,
+              0.9
+            ]
+          },
+          "dropout": {
+            "x": [
+              2,
+              -4,
+              1
+            ],
+            "p": 0.5,
+            "mask": [
+              1,
+              0,
+              1
+            ]
+          }
+        },
+        "execution_limits": {
+          "max_epochs_default": 20,
+          "early_stop": {
+            "patience": 2,
+            "min_delta": 0.005
+          },
+          "steps_cap": null
+        },
+        "preprocess_profile_ref": {
+          "scenario_id": "S02",
+          "path": "/initial_conditions/preprocess"
+        },
+        "live_preprocess_override": "S02 geometrisini kullan. mean/std yerine yalnız canlı train piksellerinde fit edilen değerleri kullan."
+      },
+      "operations": [
+        "O04",
+        "O12",
+        "O13",
+        "O21",
+        "O15",
+        "O31",
+        "O06",
+        "O05",
+        "O27",
+        "O28",
+        "O18",
+        "O07",
+        "O14",
+        "O16",
+        "O17",
+        "O29",
+        "O30",
+        "O19",
+        "O26"
+      ],
+      "assumptions": [
+        "Yerel fixture panelleri gerçek veri beklemeden çalışır. Canlı sahne için görüntü ve manifest gerekir."
+      ]
     }
   ]
 }

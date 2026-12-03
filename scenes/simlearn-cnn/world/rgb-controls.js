@@ -54,6 +54,7 @@ export function rgbPanelMarkup() {
     '<label>Parlaklık üst<input type="number" name="hi" required min="0" step="any"></label>'+
     '<label>Seed<input type="number" name="seed" required min="0" max="4294967295" step="1"></label>'+
     '<label>Epoch<input type="number" name="epoch" required min="1" step="1"></label>'+
+    '<label>Batch kaynağı<select class="sl-select" name="batchSource"><option value="manual">Elle seç</option><option value="o15">L016 · Yayımlanan O15</option></select></label>'+
     '<label>Başlangıç örneği<select class="sl-select" name="start"></select></label>'+
     '<label>Batch N<input type="number" name="count" required min="1" step="1"></label>'+
     '<label>Train / val-loss hedefi<select class="sl-select" name="targets"><option value="true">Bağla</option><option value="false">Kapalı</option></select></label>'+
@@ -93,6 +94,11 @@ export function attachRGBPanel(panel,session,signal) {
   function sourceChoice() {
     const local=field('source').value==='local';
     const train=field('purpose').value==='train';
+    const batchSource=field('batchSource');
+    batchSource.closest('label').hidden=!local||!train;
+    batchSource.disabled=!local||!train;
+    if (!local||!train) batchSource.value='manual';
+    const planned=local&&train&&batchSource.value==='o15';
     const policy=field('policy');
     policy.options[0].disabled=local;
     if (policy.value==='fixture' && local) policy.value='seeded';
@@ -102,14 +108,16 @@ export function attachRGBPanel(panel,session,signal) {
     const idx=rows.findIndex(({sample_id})=>sample_id===start.value);
     field('count').max=String(Math.max(1,rows.length-Math.max(0,idx)));
     for (const name of localNames) {
-      field(name).closest('label').hidden=!local;
-      field(name).disabled=!local;
+      const show=local&&(!planned||name==='targets');
+      field(name).closest('label').hidden=!show;
+      field(name).disabled=!show;
     }
     for (const name of augmentationNames) {
       field(name).disabled=!train || policy.value==='off' || name!=='crop'&&policy.value==='fixture';
     }
+    for (const name of ['seed','epoch']) if(planned) field(name).disabled=true;
     policy.disabled=!train;
-    note.textContent=local?(field('purpose').value==='test'?'O04 · Test protokolü kilitli.':
+    note.textContent=local?(planned?'L016 · O15 planından örnek sırası, seed ve epoch.':field('purpose').value==='test'?'O04 · Test protokolü kilitli.':
       rows.length+' izinli örnek · G03 O04 çıktısı ve dosya SHA-256 doğrulanır.'):'S02 · Prosedürel kare ve kaynak istatistikleri.';
   }
   function markers(surfaceChange=false) {

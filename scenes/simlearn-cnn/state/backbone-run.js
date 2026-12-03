@@ -110,7 +110,7 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
     const fields={...snapshot,plan:result.plan,plan_revision:snapshot.branch_id+'/O12'};
     if (!result.forward) return freeze({...fields,id:'plan.layers'});
     const {forward}=result;
-    return freeze({...fields,id:'fwd.gap',connection:'L034',gap:forward.gap.dense,layers:forward.blocks,
+    return freeze({...fields,id:'fwd.gap',connection:'L034',mode:forward.mode,gap:forward.gap.dense,layers:forward.blocks,
       pending:forward.pending,head:forward.heads,sample_refs:forward.samples,targets:forward.targets,
       tensor_revision:forward.revision,source_snapshot_id:result.rgb.snapshot_id,
       recipe_id:result.rgb.recipe_id,split_version:result.rgb.split_version});

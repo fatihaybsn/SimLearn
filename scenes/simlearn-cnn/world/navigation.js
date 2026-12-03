@@ -10,6 +10,7 @@ import { BACKBONE_EYE, BACKBONE_TARGET } from './backbone-view.js';
 import { LOSS_EYE, LOSS_TARGET } from './loss-view.js';
 import { BACKWARD_EYE, BACKWARD_TARGET } from './backward-view.js';
 import { OPTIMIZER_EYE, OPTIMIZER_TARGET } from './optimizer-view.js';
+import { TRAINING_EYE, TRAINING_TARGET } from './training-view.js';
 
 const overviewEye = [27, 100, 114];
 const detailEye = [1.3, 37, 37];
@@ -37,6 +38,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   const lossTarget = new THREE.Vector3(...LOSS_TARGET);
   const backwardTarget = new THREE.Vector3(...BACKWARD_TARGET);
   const optimizerTarget = new THREE.Vector3(...OPTIMIZER_TARGET);
+  const trainingTarget = new THREE.Vector3(...TRAINING_TARGET);
   const direction = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -55,7 +57,7 @@ export function bindNavigation(canvas, camera, session, signal) {
     const views={intake:[intakeEye,INTAKE_TARGET],convolution:[detailEye,DETAIL_TARGET],split:[splitEye,SPLIT_TARGET],rgb:[RGB_EYE,RGB_TARGET],
       neuron:NEURON_POSES[session.neuronExperiment()]??[NEURON_EYE,NEURON_TARGET],pooling:POOL_POSES[session.poolingExperiment()]??[POOL_EYE,POOL_TARGET],
       bn:[BN_EYE,BN_TARGET],backbone:[BACKBONE_EYE,BACKBONE_TARGET],loss:[LOSS_EYE,LOSS_TARGET],backward:[BACKWARD_EYE,BACKWARD_TARGET],
-      optimizer:[OPTIMIZER_EYE,OPTIMIZER_TARGET]};
+      optimizer:[OPTIMIZER_EYE,OPTIMIZER_TARGET],training:[TRAINING_EYE,TRAINING_TARGET]};
     const [eye,target]=mode==='detail'?views[session.mode()]:[overviewEye,OVERVIEW_TARGET];
     goal.set(...eye);
     pivot.set(...target);
@@ -213,16 +215,18 @@ export function bindNavigation(canvas, camera, session, signal) {
     const lossVisible=camera.position.distanceToSquared(lossTarget)<46**2;
     const backwardVisible=camera.position.distanceToSquared(backwardTarget)<46**2;
     const optimizerVisible=camera.position.distanceToSquared(optimizerTarget)<44**2;
+    const trainingVisible=camera.position.distanceToSquared(trainingTarget)<46**2;
     const mode=session.mode();
     const visible={intake:intakeVisible,convolution:convVisible,split:splitVisible,rgb:rgbVisible,neuron:neuronVisible,pooling:poolingVisible,
-      bn:bnVisible,backbone:backboneVisible,loss:lossVisible,backward:backwardVisible,optimizer:optimizerVisible}[mode];
+      bn:bnVisible,backbone:backboneVisible,loss:lossVisible,backward:backwardVisible,optimizer:optimizerVisible,training:trainingVisible}[mode];
     if (canvas.dataset.view !== (visible?'detail':'overview')) canvas.dataset.view = visible?'detail':'overview';
     // Focused tensor stations retain overview geometry at neighboring ports.
-    const neighbors=!['bn','backbone','loss','backward','optimizer'].includes(mode);
+    const neighbors=!['bn','backbone','loss','backward','optimizer','training'].includes(mode);
     session.visibility(convVisible&&neighbors,intakeVisible&&neighbors,splitVisible&&neighbors,
       rgbVisible&&neighbors,neuronVisible&&neighbors,poolingVisible&&neighbors,
       bnVisible&&(neighbors||mode==='bn'),backboneVisible&&(neighbors||mode==='backbone'),
-      lossVisible&&(neighbors||mode==='loss'),backwardVisible&&(neighbors||mode==='backward'),optimizerVisible&&(neighbors||mode==='optimizer'));
+      lossVisible&&(neighbors||mode==='loss'),backwardVisible&&(neighbors||mode==='backward'),optimizerVisible&&(neighbors||mode==='optimizer'),
+      trainingVisible&&(neighbors||mode==='training'));
   }
 
   return { update, overview:()=>pose('overview'), focus:()=>pose('detail'), reset };

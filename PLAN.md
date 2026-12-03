@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G11 tamamlandı. G12, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G12 tamamlandı. G13, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -83,6 +83,7 @@ flowchart LR
 | Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(33.3,0,−14.7)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. L038 başlık logitlerini aynı sınıf sırasındaki O14 hacimlerine taşır. L039 ters geçiş bağlantısıdır. |
 | Geri yayılım `(11.4,0,19.2)` ve eğitim geri dönüşü | L039'dan gelen işaretli gradyan dense, GAP/Max, maske ve conv katkısı boyunca ters yönde akar. L043 gradyan yayınıdır. Optimizer commit yolu G11'de ağırlık deposuna ve sonraki forward'a açılır. |
 | Optimizer `(−7.3,0,20.5)` | L043 gradyanından θ, anlar, decay ve Δθ gözlenir. Commit sonrası L045 yeni ağırlığa döner. S07 yeniden forward ve CE aynı veriyle iki θ sürümünü gösterir. |
+| Mini-batch ve eğitim `(−14,0,−15.8)` | O15 train örnekleri batch/mikro pencereler halinde açılır. O18 GAP, mask ve head hacimleri. O29 aday θ/BN/optimizer durumunu tek sürümde yayımlar. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -238,6 +239,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Seed'li sıra, batch/cursor/global step, son batch, reduction paylarının biriktirilmesi, BN micro-view ve atomik commit. Train inverted dropout ve aynı maskeli backward, eval identity, smoothing, clipping, augmentation/decay ve eğri okuma. Analitik epoch ile canlı motor giriş/çıkışı sınanır.
 - **3B, kontrol ve bağ** · Örnek→batch→micro→update→epoch izi, GAP ile head arasında dropout maskesi, commit kapanışı. Kuyruk split manifestine, dengesizlik, eval ve snapshot portlarına bağlanır. Optimizer ağırlığı bir sonraki forward'a döner.
 - **Kabul** · 700 örnekte 22 step ve son 28, .60/.90→.74, dropout ve smoothing vektörleri, weighted/unweighted accumulation, başarısız update sonrası güvenli yeniden deneme, tek BN/epoch commit.
+
+**G12 uygulama kaydı.** O15, O04 izinli train kimliklerini epoch'a ayrılmış Mulberry32/Fisher–Yates akışıyla karıştırır. L016, O27'ye aynı split sürümü ve örnek/hedef sırasını bağlar. Biriktirmede mikro payları gerçek toplam paydaya bölünür. BN adayı önceki buffer sürümünü doğrular ve pencere dışına O29'a kadar çıkmaz. O18 train maskesini aynı backward izinde kullanır, eval RNG ve hedefi değiştirmez. S10 eğrisi temsili kayıttır. G12 ortak commit motor ve sahne problarıyla doğrulandı. Python canlı yürütme ve gerçek veri G20/G22'ye bağlıdır.
 
 ### G13 · Sınıf dengesizliği
 

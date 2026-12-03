@@ -133,6 +133,15 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | S07 · L043/L045/L046 · V03 | [Optimizer dalı](scenes/simlearn-cnn/state/optimizer-run.js) aynı O16 sürümünü tüketir. Q08'e giden commit K/b/W/c güncellemelerini L045'te atomik yayımlar. Aynı girdide loss 1.613432646→1.041775708, sınıf 0→1. L046 O29 ortak canlı commit'i G12'de açılır. |
 | OPTIMIZER/LEARNING_RATE/SCHEDULER/WEIGHT_DECAY · V06 · E01/E03/E11/E13/E15 | [3B optimizer sahnesi](scenes/simlearn-cnn/world/optimizer-view.js) eski/yeni θ, Δ, LR ve anları gösterir. S10 val CE ile sürümlü plateau probu ve warm-up/cosine birimi, eski sürüm ve duplicate [testlerde](tests/g11.test.mjs) doğrulanır. |
 
+### G12 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C15/M15 · S09 · O15/O27 · L010/L016 | [Train planı](scenes/simlearn-cnn/engine/training.js) canonical izinli kimlikleri epoch seed'iyle karıştırır. 700/32→22 ve son 28, drop-last, resume guard'ı ve kısmi son pencere. [O27 bağlantısı](scenes/simlearn-cnn/state/rgb-run.js) aynı gerçek örnek, hedef, split ve plan sırasını doğrular. |
+| C18/M18 · O18 · L034–L036/L042 | [Head düzenlileştirmesi](scenes/simlearn-cnn/state/training-run.js) GAP→mask→O07/O14 yolu, S09 sabit maskesi, smoothing ve eval identity. S10 train/val eğrisi temsili, düzenlileştirme kaydı analitik veya bağlı GAP kökenini taşır. |
+| O29 · L044/L046–L051 · V03/V06 | [Ortak transaction](scenes/simlearn-cnn/engine/training.js) loss pay/payda, gradyan payı, önceki sürümü doğrulanan BN pending, optimizer ve global step'i tek commit'te yayımlar. [G12 testleri](tests/g12.test.mjs) iki mikro ve son açık pencere, .74, weighted, hata/retry ve duplicate koşullarını doğrular. Canlı süreç G20/G22. |
+| E01/E03/E11/E13/E15 | [3B eğitim alanı](scenes/simlearn-cnn/world/training-view.js) örnek/batch/mikro, dropout, temsili eğri ve ortak commit durumunu gösterir. S07 analitik commit, üretim train sonucunu temsil etmez. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

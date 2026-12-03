@@ -12,7 +12,7 @@ const subject=freeze([44,23,117,78]);
 const cropOptions=freeze({safe:freeze([40,20,120,80]),unsafe:freeze([65,30,120,80])});
 const baseAug=mechanisms.mechanisms.find(({id})=>id==='M06').parameters;
 export const rgbDefaults=freeze({source:'fixture',purpose:'train',geometry:'fit',policy:'fixture',crop:'none',seed:17,epoch:1,
-  probability:baseAug.flip_probability,lo:baseAug.brightness_interval[0],hi:baseAug.brightness_interval[1],start:'',count:1,targets:true});
+  probability:baseAug.flip_probability,lo:baseAug.brightness_interval[0],hi:baseAug.brightness_interval[1],start:'',count:1,targets:true,batchSource:'manual'});
 const phases=[
   ['O31','source'],['O06','crop'],['O06','flip'],['O06','light'],['O05','fit'],
   ['O05','geometry'],['O05','scale'],['O05','normalize'],['O05','layout'],['O27','publish'],
@@ -23,7 +23,8 @@ function recipeFor(mode,revision) {
 }
 
 function validation(config) {
-  if (!['fixture','local'].includes(config.source) || !['train','selection','calibration','test'].includes(config.purpose) ||
+  if (!['fixture','local'].includes(config.source) || !['manual','o15'].includes(config.batchSource) ||
+    !['train','selection','calibration','test'].includes(config.purpose) ||
     !['fit','stretch','center'].includes(config.geometry) || !['fixture','seeded','off'].includes(config.policy) ||
     !['none','safe','unsafe'].includes(config.crop) || !Number.isInteger(config.count) || config.count<1 ||
     !Number.isInteger(config.seed) || config.seed<0 || config.seed>0xffffffff ||
@@ -67,7 +68,7 @@ export function eligible(port,purpose) {
   return split.val_purposes[purpose]??[];
 }
 
-async function localRun(config,port,resolve,activeBranch) {
+async function localRun(config,port,resolve,activeBranch,plan) {
   validation(config);
   const split=port?.split;
   if (!split?.disjoint_verified) throw new RGBInputError('G03’te O04 çıkışını yayımlayın.');
@@ -76,9 +77,24 @@ async function localRun(config,port,resolve,activeBranch) {
     throw new RGBInputError('Yerel karede nesne sınırı doğrulanmadığı için train crop kapalı.');
   }
   const rows=eligible(port,config.purpose);
-  const start=config.start?rows.findIndex(({sample_id})=>sample_id===config.start):0;
-  const batch=rows.slice(start,start+config.count);
-  if (start<0 || batch.length!==config.count) throw new RGBInputError('Seçili bölümde istenen sırada yeterli izinli örnek yok.');
+  let batch;
+  if(config.batchSource==='o15'){
+    if(config.purpose!=='train'||plan?.id!=='batch.sample_refs'||plan.splitVersion!==split.split_version) {
+      throw new RGBInputError('L016 · O15 aynı train split üzerinde batch yayımlamalı.');
+    }
+    const byId=new Map(rows.map(ref=>[ref.sample_id,ref]));
+    const ordered=plan.batch.rows;
+    batch=ordered.map(row=>byId.get(row.sample_id));
+    if(!batch.length||new Set(batch).size!==batch.length||
+      batch.some((ref,i)=>!ref||ref.truth!==ordered[i].truth||ref.group_id!==ordered[i].group_id)) {
+      throw new RGBInputError('L016 · Batch örnek adresleri ve hedefleri O04 ile uyuşmuyor.');
+    }
+    config=freeze({...config,epoch:plan.epoch,seed:plan.seed});
+  }else{
+    const start=config.start?rows.findIndex(({sample_id})=>sample_id===config.start):0;
+    batch=rows.slice(start,start+config.count);
+    if (start<0 || batch.length!==config.count) throw new RGBInputError('Seçili bölümde istenen sırada yeterli izinli örnek yok.');
+  }
   const recipe=recipeFor(config.geometry,[split.dataset_version,split.split_version].map(encodeURIComponent).join('/'));
   const resolved=new Map();
   async function fetch(ref,purpose) {
@@ -134,7 +150,7 @@ export function pixelEvidence(result,item,selection) {
     tapOrigin:xy=>augment.trace?augment.trace.address(...xy):xy});
 }
 
-export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputError('Kare dosyası bağlı değil.');}) {
+export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputError('Kare dosyası bağlı değil.');},getBatchPort=()=>null) {
   const branches=[];
   let active,view,cursor=null,selection=null,n=0,closed=false;
   function follow() { view=active; cursor=null; selection=null; n=0; }
@@ -151,7 +167,8 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
   }
   function fork(values,event_id,port=getPort()) {
     const config=freeze({...rgbDefaults,...values});
-    const branch={id:'RGB-'+String(branches.length+1).padStart(3,'0'),config,event_id,port,latest:0,result:null,error:null,history:null};
+    const plan=config.source==='local'&&config.batchSource==='o15'?getBatchPort():null;
+    const branch={id:'RGB-'+String(branches.length+1).padStart(3,'0'),config,event_id,port,plan,latest:0,result:null,error:null,history:null};
     branches.push(branch);
     active=branch;
     follow();
@@ -170,11 +187,14 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
       return null;
     }
     branch.history=history(branch,'loading');
-    return localRun(config,port,resolve,()=>!closed && active===branch && getPort()===port).then(ok,fail).then(() => {
+    return localRun(config,port,resolve,()=>!closed && active===branch && !stale(),plan).then(ok,fail).then(() => {
       if (!closed && active===branch && cursor!==null) follow();
     });
   }
-  function stale() { return active.config.source==='local' && active.port!==getPort(); }
+  function stale() {
+    return active.config.source==='local'&&(active.port!==getPort()||
+      !!active.plan&&getBatchPort()?.snapshot_id!==active.plan.snapshot_id);
+  }
   function step(expected) {
     if (stale() || !active.result || active.latest+1===active.history.length ||
       (expected!=null && active.history[active.latest].snapshot_id!==expected)) return false;
@@ -207,7 +227,7 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
   function frame() {
     const {history,result,config,latest,error}=view;
     const snapshot=history[cursor??latest];
-    return freeze({snapshot,result,config,error:stale()&&view===active?'O04 sürümü değişti. Güncel bölmeyi yeni dala bağlayın.':error,
+    return freeze({snapshot,result,config,error:stale()&&view===active?'O04 veya O15 sürümü değişti. Güncel girdiyi yeni dala bağlayın.':error,
       stale:stale()&&view===active,n,selection,
       historical:view!==active||cursor!==null,inspecting:view!==active||cursor!==null,
       totalSteps:history.length-1,latestIndex:latest,activeBranch:active.id});
@@ -219,7 +239,7 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
     outputPort:()=>!stale()&&active.history[active.latest].type==='publish'?freeze({
       op_id:'O27',snapshot_id:active.history[active.latest].snapshot_id,provenance:active.result.origin,
       recipe_id:active.result.recipe.id,split_version:active.port?.split.split_version??null,
-      purpose:active.result.config.purpose,batch:active.result.batch,
+      purpose:active.result.config.purpose,batch_plan_snapshot:active.plan?.snapshot_id??null,batch:active.result.batch,
     }):null,
   });
 }
