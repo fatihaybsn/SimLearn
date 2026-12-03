@@ -1,0 +1,21 @@
+{
+  "name": "simlearn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/scenie.mjs show scenes/simlearn-cnn --no-open",
+    "test": "node --test",
+    "validate": "node scripts/scenie.mjs validate"
+  },
+  "dependencies": {
+    "scenie": "0.1.2",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "fflate": "0.8.3"
+  }
+}

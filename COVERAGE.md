@@ -1,0 +1,378 @@
+# SimLearn · Araştırma kapsamı ve doğrulama matrisi
+
+Kaynak [araştırma arşivi](CNN_Teknik_Arastirma_ve_SimStep.zip). Referans biçimi ZIP içindeki dosya ve anchor'ı ifade eder. Terim ve amaçlar [PLAN.md](PLAN.md) aşamaları ile birlikte okunur. Bütün zorunlu satırlar planlandı. Uygulama, tarayıcı ve gerçek veri doğrulamasının durumu [PROGRESS.md](PROGRESS.md) içinde izlenir.
+
+## Zorunlu kavram ve mekanizmalar (A)
+
+Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansını, senaryo ve işlem izini birlikte verir. Senaryoların kendi listelerine eklenen bağlamsal referanslar aşağıdaki senaryo tablosunda korunur. Bileşen adları uygulanacak motor modülü veya sorumluluğu gösterir.
+
+| Kavram ve kaynak | Mekanizma ve derinlik | Orijinal ilişkiler | Aşama ve bileşen | Üç boyutlu karşılık | Planlanan kabul |
+|---|---|---|---|---|---|
+| **C01** Görev sözleşmesi · technical.md#data · technical.md#r01, technical.md#r11 | **M01** · 2 | S01 · O01, O03 · V01, V06 | G02 · task-contract | Kare yüzeyi, hedef sayısı, sınıf ve one-hot bağlantısı | RAW-001 review, sınıf sırası sabit, review/etiket sınırı |
+| **C02** Veri toplama ve köken · technical.md#data · technical.md#r04, technical.md#r05 | **M02** · 2 | S01 · O02, O31 · V01, V06 | G02 / G04 · manifest | Fiziksel grup kolonları, kamera/ışık oturumları ve kaynak kenarı | Zorunlu kaynak alanı, içerik hash ve saat, eksik kaynak, S01 kota kimlikleri |
+| **C03** Etiketleme ve veri kalitesi · technical.md#data · technical.md#r04, technical.md#r05 | **M03** · 2 | S01 · O03 · V01, V06 | G02 · curation | Kare→etiketçi oyları→hakem, reason ve duplicate köprüsü | RAW-002 reject, RAW-003 sınıf 2, kanonik tam kopya ve review blokajı |
+| **C04** Bölme ve sızıntı · technical.md#data · technical.md#r06, technical.md#r07 | **M04** · 3 | S01, S09 · O04 · V01, V06 | G03 · group-split | Bileşen üst köprüsü, train/val/test koridorları ve destek | P07/P12 sızıntı, 70/20/10 ve sınıf kotaları, train fit kesişim sıfır, holdout/CV |
+| **C05** Görüntü ve tensör reçetesi · technical.md#input · technical.md#r07, technical.md#r08, technical.md#r21 | **M05** · 3 | S02, S09, S11 · O05, O27, O31 · V01, V06 | G04 · rgb motoru / rgb-run | RGB eksenleri, resize/pad, operand sütunları ve NCHW istifi | 160×100→64×40→64², S02 piksel, half-up, EXIF, std floor, val/test fit guard |
+| **C06** Veri artırma · technical.md#input · technical.md#r08, technical.md#r28 | **M06** · 2 | S02, S09, S11 · O06 · V01, V06 | G04 · rgb motoru / rgb-view | Flip adresi, parlaklık doygunluğu, eval yolu ve crop sınırı | 24→135 ve [141,70,255], parent+seed, eval RNG aynı ve crop guard |
+| **C07** Nöron ve dense · technical.md#neuron · technical.md#r09 | **M07** · 3 | S03, S07, S09, S11 · O07 · V02, V06 | G05 · affine motoru | 3B katkı sütunları, ağırlık uçları ve bias birleşimi | S03 ürünler ve 1.2, S07 logitler, W shape guard |
+| **C08** Aktivasyon · technical.md#neuron · technical.md#r09 | **M08** · 3 | S03, S04, S07, S09, S11 · O08, O28 · V02, V06 | G05 · activationAt / activateTensor | f ve f′ eğrisi, dört işlev ve seçilen hücrede gradyan kapısı | S03 tablolar/sıfır eğimleri, S04/S07 maskesi ve S09 BN girişi |
+| **C09** Konvolüsyon · technical.md#conv · technical.md#r12, technical.md#r13, technical.md#r20 | **M09** · 3 | S04, S06, S07, S09, S11 · O09, O12, O28 · V02, V06 | G01 / G08 · correlation | K, kaynak pencere, kanal ürün/toplam/bias ve çıktı hücresi | S04 dört tam harita, −1.5 pencere, grouped/1×1 ve invalid shape |
+| **C10** Pooling ve alıcı alan · technical.md#conv · technical.md#r13, technical.md#r14 | **M10** · 3 | S04, S06, S07, S09, S11 · O10, O12, O28 · V02, V06 | G06 · pooling + receptiveFootprint | Kazanan/ortalama hücreleri, GAP, scatter-add, katman ve giriş izi | Max [3.5,1.5], GAP [2.125,.75], tie indeksi, RF 22 ve jump 8 |
+| **C11** BatchNorm · technical.md#bn · technical.md#r15, technical.md#r16 | **M11** · 3 | S05, S06, S09, S11 · O11, O12, O28 · V02, V06 | G07 / G12 · batch-norm | N×H×W kanal hacmi, train ve running çifti, affine | S05 tüm değerler, train n>1, eval digest ve BN backward |
+| **C12** CNN mimarisi · technical.md#architecture · technical.md#r01, technical.md#r12, technical.md#r19, technical.md#r20 | **M12** · 2 | S04, S06, S09, S11 · O12, O28 · V02, V06 | G08 · backbone-plan | Üç blok, residual kestirme, depthwise/pointwise maliyet ve shape | 23.891 parametre, 11.206.848 MAC, 18.432/2.336, residual [1.3,−1.5] |
+| **C13** Ağırlık başlatma · technical.md#neuron · technical.md#r09, technical.md#r10 | **M13** · 2 | S03, S06, S09, S11 · O13, O20 · V02, V06 | G05 / G08 · initializers | Fan/ölçek ve theta dağılımı, eşdeğer nöron tepkileri | Fan 27, σ=.272166, seed ve simetri, aynı parametre sürümünde restore |
+| **C14** Logit, softmax ve loss · technical.md#loss · technical.md#r11 | **M14** · 3 | S07, S09, S11, S12 · O14 · V03, V06 | G09 / G13 · cross-entropy | Logit/olasılık/hedef bağlantısı, CE pay-payda, dlogit | S07 1.613432646, S12 .942857, stable büyük logit ve tie |
+| **C15** Mini-batch ve eğitim döngüsü · technical.md#training · technical.md#r16, technical.md#r17, technical.md#r26 | **M15** · 3 | S07, S09, S11, S12, S14 · O15, O27, O29, O31 · V03, V06 | G12 · batch-runner | Örnek sırası, NCHW, batch, micro ve commit kuyruk izi | 700/32→22 adım/28 son batch, .74, weighted accumulation ve retry |
+| **C16** Geri yayılım · technical.md#backprop · technical.md#r11, technical.md#r16 | **M16** · 3 | S07, S09, S11 · O16 · V03, V06 | G10 / G12 · backward | Ters ok, katkı birleşimi, ReLU kesisi ve scatter-add | S07 tüm türevler 1e−9, sonlu fark, freeze ve sürüm guard |
+| **C17** Optimizer ve learning rate · technical.md#backprop · technical.md#r17, technical.md#r18 | **M17** · 3 | S07, S08, S09, S11, S14 · O17, O29 · V03, V06 | G11 / G12 · optimizers | g, anlar, bias düzeltme, decay, LR ve delta hattı | S08 dört yöntem/üç LR, S07 K ve W değişimi ve loss 1.041775708, duplicate commit |
+| **C18** Düzenlileştirme · technical.md#training · technical.md#r08, technical.md#r11, technical.md#r17, technical.md#r27 | **M18** · 2 | S09, S11 · O18 · V03, V06 | G12 / G15 · regularization | GAP-dropout maskesi, soft target ve train/val eğrisi | [4,0,2]→eval [2,−4,1], smoothing .033333/.933333/.033333, eval RNG ve no-grad |
+| **C19** Doğrulama ve model seçimi · technical.md#training · technical.md#r06, technical.md#r16, technical.md#r17, technical.md#r25 | **M19** · 2 | S09, S10, S11, S14 · O19, O26, O30 · V04, V06 | G15 · validation-selection | Epoch dondurma, val sayacı, baseline ve snapshot | S10 epoch 3, stop 5, sayaç 2, min_delta tie ve salt okunur val |
+| **C20** Transfer öğrenme · technical.md#transfer · technical.md#r19, technical.md#r21 | **M20** · 2 | S11 · O20 · V04, V06 | G21 / G23 · transfer | Alternatif backbone, iki LR, freeze maskesi ve reçete hacmi | 1.539 başlık parametresi, BN değişimi sıfır, faz geçişi, resmi ağırlık paritesi koşullu |
+| **C21** Sınıf dengesizliği · technical.md#imbalance · technical.md#r11, technical.md#r23, technical.md#r24 | **M21** · 3 | S09, S12 · O04, O14, O21 · V03, V06 | G13 · imbalance | Doğal dağılım, loss payı, tekrar ve focal eğrisi | S12 [2/3,10/9,5/3], .942857, [2/7,5/7], 233.333 beklenti ve seed |
+| **C22** Çıkarım ve kilitli test · technical.md#inference · technical.md#r16, technical.md#r21, technical.md#r23, technical.md#r25 | **M22** · 2 | S10, S11, S13 · O22, O26, O30 · V04, V06 | G18 / G22 / G23 · frozen-inference | Kare→logit→karar, kilit/fingerprint ve satır bağı | S10/S13 aynı 100 kayıt, karar sonrası etiket, sıfır mutasyon ve usulsüz kilit reddi |
+| **C23** Sınıflandırma metrikleri · technical.md#metrics · technical.md#r23 | **M23** · 3 | S10, S11, S13 · O23, O30 · V05, V06 | G14 · metric-counts | Confusion hücreleri, pay/payda/top-k, PR/ROC score ekseni | S13 accuracy .80, macro-F1 .766394, AP .755556, AUC .666667 ve undefined |
+| **C24** Dilim ve hata analizi · technical.md#metrics · technical.md#r04, technical.md#r06, technical.md#r23, technical.md#r29 | **M24** · 2 | S13 · O24 · V05, V06 | G19 · slice-errors | Satırdan örnek/grup demeti, kamera/ışık ve bootstrap | Pul→somun 5, 10 grup, deterministik bootstrap, yalnız matris yetersiz |
+| **C25** Kalibrasyon ve reddetme · technical.md#metrics · technical.md#r22, technical.md#r23 | **M25** · 3 | S10, S13 · O25 · V05, V06 | G17 / G18 · calibration | T ile olasılık farkı, reliability bin, τ ve coverage | T 1→2 argmax sabit, ECE .15, coverage .5 ve accuracy 1, val-only fit |
+| **C26** Tekrarlanabilirlik ve kayıt · technical.md#repro · technical.md#r25, technical.md#r28 | **M26** · 2 | S09, S10, S11, S14 · O26, O29 · V04, V06 | G16 / G18 · checkpoint-bundle | Resume öncesi/sonrası iz, snapshot ve frozen paket | S14 epoch 3/step 66→4/67, RNG/BN/moment eşleşmesi, ayrı şemalar ve uyum guard'ı |
+
+### G01 doğrulama durumu
+
+| Kaynak kapsamı | G01 teslimi ve kanıtı |
+|---|---|
+| C09 / M09 / O09 / S04 | Float64 [çapraz korelasyon](scenes/simlearn-cnn/engine/correlation.js), [sürümlü pencere izi](scenes/simlearn-cnn/state/window-run.js) ve [Node kabul testleri](tests/g01.test.mjs). Dört tam Z çıktısı ve ilk hücrenin ürünleri, iki alt toplamı ve tek bias doğrulandı. Kaynak dışı gruplu ve 1×1 deneyleri S04 katsayılarından türetilir ve kökeni görünürdür. |
+| L018 / L029 | N=1 S04 girdisi `batch.X` sözleşmesinde. Tam çıktı NCHW, O09 ve sürüm adresiyle `fwd.conv` portuna yayımlanır. O27 G04’te RGB portunu yayımlar. O08 G05’te Q08 konvolüsyon çıkışını tüketir. RGB model tüketimi G08’dedir. |
+| V02 / V06 · E01 / E03 / E11 / E13 / E15 | [3B pencere katmanları](scenes/simlearn-cnn/world/correlation-view.js), seçilebilir çıktı, kanal ürünleri ve akış. Scenie içinde oynatma, duraklatma, hız, tek adım, kamera, dal değiştirme, geçersiz şekil ve geçmiş denetlendi. |
+| S04 diğer işlemler | O08 G05’te, O10 ve O12’nin alıcı alan hesabı G06’da tamamlandı. O12’nin tam topolojisi G08 kapsamındadır. |
+
+### G02 doğrulama durumu
+
+| Kaynak kapsamı | G02 teslimi ve kanıtı |
+|---|---|
+| C01–C03 / M01–M03 / O01–O03 | [Görev, manifest ve etiket motoru](scenes/simlearn-cnn/engine/curation.js) ile [yerel görüntü denetimi](scenes/simlearn-cnn/state/local-intake.js). Üç sınıf, tek parça kapısı, köken ve izin, kalite, anlaşmazlık, hakem, SHA-256 tekilleştirme ve kabul edilen yakın bağlar doğrulandı. |
+| S01 / V01 / V06 | [Sürümlü kayıt akışı](scenes/simlearn-cnn/state/intake-run.js) ve [3B veri alanı](scenes/simlearn-cnn/world/intake-view.js). RAW-001 inceleme, RAW-002 ret, RAW-003 sınıf 2 kabul. Kaynak 100 gruplu kota, ayrı P07 ↔ P12 probu, seçilebilir örnek ve çekim dilimi. |
+| L001–L005 | Çekim planı ve sınıf haritası O02/O03'e bağlıdır. Kabul kayıtları, karar günlüğü ve yakın bağlar yalnız O03 tamamlanınca yayımlanır. O04 bölme davranışı G03'te izlenir. |
+| Test | [G02 motor testleri](tests/g02.test.mjs), [genel görünüm](tests/evidence/g02-genel.png), [hakem geçişi](tests/evidence/g02-hakem.png), [karar ayrıntısı](tests/evidence/g02-karar.png). |
+
+### G03 doğrulama durumu
+
+| Kaynak kapsamı | G03 teslimi ve kanıtı |
+|---|---|
+| C04 / M04 / O04 | [Bağlı bileşen ve atama motoru](scenes/simlearn-cnn/engine/group-split.js), [sürümlü yürütme](scenes/simlearn-cnn/state/split-run.js). Kaynak kota, grup holdout, zaman/kamera/saha holdout, çekim yalıtımı, kota sapması, gruplu CV ve val kalibrasyonu. |
+| S01 / V01 / V06 | [3B bölme alanı](scenes/simlearn-cnn/world/split-view.js). 70/20/10 grup ve sınıf kotaları korunur. P07/P12 ayrı probu güvensiz ve birleşik durumda gözlemlenir. Kare bazlı atamada bileşen kesişimi çıkışı engeller. |
+| L004–L009 | Yalnız yayımlanmış O03 sürümü kaynak olabilir. O04 sonucunda `data.split / audit / train_profile`, fit ve artırma için train üyeleri, ayrı val amaçları ve kilitli test portu elde edilir. Sonraki mekanizmalar kendi aşamalarında bu verileri tüketir. |
+| Test | [G03 motor testleri](tests/g03.test.mjs), [kota görünümü](tests/evidence/g03-kotalar.png), [sızıntı probu](tests/evidence/g03-sizinti.png), [ortak sahne](tests/evidence/g03-genel.png). |
+
+### G04 · Uygulama izi
+
+| Kaynak kimliği | Uygulama, 3B iz ve gerçekleşen doğrulama |
+|---|---|
+| C02/C04 · M02/M04 · O31 · L008/L009 | [Dosya çözümleme](scenes/simlearn-cnn/state/local-rgb.js) ve [dal sözleşmesi](scenes/simlearn-cnn/state/rgb-run.js) O04 üyeliğini, kaynak O03 snapshot'ını ve hash'i doğrular. RGB levhası EXIF öncesi ve sonrası adresi açar. JPEG/PNG EXIF 6 ve eksik/bozuk girdi sınırı doğrulandı. |
+| C05 · M05 · S02 · O05 · L012/L014/L015 | [RGB hesap motoru](scenes/simlearn-cnn/engine/rgb.js) train-only population fit, half-up, pad/trim, antialias, float ölçek ve CHW üretir. [3B RGB alanı](scenes/simlearn-cnn/world/rgb-view.js) gerçek filtre ağırlıklarını ve normalize kanalları açar. ZIP probu, CHW, 4→2 ağırlık oracle'ı, epsilon ve karma şekil reddi geçti. |
+| C06 · M06 · S02 · O06 · L011/L013 | Aynı ebeveynde flip, parlaklık ve güvenli kadraj izlendi. S02 x=24→135 ve RGB [128,64,255]→[141,70,255]. Val kimlik yolu, sıfır RNG, seed/epoch parametresi ve etiketi koruyamayan crop kapısı doğrulandı. |
+| M05/M15 · O27 · L017/L018 | Sürümlü `batch.X`, NCHW ve yetkili hedefler Q08'de yayımlanır. S02 N=1 ve yerel QA N=2 doğrulandı. RGB model tüketimi G08, O15 planlayıcısı L010/L016 G12 aşamasındadır. |
+| V01/V06 · E01/E03/E11/E13/E15 · Q01/Q02/Q03/Q08 | [3B ve sayısal seçim](scenes/simlearn-cnn/world/rgb-controls.js), hız, geçmiş, odak, serbest kamera ve dal kapıları tarayıcıda. [Sekiz G04 testi](tests/g04.test.mjs) dahil toplam 37 Node testi ve Scenie CLI geçti. |
+| S09/S11 · L021 | Scratch giriş motoru yerel QA dosyalarıyla doğrulandı. S09 canlı eğitim G22, transfer reçetesi G21, S11 canlı koşusu G23 kapsamındadır. |
+
+### G05 · Uygulama izi
+
+| Kaynak kimliği | Uygulama, görsel karşılık ve doğrulama |
+|---|---|
+| C07 · M07 · S03/S07 · O07 · L030/L033/L038/L041 | [Affine ve operand motoru](scenes/simlearn-cnn/engine/neuron.js) ve [3B katkı satırları](scenes/simlearn-cnn/world/neuron-view.js). S03 ürünleri [0.8,0.2,0.3], toplam 1.3 ve bias sonrası 1.2. S07 gerçek GAP vektörü [2.125,0.75] ve üç logit kaynak toleransında. Geçersiz W, bias ve Float64 taşması reddedilir. |
+| C08 · M08 · S03/S04/S07 · O08 · L028/L029/L030/L031 | [Sürümlü dal ve portlar](scenes/simlearn-cnn/state/neuron-run.js). Dört forward ve türev eğrisi, maske, sıfır konvansiyonu ve stabil sigmoid denetlendi. Aktif O09 snapshot'ı değişince eski O08 portu geçersiz. L028, G07 O11 çıktısını bekliyor. |
+| C13 · M13 · S03/S06 · O13 · L019/L025 | OI/OIHW fan, Kaiming/Xavier, sıfır simetri ve gerçek histogram. BN γ/β ve running buffer, bias ve optimizer başlangıcı doğrulandı. RGB 3×3 fan-in 27 ve σ=0.2721655269759087. S06 23.891 öğrenilebilir parametre. O20/O26 uyumlu ağırlığı yeniden çekmeden korur. |
+| V02/V06 · E01/E03/E11/E13/E15 | [Altı G05 testi](tests/g05.test.mjs), Scenie doğrulaması ve iki çözünürlükte tarayıcı kabulü. Seçim ve kamera Q08 snapshot'ını mutasyona uğratmaz. O07/O08/O13 yeni dalı hesaplanana kadar yayın kapalıdır. |
+| S09/S11 · L028/L035 | G05 motor ve port sözleşmeleri hazır. Ana blokta BN, canlı çalışma ve transfer portları G07/G08/G21–G23 aşamalarındadır. |
+
+### G06 · Uygulama izi
+
+| Kaynak kimliği | Uygulama, görsel karşılık ve doğrulama |
+|---|---|
+| C10 · M10 · S04/S07 · O10 · L031/L032/L033 | [Pooling motoru](scenes/simlearn-cnn/engine/pooling.js) ve [dal sözleşmesi](scenes/simlearn-cnn/state/pooling-run.js). S04 max [3.5,1.5], ilk kazananlar [0,1] ve [0,0], GAP [2.125,.75]. S07 yayımlanan GAP portu O07’ye bağlanır. Valid-count, boş pencere, negatif max, cache ve örtüşen scatter-add denetlendi. |
+| C10 · M10 · S06 · O10/O12 | [Katman ve girdi izdüşümü](scenes/simlearn-cnn/world/pooling-view.js). r [3,4,8,10,18,22], j [1,2,2,4,4,8], son 8×8 katman ve 64×64 girdi. Köşe 225/484, iç hücre 484/484. Dilation 2 ve seyrek operandların sınırı sınandı. |
+| C10 · M10 · S04/S06 · Alternatifler | Aynı X/K/b ile stride-2 conv ve MaxPool çıkışları, 16/64 conv MAC. Flatten ile GAP için öznitelik 4096/64, Dense parametresi 12.291/195. |
+| V02/V06 · E01/E03/E11/E13/E15 | [Yedi G06 testi](tests/g06.test.mjs), Scenie CLI ve Chromium kabulleri. Çıkış penceresi, geçmiş ve kamera seçimleri sürümü korur. O08 değiştiğinde bağlı O10, O10 değiştiğinde bağlı O07 çıkışı geçersiz olur. |
+| S09/S11 · O28 · L034 | Genel NCHW operatörü ve son pooled→GAP sözleşmesi hazır. Ana ağ/transfer, canlı veri ve eğitim kabulü kendi aşamalarındadır. |
+
+## Senaryolar ve dal sınırları
+
+S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.
+
+| Senaryo, mod ve kaynak | Kavramlar ve mekanizmalar | İşlemler | Aşama ve görünüm | Planlanan kabul |
+|---|---|---|---|---|
+| **S01** Kareden sürümlü ve gruplu veri kümesine · protocol_fixture · technical.md#data | C01, C02, C03, C04 · M01, M02, M03, M04 | O01, O02, O03, O04 | G02/G03 · Görev, grup, review ve bağlı bileşen ayrımı | Manifest reçetesi kotası, P07/P12 ayrı mini manifestte sızıntı ve 3 karar |
+| **S02** RGB kare, augmentation ve kanal normalizasyonu · analytic · technical.md#input | C04, C05, C06 · M05, M06 | O31, O06, O05 | G04 · RGB levhası, flip/brightness, pad ve tensor | Prosedürel prob, beklenen indeks/piksel/shape, val bypass |
+| **S03** Nöron sinyali, aktivasyon ve başlangıç ölçeği · analytic · technical.md#neuron | C07, C08, C13 · M07, M08, M13 | O13, O07, O08 | G05 · Nöron, f/f′ ve başlangıç dağılımı | Ürünler, z=1.2, dört eğri ve Kaiming σ |
+| **S04** İki kanal, iki filtre ve pencere seçenekleri · analytic · technical.md#conv | C08, C09, C10, C12 · M08, M09, M10, M12 | O09, O08, O10, O12 | G01/G05/G06/G08 · Kanal ve pencere, ReLU, pooling ve RF | Dört conv map, kazananlar, GAP ve RF zinciri |
+| **S05** BatchNorm train ve eval durum karşılaştırması · analytic · technical.md#bn | C11 · M11 | O11 | G07 · Train ve eval BN, running buffer | Bias/unbiased varyans, tüm normalize/affine değerler ve eval |
+| **S06** Küçük CNN, maliyet ve artık bağlantı · analytic · technical.md#architecture | C09, C10, C11, C12, C13 · M09, M10, M11, M12, M13 | O12, O13 | G08 · Katman hacmi ve residual/maliyet | Üç CHW şekli, toplam MAC/parametre, iki mimari ve residual |
+| **S07** Bir CNN örneğinin ileri ve geri geçişi · analytic · technical.md#backprop | C07, C08, C09, C10, C14, C15, C16, C17 · M07, M08, M09, M10, M14, M15, M16, M17 | O15, O09, O08, O10, O07, O14, O16, O17, O09, O08, O10, O07, O14 | G05/G06/G09–G12 · Aynı girdiyle ileri, geri, update ve yeniden forward | Tüm önce/sonra değer, gradient ve theta 1e−9, loss ve sınıf değişimi |
+| **S08** Optimizer anları ve LR karşılaştırması · analytic · technical.md#backprop | C17 · M17 | O17 | G11 · Dört optimizer ve üç LR izi | İki sabit gradient adımı ve kuadratik üç adım |
+| **S09** Ana CNN eğitim döngüsü ve düzenlileştirme · live_input · technical.md#training | C04, C05, C06, C07, C08, C09, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C21, C26 · M04, M05, M06, M07, M08, M09, M10, M11, M12, M13, M14, M15, M16, M17, M18, M19, M21, M26 | O04, O12, O13, O21, O15, O31, O06, O05, O27, O28, O18, O07, O14, O16, O17, O29, O30, O19, O26 | G12/G15–G18/G20/G22 · Canlı eğitim ve protokol, ayrıca yerel batch/dropout fixture | 700/32 ve dropout yalnız yerel kanıt, canlı kabul AÇ01 |
+| **S10** En iyi checkpoint ve kilitli çıkarım · protocol_fixture · technical.md#inference | C19, C22, C23, C25, C26 · M19, M22, M23, M25, M26 | O19, O26, O22, O23, O25 | G14–G18 · Val seçimi, checkpoint ve dondurulmuş test tekrarı | Epoch 3/5, S13 aynı 100 satır ve .80, sıfır test güncellemesi |
+| **S11** Hazır backbone ve fine-tuning adayı · live_input · technical.md#transfer | C05, C06, C07, C08, C09, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C22, C23, C26 · M05, M06, M07, M08, M09, M10, M11, M12, M13, M14, M15, M16, M17, M18, M19, M20, M22, M23, M26 | O20, O15, O31, O06, O05, O27, O28, O18, O07, O14, O16, O17, O29, O30, O19, O26, O22 | G21/G23 · ResNet18 freeze/unfreeze, reçete ve transfer | 1.539 parametre, sabit BN, gerçek koşu AÇ01/AÇ02 |
+| **S12** Azınlık sınıfı katkısı ve örnekleme · analytic · technical.md#imbalance | C04, C14, C15, C21 · M14, M15, M21 | O21, O15, O14 | G13 · CE ölçeği ve replacement sampler | Ağırlık, pay/payda, 700 çekim beklenen ve gerçek histogram |
+| **S13** Confusion matrix, eşik, dilim ve kalibrasyon · protocol_fixture · technical.md#metrics | C22, C23, C24, C25 · M22, M23, M24, M25 | O22, O23, O24, O25 | G14/G17–G19 · Kilitli tahmin, confusion/dilim ve bağımsız analitik problar | 100 satır/10 grup, matris/5 hata, OvR, ECE .15, coverage .5 |
+| **S14** Eğitim durumunu yaz ve aynı noktadan sürdür · analytic · technical.md#repro | C15, C17, C19, C26 · M15, M17, M19, M26 | O26, O15, O17 | G16 · Kesintisiz ve restore edilen koşu çizgisi | Epoch/step, BN/moment, batch ID ve sıradaki RNG eşleşmesi |
+
+## Bağlam, kapsam sınırı ve koşullu girdiler
+
+| Kimlik | Kategori / derinlik | Karşılık ve durma sınırı |
+|---|---|---|
+| **B01** Karma hassasiyet | B · 1 | G12/G20 model durumu yanında bellek/throughput ve AMP/scaler bağlamı. Düşük hassasiyet çalışma seçeneği donanım ve profil sağlanırsa, kernel/hassasiyet emülasyonu kapsam dışı. technical.md#context · technical.md#r26 |
+| **B02** Dağıtım ve drift | B · 1 | G18/G22 frozen paket yanında saha gecikmesi ve drift etiketleri. Gerçek gecikme uygun ortamda ölçülür, serving ve izleme sistemi kapsam dışı. technical.md#context · technical.md#r04, technical.md#r25 |
+| **B03** Grad-CAM | B · 1 | G19 hata inceleme yanında açıklanabilirlik bağlamı. Grad-CAM algoritması ve ısı haritası üretimi kapsam dışı. technical.md#context · technical.md#r30 |
+| **B04** Komşu görsel görevler | B · 1 | G02/G21 görev ve mimari seçimi yanında tespit, segmentasyon, ViT adları ve görev farkı. Başlık/loss/eğitim ayrıntıları kapsam dışı. technical.md#context · technical.md#r01, technical.md#r02 |
+| **X01** İspat ve türetme | C · 1 | M16/M17 formülleri ve yerel türevler yeterli. İspat, ileri optimizasyon teorisi ve türetmeler kapsam dışı. technical.md#context · technical.md#r09, technical.md#r16 |
+| **X02** Donanım ve codec içi ayrıntı | C · 1 | Tensor ve decoder giriş/çıkış davranışı seviyesinde kal. GPU kernel, codec iç işleyişi ve düşük seviye bellek ayrıntıları kapsam dışı. technical.md#context · technical.md#r08, technical.md#r12, technical.md#r26 |
+| **X03** Komşu mimari ve üretim sistemleri | C · 1 | M01/M12/M20 görev ve mimari sınırları. Dedektör, segmenter, ViT, üretken model ve kapsamlı MLOps iç mimarisi kapsam dışı. technical.md#context · technical.md#r01, technical.md#r02 |
+
+| Koşul | Etkilenen kapsam | Bekleyen kabul |
+|---|---|---|
+| Onaylı gerçek parça görüntüsü, etiket/metadata, ayrık gruplar | S09 canlı · G22 ve S11 canlı · G23 | AÇ01. G01–G21'in analitik, temsili ve altyapı kontrolleri kendi girdileriyle ilerler. |
+| Resmi IMAGENET1K_V1 dosyası ve sürümü | S11 canlı · G23 | AÇ02. G21'de ağırlık bağımsız mimari/başlık/reçete ve freeze durumu çalışır. |
+| Kalibrasyon veya reddetme etkin | M25/M22 · G17/G18 | Val girdisiyle fit/threshold, testte sabit politikayla ECE ve coverage. Başlangıç T=1, τ=null. |
+| Örnek satırı ve grup kimliği | M24 · G19 | S13 temsili satırlar yeterli. Gerçek görüntü ve bootstrap desteği ayrı ayrı doğrulanır. Görüntüsüz satır metadata açar, satırsız toplu matris bootstrap açmaz. |
+| Opsiyonel CIFAR-10 | technical.md#contract · R31 | Ayrı görev sözleşmesi seçilirse kendi sınıf haritası ve resmi split ile ele alınır. Cıvata/somun/pul portuna bağlanmaz. |
+| Donanım performansı | B01/B02, M12/M22 | MAC sayısal çalışır. AMP ve gerçek cihaz gecikmesi ortamla koşullu. Focal tanı karşılaştırması M21 kapsamındadır, canlı focal eğitim varyantı paket gereksinimi değildir. |
+
+## Görsel gereksinimler
+
+| Gereksinim | Aşama ve kabul izi |
+|---|---|
+| **V01** · technical.md#contract | G02–G04 · S01/P07-P12 blokajı ve S02 gerçek RGB/shape probu aynı sample ve kısıt adresiyle. |
+| **V02** · technical.md#contract | G01/G05–G08 · S04 hücrede iki kanal+bias −1.5, S05 train/eval running seçimleri ve S06 gerçek shape/MAC. |
+| **V03** · technical.md#contract | G09–G13 · S07 tam forward→CE→backward→commit→re-forward, iki ağırlık sürümü ve 1.613432646→1.041775708. |
+| **V04** · technical.md#contract | G15/G16/G18/G21 · S10 epoch 3 ve stop 5, kilitli test digest sabit, S11 phase/freeze/LR ve S14 kayıt. |
+| **V05** · technical.md#contract | G14/G17–G19 · S13 pul→somun beş kayda bağlanır, PR/ROC ve confidence probu kilitli matrisi değiştirmez. |
+| **V06** · technical.md#contract | G01–G23 · Step, durakla, hız, geçmiş, E11 yeni dal. Kamera ve cursor ile teknik durum değişmez, eski sonuç yeniden hesaplanana kadar güncel görünmez. |
+
+## İşlem ve veri bağlantısı indeksi
+
+İşlem tablosundaki aşama çekirdek teslimini gösterir. Senaryo üst yürütücüleri, alt çağrı, scope ve kayıt sınırı kaynak O tanımından alınır. Aşağıda kaynak ve hedef alanları da verilir. Koşul sağlanınca ve port çözüldüğünde veri bağı etkinleşir.
+
+| İşlem | Mekanizmalar | Çekirdek aşama |
+|---|---|---|
+| **O01** Görevi ve sınıf sözleşmesini kur | M01 | G02 |
+| **O02** Kare ve kaynak manifestini kaydet | M02 | G02 |
+| **O03** Etiket ve kaliteyi karara bağla | M01, M03 | G02 |
+| **O04** Grupları böl ve sızıntıyı denetle | M04, M21 | G03 |
+| **O05** Kareden normalize CHW tensörü üret | M05 | G04 |
+| **O06** Train artırması uygula | M06 | G04 |
+| **O07** Dense ve bias hesapla | M07 | G05 |
+| **O08** Aktivasyon uygula ve işlev eğrisini üret | M08 | G05 |
+| **O09** Konvolüsyon penceresini işle | M09 | G01 |
+| **O10** Uzamsal havuz ve alıcı alanı hesapla | M10 | G06 |
+| **O11** BatchNorm dönüşümü ve running izini hesapla | M11 | G07 |
+| **O12** CNN topolojisini ve maliyetini planla | M12, M09, M10, M11 | G08 |
+| **O13** Ağırlıkları ve bufferları başlat | M13 | G05 |
+| **O14** Stabil CE, olasılık ve logit gradyanı | M14, M21 | G09 |
+| **O15** Epoch sırası, batch ve biriktirme penceresi | M15 | G12 |
+| **O16** Geri yayılımı yürüt | M16 | G10 |
+| **O17** Optimizer adımını hesapla | M17 | G11 |
+| **O18** Dropout ve hedef düzenlileştirmesi | M18 | G12 |
+| **O19** Val metriğinden seçim ve early stop | M19 | G15 |
+| **O20** Transfer fazını kur | M20, M13 | G21 |
+| **O21** Dengesizlik müdahalesi hesapla | M21 | G13 |
+| **O22** Dondurulmuş çıkarım ve test | M22 | G18 |
+| **O23** Konfüzyon ve skor metrikleri | M23 | G14 |
+| **O24** Hata dilimini ve belirsizliği incele | M24 | G19 |
+| **O25** Kalibrasyon ve coverage | M25 | G17 |
+| **O26** Checkpoint, restore, protokol kilidi | M22, M26, M19 | G16/G18 |
+| **O27** Mini-batch tensörü ve hedefleri düzenle | M05, M15 | G04/G12 |
+| **O28** Backbone ileri yön yürütücüsü | M08, M09, M10, M11, M12 | G08 |
+| **O29** Ağırlık güncellemesini ve epoch metriklerini commit et | M15, M17, M26 | G12 |
+| **O30** Doğrulamada dondurulmuş forward ve ölçüm | M19, M22, M23 | G15 |
+| **O31** Kare kaynağını ve örnek adresini çöz | M02, M05, M15 | G04 |
+
+### Çalışma zamanı bağlantıları
+
+| Kimlik | İşlem ve kaynak alan → işlem ve hedef alan | Kaynak koşulu |
+|---|---|---|
+| L001 | O01 task.capture_plan → O02 task.capture_plan | always |
+| L002 | O01 task.class_map → O03 task.class_map | always |
+| L003 | O02 task.raw → O03 task.raw | always |
+| L004 | O03 data.accepted → O04 data.accepted | always |
+| L005 | O03 data.near_edges → O04 data.near_edges | always |
+| L006 | O04 data.train_profile → O21 data.train_profile | always |
+| L007 | O04 data.split → O15 data.split | always |
+| L008 | O04 data.split → O05 data.split | always |
+| L009 | O04 data.split → O31 data.split | always |
+| L010 | O15 batch.sample_refs → O31 batch.sample_refs | always |
+| L011 | O31 image.source → O06 image.source | train |
+| L012 | O31 image.source → O05 image.source | eval_or_no_augmentation |
+| L013 | O06 image.augmented → O05 image.augmented | train |
+| L014 | O05 image.stats → O05 image.stats | fit_to_transform_same_recipe |
+| L015 | O05 image.tensor → O27 image.tensor | always |
+| L016 | O15 batch.sample_refs → O27 batch.sample_refs | always |
+| L017 | O27 batch.X → O28 batch.X | always |
+| L018 | O27 batch.X → O09 batch.X | first_block_or_micro |
+| L019 | O12 plan.layers → O13 plan.layers | always |
+| L020 | O12 plan.layers → O28 plan.layers | always |
+| L021 | O20 plan.preprocess → O05 plan.preprocess | transfer |
+| L022 | O20 plan.layers → O28 plan.layers | transfer |
+| L023 | O20 plan.trainable → O16 plan.trainable | transfer |
+| L024 | O20 plan.groups → O17 plan.groups | transfer |
+| L025 | O13 weights.theta → O28 weights.theta | scratch_start |
+| L026 | O28 fwd.layers → O09 fwd.layers | next_layer_internal |
+| L027 | O09 fwd.conv → O11 fwd.conv | main_blocks |
+| L028 | O11 fwd.bn_trace → O08 fwd.bn_trace | main_blocks |
+| L029 | O09 fwd.conv → O08 fwd.conv | micro |
+| L030 | O07 fwd.logits → O08 fwd.logits | neuron_probe |
+| L031 | O08 fwd.activation → O10 fwd.activation | always |
+| L032 | O10 fwd.pooled → O10 fwd.pooled | last_block_to_gap |
+| L033 | O10 fwd.head_input → O07 fwd.head_input | micro |
+| L034 | O28 fwd.gap → O18 fwd.gap | always |
+| L035 | O18 fwd.head_input → O07 fwd.head_input | always |
+| L036 | O18 fwd.targets → O14 fwd.targets | training_targets |
+| L037 | O27 batch.targets → O14 batch.targets | when_labeled_loss_requested |
+| L038 | O07 fwd.logits → O14 fwd.logits | always |
+| L039 | O14 loss.dlogits → O16 loss.dlogits | train |
+| L040 | O28 fwd.layers → O16 fwd.layers | train |
+| L041 | O07 fwd.affine_trace → O16 fwd.affine_trace | always |
+| L042 | O18 fwd.dropout_trace → O16 fwd.dropout_trace | train_dropout |
+| L043 | O16 bwd.grads → O17 bwd.grads | train_window_complete |
+| L044 | O16 batch.active_window → O17 batch.active_window | train_window_complete |
+| L045 | O17 weights.theta → O09 weights.theta | micro_after_update |
+| L046 | O17 weights.pending → O29 weights.pending | live_train |
+| L047 | O28 fwd.bn_pending → O29 fwd.bn_pending | live_train |
+| L048 | O14 loss.num_denom → O29 loss.num_denom | live_train |
+| L049 | O29 weights.theta → O28 weights.theta | next_batch |
+| L050 | O29 weights.bn → O28 weights.bn | next_batch |
+| L051 | O29 batch.epoch_summary → O30 batch.epoch_summary | always |
+| L052 | O30 selection.val_rows → O19 selection.val_rows | always |
+| L053 | O30 selection.calibration_rows → O25 selection.calibration_rows | before_test_lock_release |
+| L054 | O19 selection.stop → O15 control.stop | stop_is_false |
+| L055 | O19 selection.logs → O17 selection.logs | plateau_schedule |
+| L056 | O21 loss.weighted_policy → O14 loss.weighted_policy | weighted_ce |
+| L057 | O21 batch.sampler_config → O15 batch.sampler_config | weighted_sampler |
+| L058 | O19 selection.best → O26 selection.best | always |
+| L059 | O25 eval.policy → O26 eval.policy | freeze |
+| L060 | O26 batch.plan → O15 control.resume_batch_plan | resume |
+| L061 | O26 bundle.frozen → O22 bundle.frozen | always |
+| L062 | O26 bundle.fingerprint → O22 bundle.fingerprint | always |
+| L063 | O26 bundle.test_lock → O22 bundle.test_lock | always |
+| L064 | O22 eval.test_rows → O23 eval.test_rows | always |
+| L065 | O22 eval.test_rows → O24 eval.test_rows | always |
+| L066 | O22 eval.test_rows → O25 eval.test_rows | post_test |
+| L067 | O23 eval.matrix → O24 eval.matrix | always |
+
+### Kavramsal bağlantılar
+
+CE ilişkileri kaynak kavram grafiğinin oklarıdır. CE028/029 val geri beslemesi, CE036 val-fit karar politikası, CE037 val metrik girdisi, CE039 yeni çalışma geri beslemesidir.
+
+| Kimlik | Yön | İlişki |
+|---|---|---|
+| CE001 | C01 → C02 | specifies |
+| CE002 | C01 → C03 | specifies |
+| CE003 | C02 → C03 | data_flow |
+| CE004 | C03 → C04 | data_flow |
+| CE005 | C04 → C05 | constrains |
+| CE006 | C04 → C06 | constrains |
+| CE007 | C06 → C05 | data_flow |
+| CE008 | C07 → C08 | data_flow |
+| CE009 | C08 → C12 | part_of |
+| CE010 | C09 → C11 | data_flow |
+| CE011 | C11 → C08 | data_flow |
+| CE012 | C08 → C10 | data_flow |
+| CE013 | C10 → C07 | data_flow |
+| CE014 | C09 → C12 | part_of |
+| CE015 | C10 → C12 | part_of |
+| CE016 | C13 → C12 | initializes |
+| CE017 | C12 → C14 | data_flow |
+| CE018 | C03 → C14 | data_flow |
+| CE019 | C05 → C15 | data_flow |
+| CE020 | C15 → C12 | data_flow |
+| CE021 | C14 → C16 | feedback |
+| CE022 | C16 → C17 | data_flow |
+| CE023 | C17 → C12 | feedback |
+| CE024 | C15 → C11 | constrains |
+| CE025 | C18 → C15 | modifies |
+| CE026 | C18 → C14 | modifies |
+| CE027 | C15 → C19 | data_flow |
+| CE028 | C19 → C17 | feedback |
+| CE029 | C19 → C18 | feedback |
+| CE030 | C19 → C22 | data_flow |
+| CE031 | C20 → C12 | alternative |
+| CE032 | C21 → C14 | modifies |
+| CE033 | C21 → C15 | modifies |
+| CE034 | C22 → C23 | data_flow |
+| CE035 | C22 → C25 | data_flow |
+| CE036 | C25 → C22 | feedback |
+| CE037 | C23 → C19 | data_flow |
+| CE038 | C23 → C24 | data_flow |
+| CE039 | C24 → C02 | feedback |
+| CE040 | C26 → C15 | constrains |
+| CE041 | C26 → C22 | constrains |
+| CE042 | B01 → C15 | context |
+| CE043 | B02 → C22 | context |
+| CE044 | B03 → C24 | context |
+| CE045 | B04 → C01 | context |
+| CE046 | X01 → C16 | excluded_detail |
+| CE047 | X02 → C09 | excluded_detail |
+| CE048 | X03 → C12 | excluded_detail |
+
+### Durumlar, olaylar ve parametreler
+
+Q/E tablosu kaynak makinenin indeksidir. E13/Q02–Q08 salt okunur görünüm, E14 epoch sınırı kaydet/restore ve E15 yeni dal başlangıcıdır.
+
+| Durum | Geçişler ve koşullar |
+|---|---|
+| **Q00** Senaryo seçimi | E01 → Q01 (Gerekli girdiler eksik) / E01 → Q02 (Fixture/analitik hazır veya canlı girdiler bağlı) |
+| **Q01** Girdi bekliyor | E02 → Q02 (Tüm zorunlu girdiler doğrulandı) / E01 → Q01 (Başka senaryonun girdisi eksik) / E01 → Q02 (Başka senaryo hazır) |
+| **Q02** Hazır | E03 → Q03 (Eğitim/analitik/dataset adımı) / E10 → Q06 (S13 bağımsız replay ve eşlenmiş sabit protokol) / E10 → Q04 (S10 epoch fixture başlat) |
+| **Q03** İşlem veya eğitim yürütülüyor | E03 → Q03 (Sırada adım var) / E04 → Q03 (Optimizer transaction tamamlandı) / E05 → Q04 (Canlı epoch tamamlandı) / E03 → Q08 (Yerel senaryo tamamlandı) / E11 → Q02 (Yeni branch doğrulandı) |
+| **Q04** Val ve model seçimi | E06 → Q03 (Devam ve daha fazla epoch var) / E06 → Q05 (Durdur veya azami epoch tamamlandı) |
+| **Q05** Seçilen checkpoint, kilide hazır | E12 → Q05 (Val calibration ve eşik taslağı) / E07 → Q06 (Model ve protokol fingerprint eşleşiyor) |
+| **Q06** Kilitli protokol, test erişimi açık | E08 → Q07 (Dondurulmuş state denetimi başarılı) |
+| **Q07** Test geçişi | E09 → Q08 (Tahminler ve digest doğrulandı) |
+| **Q08** Sonuç incelemesi | E11 → Q02 (Analitik/val değişkeniyle yeni branch veya yeni protokol) / E01 → Q01 (Başka senaryonun girdisi eksik) / E01 → Q02 (Başka senaryo hazır) |
+
+| Olay | Kaynak tetikleyici ve işlemler |
+|---|---|
+| **E01** Senaryo yükle | ui_scenario_select · — |
+| **E02** Girdi bağla | user_supplied_input · O02, O03, O04, O20, O31 |
+| **E03** Tek adım veya sonraki işlem | ui_step_or_play_tick · O01, O02, O03, O04, O05, O06, O07, O08, O09, O10, O11, O12, O13, O14, O15, O16, O17, O18, O20, O21, O24, O25, O27, O28, O29, O31 |
+| **E04** Optimizer commit | engine_accumulation_ready · O17, O29 |
+| **E05** Epoch tamamlandı | engine_batch_plan_exhausted · O29, O30 |
+| **E06** Validation tamamlandı | engine_validation_complete · O19, O26 |
+| **E07** Protokolü dondur | ui_or_scenario_protocol_commit · O26 |
+| **E08** Kilitli testi çalıştır | ui_test_request · O22 |
+| **E09** Test raporu tamamlandı | engine_all_test_rows_ready · O23, O24, O25 |
+| **E10** Protokol fixture’ını oynat | ui_fixture_play · O19, O26 |
+| **E11** Parametre veya deneme dalını değiştir | ui_parameter_edit · — |
+| **E12** Val kalibrasyonu / eşik önerisi | ui_validation_calibration · O25 |
+| **E13** Geçmiş/sayı inceleme | ui_timeline_seek_or_select · — |
+| **E14** Checkpoint kaydet veya sürdür | ui_checkpoint_control · O26, O15 |
+| **E15** Sıfırlama | ui_reset · — |
+
+| Parametre | Etkilenen işlemler | Düzenlenebilirlik |
+|---|---|---|
+| CONV_STRIDE | O09, O10, O12, O28 | new_branch |
+| CONV_PADDING | O09, O10, O12, O28 | new_branch |
+| CONV_DILATION | O09, O10, O12, O28 | new_branch |
+| CONV_GROUPS | O09, O12, O28 | new_branch |
+| POOL_KIND | O10, O12, O28 | new_branch |
+| ACTIVATION | O08, O12, O13, O28 | new_branch |
+| BN_MODE | O11 | analytic_or_runtime_owned |
+| BN_MOMENTUM | O11, O28 | new_branch |
+| FLIP_PROBABILITY | O06, O31 | new_branch |
+| BRIGHTNESS_RANGE | O06 | new_branch |
+| BATCH_SIZE | O15, O27, O29 | new_branch |
+| ACCUMULATION | O15, O16, O17, O29 | new_branch |
+| OPTIMIZER | O13, O17, O29 | new_branch |
+| LEARNING_RATE | O17, O29 | new_branch |
+| WEIGHT_DECAY | O17, O29 | new_branch |
+| SCHEDULER | O17, O19 | new_branch |
+| DROPOUT | O18, O16 | new_branch |
+| LABEL_SMOOTHING | O18, O14, O16 | new_branch |
+| IMBALANCE | O21, O15, O14 | new_branch |
+| MIN_DELTA | O19 | before_protocol_freeze |
+| PATIENCE | O19 | before_protocol_freeze |
+| TEMPERATURE | O25, O26, O22 | before_protocol_freeze_or_separate_demo |
+| REJECT_THRESHOLD | O25, O26, O22 | before_protocol_freeze_or_separate_demo |
+| OVR_THRESHOLD | O23 | visual_probe_only |
+| SEED | O04, O06, O13, O15, O24, O26 | new_branch |
+
+## Kapsam odağı
+
+26 A kavramı, 26 mekanizma, 14 senaryo, 31 işlem, 67 çalışma zamanı bağı, 48 kavramsal bağ, 9 durum, 15 olay, 25 parametre ve 6 görsel gereksinim listelendi. B01–B04 ve X01–X03 sınırları yukarıda. technical.md içindeki R01–R31 bağları kaynak paketinde korunur.

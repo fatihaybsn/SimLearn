@@ -1,0 +1,903 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "archive": "CNN_Teknik_Arastirma_ve_SimStep.zip",
+    "sha256": "f005ecb360c2c497c1798a55b9988e42a26f5f5018ce4b15fdfae4c17c5049dc",
+    "member": "mechanisms.json",
+    "member_sha256": "48c321a2a7c5d3f25c9036edb62bffc3d3a0dbfbebcfb386abf34159582e5f2e"
+  },
+  "mechanisms": [
+    {
+      "id": "M09",
+      "name": "Konvolüsyon",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C09"
+      ],
+      "scenario_ids": [
+        "S04",
+        "S06",
+        "S07",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#conv",
+      "source_refs": [
+        "technical.md#r12",
+        "technical.md#r13",
+        "technical.md#r20"
+      ],
+      "inputs": [
+        "NCHW X",
+        "K [O,I/groups,KH,KW]",
+        "bias ve conv ayarları"
+      ],
+      "outputs": [
+        "NCHW Z",
+        "pencere ve kanal katkısı"
+      ],
+      "parameters": {
+        "defaults": {
+          "stride": [
+            1,
+            1
+          ],
+          "padding": [
+            0,
+            0
+          ],
+          "dilation": [
+            1,
+            1
+          ],
+          "groups": 1
+        },
+        "padding_value": 0,
+        "kernel_flipped": false
+      },
+      "formulas": {
+        "cross_correlation": "Z[n,f,i,j]=b[f]+Σ_{c,u,v}K[f,c,u,v]·Xpad[n,c_group,i·sh+u·dh,j·sw+v·dw]",
+        "output_dim": "floor((in+2p−d·(k−1)−1)/s)+1",
+        "weights": "Cout·(Cin/groups)·kh·kw"
+      },
+      "algorithm_steps": [
+        "Girişe gerekli padding yap.",
+        "Çıkış konumu ve filtreden pencereyi adresle.",
+        "Ürün ve kanal içi toplamları hesapla.",
+        "Kanal toplamına biası bir kez ekle.",
+        "Çıktıya yaz ve sonraki konuma geç."
+      ],
+      "visual_steps": [
+        "Pencerenin girişteki yeri ve sıfır sınırı",
+        "Kanal bazında her ürün ve toplam",
+        "Filtreler, çıktı haritası, stride/dilation/groups karşılaştırması"
+      ],
+      "engine_only": [
+        "Gruplu c indeksi: group=f//(Cout/groups); c_group=group·(Cin/groups)+c.",
+        "Shape geçerliyse buffer ayır; büyük tensörde seçili hücreyi gerçek forward izine göre sorgula."
+      ],
+      "intermediate_values": {
+        "S04": "2×3×3 X, 2×2×2×2 K ve stride/padding/dilation varyantları",
+        "S07": "Z₀[0,0]=−1.5"
+      },
+      "state_changes": [
+        "tensor_ready → conv_map_ready"
+      ],
+      "guards": [
+        "Girilen ve çıkan kanal sayıları groups’a bölünür.",
+        "Hout,Wout>0."
+      ],
+      "operation_ids": [
+        "O09",
+        "O12",
+        "O28"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
+    },
+    {
+      "id": "M01",
+      "name": "Görev sözleşmesi",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C01"
+      ],
+      "scenario_ids": [
+        "S01"
+      ],
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r01",
+        "technical.md#r11"
+      ],
+      "inputs": [
+        "Görüntü görevi ve ontoloji",
+        "karedeki hedef parça adedi"
+      ],
+      "outputs": [
+        "Sabit sınıf sırası",
+        "etiketlenebilir/review kararı"
+      ],
+      "parameters": {
+        "class_order": [
+          0,
+          1,
+          2
+        ],
+        "class_names": {
+          "0": "cıvata",
+          "1": "somun",
+          "2": "pul"
+        }
+      },
+      "formulas": {
+        "single_label": "y in {0,1,2}",
+        "label_vector": "one_hot(y,3)"
+      },
+      "algorithm_steps": [
+        "Bir hedef parça ve ayırt edilebilir görünüm denetle.",
+        "Geçen girdiye aday sınıfları göster. Belirsiz ve çok parçalı kareyi review durumuna al."
+      ],
+      "visual_steps": [
+        "Aynı kare için kabul/review gerekçesi",
+        "Etiket, one-hot ve logit sırasını bağla."
+      ],
+      "engine_only": [
+        "Sınıf sırasını veri, kayıp ve raporda doğrula."
+      ],
+      "intermediate_values": {
+        "S01": "RAW-001, iki nesne; review"
+      },
+      "state_changes": [
+        "draft → task_defined",
+        "raw_candidate → review veya label_candidate"
+      ],
+      "guards": [
+        "Kare sayısına göre sınıf üretilmez."
+      ],
+      "operation_ids": [
+        "O01",
+        "O03"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M02",
+      "name": "Veri toplama ve köken",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C02"
+      ],
+      "scenario_ids": [
+        "S01"
+      ],
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r05"
+      ],
+      "inputs": [
+        "Görev sözleşmesi",
+        "çekim koşulları",
+        "yakalanan kare ve kaynak metadatası"
+      ],
+      "outputs": [
+        "Sürümlü ham manifest"
+      ],
+      "parameters": {
+        "group_key": "physical_part_id",
+        "required_metadata": [
+          "sample_id",
+          "physical_part_id",
+          "capture_session",
+          "camera",
+          "timestamp",
+          "lighting",
+          "source",
+          "content_hash"
+        ]
+      },
+      "formulas": {},
+      "algorithm_steps": [
+        "Saha dilimlerini planla.",
+        "Çekim ve izin kökenini kaydet.",
+        "Kareyi fiziksel parça ve oturuma bağla.",
+        "Sınıf/dilim boşluklarını etiket tamamlandığında yeniden say."
+      ],
+      "visual_steps": [
+        "Grup, kamera, ışık ve sınıf dağılımı",
+        "Aynı fiziksel parçanın karelerini birlikte takip et."
+      ],
+      "engine_only": [
+        "Özgün kayıt ID’sini, ham content hash ve zaman dilimini sabitle."
+      ],
+      "intermediate_values": {
+        "S01": "100 grup × 10 kabul edilmiş kare"
+      },
+      "state_changes": [
+        "task_defined → raw_manifest"
+      ],
+      "guards": [
+        "Gerekli kaynak alanı eksikse kaydı incelemeye işaretle."
+      ],
+      "operation_ids": [
+        "O02",
+        "O31"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M03",
+      "name": "Etiketleme ve veri kalitesi",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C03"
+      ],
+      "scenario_ids": [
+        "S01"
+      ],
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r05"
+      ],
+      "inputs": [
+        "Ham manifest",
+        "etiketçi sonuçları",
+        "tam ve yakın kopya adayları"
+      ],
+      "outputs": [
+        "Kabul edilmiş manifest",
+        "review/rejection log",
+        "yakın kopya kenarları"
+      ],
+      "parameters": {
+        "reviewer_count": 2,
+        "allowed_quality_status": [
+          "accepted",
+          "review",
+          "rejected"
+        ]
+      },
+      "formulas": {},
+      "algorithm_steps": [
+        "Decode/kanal, görünürlük ve kopya kontrolleri.",
+        "Etiket uyuşmazlığını hakeme yönlendir.",
+        "Tam kopyaları tekilleştir.",
+        "Uygun yakın kopyanın iki ucu için split kısıtı çıkar.",
+        "Çatışmalı veya bozulan kayıtları neden koduyla sakla."
+      ],
+      "visual_steps": [
+        "Kare ve etiket oyları",
+        "Dispute→adjudication ve red kodu",
+        "Kopya bağının splite etkisi"
+      ],
+      "engine_only": [
+        "Kanonik kopya olarak sıralanmış sample_id’nin ilkini seç, etiket uyuşmazlığını çözülene kadar review et."
+      ],
+      "intermediate_values": {
+        "S01": "RAW-002 reddedilir; RAW-003 hakemle sınıf 2"
+      },
+      "state_changes": [
+        "raw_manifest → curated_manifest"
+      ],
+      "guards": [
+        "Sadece accepted örnekler split ve model girdisi olabilir."
+      ],
+      "operation_ids": [
+        "O03"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M04",
+      "name": "Bölme ve sızıntı",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C04"
+      ],
+      "scenario_ids": [
+        "S01",
+        "S09"
+      ],
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r06",
+        "technical.md#r07"
+      ],
+      "inputs": [
+        "Kabul edilmiş manifest",
+        "grup ve yakın kopya kenarları",
+        "hedef bölme ve seed"
+      ],
+      "outputs": [
+        "Split manifesti",
+        "dilim dağılımı",
+        "sızıntı raporu"
+      ],
+      "parameters": {
+        "default_unit": "physical_part_and_duplicate_component",
+        "strategies": [
+          "stratified_group_holdout",
+          "temporal_holdout",
+          "camera_holdout",
+          "group_cv"
+        ],
+        "seed": 17
+      },
+      "formulas": {
+        "disjoint": "G_train∩G_val=G_train∩G_test=G_val∩G_test=∅"
+      },
+      "algorithm_steps": [
+        "Grup ve kopya kenarlarının geçişli bileşenlerini çıkar.",
+        "Parçalanamaz birimleri bölümlere ata.",
+        "Varsa zaman/kamera holdout kısıtını önce uygula.",
+        "Gerçekleşen kota sapması ve kesişimleri doğrula.",
+        "Statistik fit için yalnız train üyelerini yayımla."
+      ],
+      "visual_steps": [
+        "Unsafe görüntü bölmesi ve safe grup bölmesini karşılaştır.",
+        "Her split için destek, bileşen ve sınıf sayısı."
+      ],
+      "engine_only": [
+        "Kota eşitliğinde seed’li kararlı sıralama.",
+        "Ayrık grup denetimi bozulduğunda downstream çalışmayı durdur."
+      ],
+      "intermediate_values": {
+        "S01": [
+          "P07 ve P12 yakın kopya bağlantısı ile bir bileşen",
+          {
+            "train": {
+              "groups": 70,
+              "counts": [
+                350,
+                210,
+                140
+              ]
+            },
+            "val": {
+              "groups": 20,
+              "counts": [
+                100,
+                60,
+                40
+              ]
+            },
+            "test": {
+              "groups": 10,
+              "counts": [
+                50,
+                30,
+                20
+              ]
+            }
+          }
+        ]
+      },
+      "state_changes": [
+        "curated_manifest → split_locked"
+      ],
+      "guards": [
+        "Bileşen bölümler arasına bölünemez.",
+        "Val/test fit veya augment kuyruğu oluşturamaz."
+      ],
+      "operation_ids": [
+        "O04"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M05",
+      "name": "Görüntü ve tensör reçetesi",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C05"
+      ],
+      "scenario_ids": [
+        "S02",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#input",
+      "source_refs": [
+        "technical.md#r07",
+        "technical.md#r08",
+        "technical.md#r21"
+      ],
+      "inputs": [
+        "Decode edilmiş RGB veya train augment çıkışı",
+        "preprocess reçetesi",
+        "train istatistikleri"
+      ],
+      "outputs": [
+        "float CHW tensör",
+        "yeniden boyut, padding ve kanal dönüşüm kaydı"
+      ],
+      "parameters": {
+        "longest_edge": 64,
+        "pad_rgb": [
+          128,
+          128,
+          128
+        ],
+        "resize_kernel": "bilinear_antialias_for_downsample",
+        "pixel_rounding": "half_up",
+        "scale_divisor": 255,
+        "mean": [
+          0.5,
+          0.45,
+          0.4
+        ],
+        "std": [
+          0.25,
+          0.2,
+          0.2
+        ],
+        "std_floor": 1e-06,
+        "layout": "CHW"
+      },
+      "formulas": {
+        "rescale": "x=u/255",
+        "standardize": "(x−mean[c])/max(std[c],1e−6)",
+        "fit_std": "sqrt(mean((x−mean)^2))"
+      },
+      "algorithm_steps": [
+        "EXIF yönünü uygula ve RGB tanımla.",
+        "Aspect koruyan resize ve simetrik pad uygula.",
+        "[0,1] ölçekle.",
+        "Train-fit/weight reçetesiyle kanalları normalize et.",
+        "HWC → CHW yap."
+      ],
+      "visual_steps": [
+        "Orijinal, augment, resize ve pad kareleri",
+        "Pikselin önce/sonra üç kanal değeri",
+        "HWC/CHW/NCHW eksenleri"
+      ],
+      "engine_only": [
+        "Half-up boyut, minimum 1; çift eşit pad, kalanı sağ/alt.",
+        "Fit train deterministik piksellerinde population std.",
+        "Pretrained varsa S11 reçetesi, ana recipe yerine kullanılır.",
+        "Aynı resize koordinat ve border semantiğini id/sürümü ile sakla."
+      ],
+      "intermediate_values": {
+        "S02": "160×100 → 64×40 + (0,12,0,12) → 64×64 ve piksel izi"
+      },
+      "state_changes": [
+        "sample_ready → tensor_ready"
+      ],
+      "guards": [
+        "Bozuk decode reddedilir.",
+        "Val/test için fit yasak."
+      ],
+      "operation_ids": [
+        "O05",
+        "O27",
+        "O31"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M06",
+      "name": "Veri artırma",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C06"
+      ],
+      "scenario_ids": [
+        "S02",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#input",
+      "source_refs": [
+        "technical.md#r08",
+        "technical.md#r28"
+      ],
+      "inputs": [
+        "Decode edilmiş train RGB",
+        "split üyeliği",
+        "RNG veya sabit draw"
+      ],
+      "outputs": [
+        "Augment edilmiş RGB",
+        "parent_id, seed ve dönüşüm izi"
+      ],
+      "parameters": {
+        "flip_probability": 0.5,
+        "brightness_interval": [
+          0.9,
+          1.1
+        ],
+        "order": [
+          "horizontal_flip",
+          "brightness"
+        ]
+      },
+      "formulas": {
+        "flip": "x_out=W−1−x_in",
+        "brightness": "u_out=clip(round_half_up(a·u_in),0,255)"
+      },
+      "algorithm_steps": [
+        "Flip Bernoulli ve brightness uniform örnekle.",
+        "Geometriyi ve uint8 parlaklığı sırayla uygula.",
+        "Kaynak ve etiket ID’sini koru."
+      ],
+      "visual_steps": [
+        "Aynı örneğin iki yüzünü göster",
+        "X koordinatı ve parlaklık değerinin dönüşümü",
+        "Crop kuralını örnek kadrajla karşılaştır"
+      ],
+      "engine_only": [
+        "RNG train örneği ve epoch çağrıları için kaydedilir.",
+        "Val ve test geçişinde RGB kimlik aktarımı."
+      ],
+      "intermediate_values": {
+        "S02": {
+          "x_in": 24,
+          "x_out": 135,
+          "rgb_in": [
+            128,
+            64,
+            255
+          ],
+          "rgb_out": [
+            141,
+            70,
+            255
+          ]
+        }
+      },
+      "state_changes": [
+        "train_rgb → augmented_rgb"
+      ],
+      "guards": [
+        "Etiket korumayan dönüşüm devre dışıdır.",
+        "Mode eval iken RNG tüketme."
+      ],
+      "operation_ids": [
+        "O06"
+      ],
+      "visualization_ids": [
+        "V01",
+        "V06"
+      ]
+    },
+    {
+      "id": "M07",
+      "name": "Nöron ve dense",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C07"
+      ],
+      "scenario_ids": [
+        "S03",
+        "S07",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09"
+      ],
+      "inputs": [
+        "Özellik vektörü x/h",
+        "W ve bias"
+      ],
+      "outputs": [
+        "Affine vektörü z",
+        "çarpım ve katkı izi"
+      ],
+      "parameters": {
+        "indexing": "zero_based",
+        "bias_per_output": true
+      },
+      "formulas": {
+        "forward": "z_j=Σ_i W[j,i]·x_i+b_j",
+        "param_count": "nout·nin+nout"
+      },
+      "algorithm_steps": [
+        "Çarpımları hesapla.",
+        "Topla ve her çıkışa bias ekle.",
+        "Ara aktivasyon veya logit olarak bağla."
+      ],
+      "visual_steps": [
+        "Giriş ve ağırlık uçlarını eşleştir",
+        "Seçilen çıkışta her çarpım ve toplam"
+      ],
+      "engine_only": [
+        "Geri geçiş için x ve ağırlık sürümünü sakla."
+      ],
+      "intermediate_values": {
+        "S03": {
+          "products": [
+            0.8,
+            0.2,
+            0.3
+          ],
+          "z": 1.2
+        },
+        "S07": "h=[2.125,.75] → logits=[.45,−.3375,.2625]"
+      },
+      "state_changes": [
+        "features_ready → affine_ready"
+      ],
+      "guards": [
+        "W iç boyutu, vektör boyutuna eşit olmalıdır."
+      ],
+      "operation_ids": [
+        "O07"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
+    },
+    {
+      "id": "M08",
+      "name": "Aktivasyon",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C08"
+      ],
+      "scenario_ids": [
+        "S03",
+        "S04",
+        "S07",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09"
+      ],
+      "inputs": [
+        "Affine skor veya özellik haritası z",
+        "aktivasyon türü"
+      ],
+      "outputs": [
+        "a veya aktivasyon haritası",
+        "yerel gradyan ve görsel eğriler"
+      ],
+      "parameters": {
+        "alpha": 0.01,
+        "display_domain": [
+          -6,
+          6
+        ],
+        "relu_zero_grad": 0,
+        "leaky_relu_zero_grad": "alpha"
+      },
+      "formulas": {
+        "relu": "max(0,z)",
+        "leaky_relu": "z>=0 ? z : alpha·z",
+        "sigmoid": "1/(1+exp(−z))",
+        "tanh": "tanh(z)",
+        "derivatives": "ReLU: 1[z>0]; Leaky: z>0?1:alpha; sigmoid: a(1−a); tanh: 1−a²"
+      },
+      "algorithm_steps": [
+        "Aynı z üzerinde işlevi değerlendir.",
+        "Küçük tensörde maskeyi kaydet.",
+        "Forward ve yerel gradyan eğrisini karşılaştır."
+      ],
+      "visual_steps": [
+        "z→a ve maskenin açılıp kapanması",
+        "f ve f prime eğrileri, sıfır ve doygunluk"
+      ],
+      "engine_only": [
+        "Stabil sigmoid kullan.",
+        "Backward gelen gradyanı yerel eğimle çarp."
+      ],
+      "intermediate_values": {
+        "S03": "z=[−2,0,2] aktivasyon tablosu",
+        "S07": "Z<0 hücreleri sıfır, aynı hücrelerde geri gradyan kesilir."
+      },
+      "state_changes": [
+        "affine_ready → activation_ready"
+      ],
+      "guards": [
+        "ReLU sıfır konvansiyonu sabit."
+      ],
+      "operation_ids": [
+        "O08",
+        "O28"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
+    },
+    {
+      "id": "M13",
+      "name": "Ağırlık başlatma",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C13"
+      ],
+      "scenario_ids": [
+        "S03",
+        "S06",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09",
+        "technical.md#r10"
+      ],
+      "inputs": [
+        "Mimari plan",
+        "initializer reçetesi",
+        "seed"
+      ],
+      "outputs": [
+        "Başlangıç ağırlık ve bufferları",
+        "ölçek bilgisi"
+      ],
+      "parameters": {
+        "seed": 17,
+        "relu_initializer": "kaiming_normal_fan_in",
+        "head_initializer": "xavier_normal_gain_1"
+      },
+      "formulas": {
+        "kaiming_variance": "2/fan_in",
+        "xavier_variance": "2·gain²/(fan_in+fan_out)"
+      },
+      "algorithm_steps": [
+        "Fan hesapla.",
+        "Dağılım, seed ve ölçeği göster.",
+        "Ağırlık ve biası, BN için gamma/beta ve bufferları başlat."
+      ],
+      "visual_steps": [
+        "Kaiming/Xavier ölçeği ve histogram",
+        "Sıfır başlangıçta eşdeğer birimlerin aynı tepkiyi vermesi"
+      ],
+      "engine_only": [
+        "Conv fan_in=(Cin/groups)·kh·kw.",
+        "Restore ve preload modunda mevcut ağırlıkları rastgele yeniden başlatma."
+      ],
+      "intermediate_values": {
+        "S03": {
+          "fan_in": 27,
+          "kaiming_std": 0.2721655269759087
+        }
+      },
+      "state_changes": [
+        "model_plan_ready → initialized"
+      ],
+      "guards": [
+        "Tekrar denemede RNG reset açık bir olaydır."
+      ],
+      "operation_ids": [
+        "O13",
+        "O20"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
+    },
+    {
+      "id": "M10",
+      "name": "Pooling ve alıcı alan",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C10"
+      ],
+      "scenario_ids": [
+        "S04",
+        "S06",
+        "S07",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#conv",
+      "source_refs": [
+        "technical.md#r13",
+        "technical.md#r14"
+      ],
+      "inputs": [
+        "Özellik haritası",
+        "pool pencere ve stride",
+        "mimari katman geçmişi"
+      ],
+      "outputs": [
+        "Pooled harita veya GAP vektörü",
+        "kazanan indeks veya ortalama kaydı",
+        "alıcı alan izi"
+      ],
+      "parameters": {
+        "kinds": [
+          "max",
+          "average",
+          "gap",
+          "strided_conv_comparison"
+        ],
+        "max_tie": "first_row_major",
+        "demo_average_padding": "excluded",
+        "gap_target": [
+          1,
+          1
+        ]
+      },
+      "formulas": {
+        "max": "max(x_i)",
+        "avg": "Σ x_i/count_valid",
+        "gap": "Σ_hw x/(H·W)",
+        "receptive_field": "r'=r+(k_eff−1)j; j'=j·s; r=j=1"
+      },
+      "algorithm_steps": [
+        "Her kanalı ayrı işle.",
+        "Max veya ortalamayı oluştur.",
+        "GAP ile uzamsal eksenleri azalt.",
+        "Alıcı alanı katman geçmişinden geri eşle."
+      ],
+      "visual_steps": [
+        "Max kazanan veya ortalama payı",
+        "Final hücreyi girişteki 22×22 alana bağla",
+        "Flatten+head karşılaştırmasında kalan eksen ve parametre maliyeti"
+      ],
+      "engine_only": [
+        "Max backward scatter-add kazanan hücreye.",
+        "Average/GAP gradyanını paylaştır ve örtüşmede topla.",
+        "Boş pencereye izin verme."
+      ],
+      "intermediate_values": {
+        "S04": {
+          "max": [
+            3.5,
+            1.5
+          ],
+          "gap": [
+            2.125,
+            0.75
+          ],
+          "theoretical_rf": 22,
+          "jump": 8
+        }
+      },
+      "state_changes": [
+        "activation_ready → pooled_ready"
+      ],
+      "guards": [
+        "Görüntü sınırı ve padding’in teorik alıcı alan üzerindeki payını işaretle."
+      ],
+      "operation_ids": [
+        "O10",
+        "O12",
+        "O28"
+      ],
+      "visualization_ids": [
+        "V02",
+        "V06"
+      ]
+    }
+  ]
+}

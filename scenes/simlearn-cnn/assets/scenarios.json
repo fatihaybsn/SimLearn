@@ -1,0 +1,651 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "archive": "CNN_Teknik_Arastirma_ve_SimStep.zip",
+    "sha256": "f005ecb360c2c497c1798a55b9988e42a26f5f5018ce4b15fdfae4c17c5049dc",
+    "member": "scenarios.json",
+    "member_sha256": "e701a747368f9724b9c3159b39cd51326202689175d8781cf1c7d19c7cff5bcf"
+  },
+  "scenarios": [
+    {
+      "id": "S04",
+      "name": "İki kanal, iki filtre ve pencere seçenekleri",
+      "mode": "analytic",
+      "concept_ids": [
+        "C08",
+        "C09",
+        "C10",
+        "C12"
+      ],
+      "mechanism_ids": [
+        "M08",
+        "M09",
+        "M10",
+        "M12"
+      ],
+      "technical_ref": "technical.md#conv",
+      "initial_conditions": {
+        "layouts": {
+          "X": "CHW",
+          "K": "OIHW"
+        },
+        "padding_value": 0,
+        "shape_default": [
+          2,
+          2,
+          2
+        ]
+      },
+      "example_data": {
+        "X": [
+          [
+            [
+              0.0,
+              1.0,
+              2.0
+            ],
+            [
+              1.0,
+              2.0,
+              0.0
+            ],
+            [
+              2.0,
+              0.0,
+              1.0
+            ]
+          ],
+          [
+            [
+              1.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "K": [
+          [
+            [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                -1.0
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                -1.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ]
+          ]
+        ],
+        "b": [
+          0.5,
+          -0.5
+        ],
+        "variants": [
+          {
+            "stride": 1,
+            "padding": 0,
+            "dilation": 1
+          },
+          {
+            "stride": 2,
+            "padding": 0,
+            "dilation": 1
+          },
+          {
+            "stride": 1,
+            "padding": 1,
+            "dilation": 1
+          },
+          {
+            "stride": 1,
+            "padding": 0,
+            "dilation": 2
+          }
+        ]
+      },
+      "operations": [
+        "O09",
+        "O08",
+        "O10",
+        "O12"
+      ],
+      "assumptions": [
+        "Pooling karşılaştırması varsayılan ReLU haritalarını kullanır. Pencere indeksleri sıfır tabanlıdır."
+      ]
+    },
+    {
+      "id": "S01",
+      "name": "Kareden sürümlü ve gruplu veri kümesine",
+      "mode": "protocol_fixture",
+      "concept_ids": [
+        "C01",
+        "C02",
+        "C03",
+        "C04"
+      ],
+      "mechanism_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04"
+      ],
+      "technical_ref": "technical.md#data",
+      "initial_conditions": {
+        "labels": {
+          "0": "cıvata",
+          "1": "somun",
+          "2": "pul"
+        },
+        "part_grouping": true,
+        "manifest_version": "fixture-v1"
+      },
+      "example_data": {
+        "accepted_count": 1000,
+        "accepted_groups": 100,
+        "images_per_group": 10,
+        "quotas": {
+          "train": {
+            "groups": 70,
+            "counts": [
+              350,
+              210,
+              140
+            ]
+          },
+          "val": {
+            "groups": 20,
+            "counts": [
+              100,
+              60,
+              40
+            ]
+          },
+          "test": {
+            "groups": 10,
+            "counts": [
+              50,
+              30,
+              20
+            ]
+          }
+        },
+        "review_examples": [
+          {
+            "sample_id": "RAW-001",
+            "parts_in_frame": 2,
+            "proposed_labels": [
+              0,
+              1
+            ],
+            "reason": "multiple_parts"
+          },
+          {
+            "sample_id": "RAW-002",
+            "decodable": false,
+            "reason": "decode_failed"
+          },
+          {
+            "sample_id": "RAW-003",
+            "labels_from_reviewers": [
+              1,
+              2
+            ],
+            "adjudicated_label": 2
+          }
+        ],
+        "leakage_probe": {
+          "groups": [
+            "P07",
+            "P12"
+          ],
+          "proposed_split": [
+            "train",
+            "test"
+          ],
+          "near_duplicate": true
+        },
+        "manifest_fixture_recipe": {
+          "groups_by_class": {
+            "train": [
+              35,
+              21,
+              14
+            ],
+            "val": [
+              10,
+              6,
+              4
+            ],
+            "test": [
+              5,
+              3,
+              2
+            ]
+          },
+          "samples_per_group": 10,
+          "group_id_format": "{SPLIT_UPPER}-{class_id}-{group_index:02d}",
+          "sample_id_format": "{group_id}-{within_group_index:02d}",
+          "indices_start": 0,
+          "note": "Bölme ataması örnek kotayı görselleştirmek için önceden etiketlidir. Sızıntı kontrolü programatik çalışır. S13 test satırları aynı group_id ve sample_id adreslerini kullanır; gerçek kare yüklenmemiştir."
+        }
+      },
+      "operations": [
+        "O01",
+        "O02",
+        "O03",
+        "O04"
+      ],
+      "assumptions": [
+        "Kota örneği, resim dosyası sağlamaz. Sızıntı probu ayrı mini manifesttir."
+      ]
+    },
+    {
+      "id": "S02",
+      "name": "RGB kare, augmentation ve kanal normalizasyonu",
+      "mode": "analytic",
+      "concept_ids": [
+        "C04",
+        "C05",
+        "C06"
+      ],
+      "mechanism_ids": [
+        "M05",
+        "M06"
+      ],
+      "technical_ref": "technical.md#input",
+      "initial_conditions": {
+        "branch": "train",
+        "image_format": "uint8 RGB HWC",
+        "preprocess": {
+          "longest_edge": 64,
+          "pad_rgb": [
+            128,
+            128,
+            128
+          ],
+          "resize_kernel": "bilinear_antialias_for_downsample",
+          "pixel_rounding": "half_up",
+          "scale_divisor": 255,
+          "mean": [
+            0.5,
+            0.45,
+            0.4
+          ],
+          "std": [
+            0.25,
+            0.2,
+            0.2
+          ],
+          "std_floor": 1e-06,
+          "layout": "CHW"
+        }
+      },
+      "example_data": {
+        "rgb_pixel": [
+          128,
+          64,
+          255
+        ],
+        "width": 160,
+        "height": 100,
+        "pixel_col": 24,
+        "aug_draw": {
+          "flip": true,
+          "brightness": 1.1
+        },
+        "procedural_rgb_fixture": {
+          "dimensions_wh": [
+            160,
+            100
+          ],
+          "background_rgb": [
+            52,
+            57,
+            66
+          ],
+          "subject": "4≤((x−80)/4)^2+((y−50)/3)^2≤81 olduğunda [178,183,190] RGB halka.",
+          "probe": {
+            "xy": [
+              24,
+              30
+            ],
+            "rgb": [
+              128,
+              64,
+              255
+            ]
+          },
+          "order": [
+            "background",
+            "subject",
+            "probe"
+          ],
+          "note": "Analitik RGB kaynağı. Sentetik prob pikselinin değeri boyutlandırma sonrasındaki bir pikseli tanımlamaz."
+        }
+      },
+      "operations": [
+        "O31",
+        "O06",
+        "O05"
+      ],
+      "assumptions": [
+        "Tek RGB probu augment ve eval varyantlarında ayrı gösterilir. stats fixture."
+      ]
+    },
+    {
+      "id": "S03",
+      "name": "Nöron sinyali, aktivasyon ve başlangıç ölçeği",
+      "mode": "analytic",
+      "concept_ids": [
+        "C07",
+        "C08",
+        "C13"
+      ],
+      "mechanism_ids": [
+        "M07",
+        "M08",
+        "M13"
+      ],
+      "technical_ref": "technical.md#neuron",
+      "initial_conditions": {
+        "compute_precision": "float64",
+        "relu_gradient_at_zero": 0
+      },
+      "example_data": {
+        "x": [
+          2,
+          -1,
+          0.5
+        ],
+        "w": [
+          0.4,
+          -0.2,
+          0.6
+        ],
+        "b": -0.1,
+        "z_probe": [
+          -2,
+          0,
+          2
+        ],
+        "alpha": 0.01,
+        "fan_in_conv": 27,
+        "seed": 17
+      },
+      "operations": [
+        "O13",
+        "O07",
+        "O08"
+      ],
+      "assumptions": [
+        "Nöron elle girilmiş parametreyle çalışır. Başlatma ayrı ağırlık dağılım panelidir."
+      ]
+    },
+    {
+      "id": "S06",
+      "name": "Küçük CNN, maliyet ve artık bağlantı",
+      "mode": "analytic",
+      "concept_ids": [
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ],
+      "mechanism_ids": [
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "M13"
+      ],
+      "technical_ref": "technical.md#architecture",
+      "initial_conditions": {
+        "input_layout": "NCHW"
+      },
+      "example_data": {
+        "architecture": {
+          "input_chw": [
+            3,
+            64,
+            64
+          ],
+          "blocks": [
+            {
+              "in_channels": 3,
+              "out_channels": 16,
+              "kernel_size": 3,
+              "stride": 1,
+              "padding": 1,
+              "dilation": 1,
+              "groups": 1,
+              "bias": false,
+              "normalization": "batch_norm_2d",
+              "activation": "relu",
+              "pool": {
+                "kind": "max",
+                "kernel_size": 2,
+                "stride": 2,
+                "padding": 0
+              }
+            },
+            {
+              "in_channels": 16,
+              "out_channels": 32,
+              "kernel_size": 3,
+              "stride": 1,
+              "padding": 1,
+              "dilation": 1,
+              "groups": 1,
+              "bias": false,
+              "normalization": "batch_norm_2d",
+              "activation": "relu",
+              "pool": {
+                "kind": "max",
+                "kernel_size": 2,
+                "stride": 2,
+                "padding": 0
+              }
+            },
+            {
+              "in_channels": 32,
+              "out_channels": 64,
+              "kernel_size": 3,
+              "stride": 1,
+              "padding": 1,
+              "dilation": 1,
+              "groups": 1,
+              "bias": false,
+              "normalization": "batch_norm_2d",
+              "activation": "relu",
+              "pool": {
+                "kind": "max",
+                "kernel_size": 2,
+                "stride": 2,
+                "padding": 0
+              }
+            }
+          ],
+          "gap": true,
+          "head": {
+            "in_features": 64,
+            "out_features": 3,
+            "bias": true
+          },
+          "batchnorm": {
+            "epsilon": 1e-05,
+            "momentum": 0.1,
+            "affine": true,
+            "track_running_stats": true
+          },
+          "initializers": {
+            "conv": "kaiming_normal_fan_in_relu",
+            "head": "xavier_normal_gain_1",
+            "head_bias": 0,
+            "gamma": 1,
+            "beta": 0,
+            "running_mean": 0,
+            "running_variance": 1
+          },
+          "dropout_after_gap": 0
+        },
+        "residual": {
+          "skip": [
+            1,
+            -2
+          ],
+          "branch": [
+            0.3,
+            0.5
+          ]
+        },
+        "comparison": {
+          "kernel": 3,
+          "in_channels": 32,
+          "out_channels": 64
+        }
+      },
+      "operations": [
+        "O12",
+        "O13"
+      ],
+      "assumptions": [
+        "Maliyet bias, norm, aktivasyon ve pool MAC’lerini içermez."
+      ]
+    },
+    {
+      "id": "S07",
+      "name": "Bir CNN örneğinin ileri ve geri geçişi",
+      "mode": "analytic",
+      "concept_ids": [
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ],
+      "mechanism_ids": [
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M14",
+        "M15",
+        "M16",
+        "M17"
+      ],
+      "technical_ref": "technical.md#backprop",
+      "initial_conditions": {
+        "stage": "train",
+        "compute_precision": "float64",
+        "batch_size": 1,
+        "outcome_tolerance": 1e-09,
+        "architecture": [
+          "corr",
+          "relu",
+          "gap",
+          "dense"
+        ]
+      },
+      "example_data": {
+        "shared_inputs": {
+          "scenario_id": "S04",
+          "paths": [
+            "/example_data/X",
+            "/example_data/K",
+            "/example_data/b"
+          ]
+        },
+        "W": [
+          [
+            0.2,
+            -0.1
+          ],
+          [
+            -0.3,
+            0.4
+          ],
+          [
+            0.1,
+            0.2
+          ]
+        ],
+        "c": [
+          0.1,
+          0.0,
+          -0.1
+        ],
+        "target": 1,
+        "optimizer": {
+          "kind": "SGD",
+          "lr": 0.1,
+          "weight_decay": 0
+        }
+      },
+      "operations": [
+        "O15",
+        "O09",
+        "O08",
+        "O10",
+        "O07",
+        "O14",
+        "O16",
+        "O17",
+        "O09",
+        "O08",
+        "O10",
+        "O07",
+        "O14"
+      ],
+      "assumptions": [
+        "BN, dropout ve max pooling ana ağda örneklenir, mikro ağın hesap zinciri burada GAP kullanır."
+      ]
+    }
+  ]
+}

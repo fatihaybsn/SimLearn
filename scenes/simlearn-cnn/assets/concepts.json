@@ -1,0 +1,212 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "archive": "CNN_Teknik_Arastirma_ve_SimStep.zip",
+    "sha256": "f005ecb360c2c497c1798a55b9988e42a26f5f5018ce4b15fdfae4c17c5049dc",
+    "member": "concepts.json",
+    "member_sha256": "7de55ad5755eca66890cdb4d4c378a3ffce5ce0a2adf54ac1e0968285aaf9fd1"
+  },
+  "nodes": [
+    {
+      "id": "C09",
+      "name": "Konvolüsyon",
+      "description": "Pencere, kanal toplamı, filtre paylaşımı, boyutlar, stride, padding, dilation, groups.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "GPU kernel algoritması ve Fourier konvolüsyonu.",
+      "technical_ref": "technical.md#conv",
+      "source_refs": [
+        "technical.md#r12",
+        "technical.md#r13",
+        "technical.md#r20"
+      ]
+    },
+    {
+      "id": "C01",
+      "name": "Görev sözleşmesi",
+      "description": "Bir RGB kare, tek parça, üç sınıf, sabit sınıf sırası ve review yolu.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Tespit ve çok etiketli başlıkların iç tasarımı.",
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r01",
+        "technical.md#r11"
+      ]
+    },
+    {
+      "id": "C02",
+      "name": "Veri toplama ve köken",
+      "description": "Kamera, açı, ışık, fiziksel parça, oturum ve kaynak kaydı hedef dağılımı tanımlar.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Kamera fiziği ve ayrıntılı lisans hukuku.",
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r05"
+      ]
+    },
+    {
+      "id": "C03",
+      "name": "Etiketleme ve veri kalitesi",
+      "description": "Yönerge, iki etiketçi, hakem, okunabilirlik ve kopya taraması.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Yakın kopya algılayıcısının iç mimarisi.",
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r05"
+      ]
+    },
+    {
+      "id": "C04",
+      "name": "Bölme ve sızıntı",
+      "description": "Fiziksel grup ve kopya bileşenlerini birlikte tut, train-fit ve kilitli test kurallarını uygula.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Cross-validation istatistiksel teorisi.",
+      "technical_ref": "technical.md#data",
+      "source_refs": [
+        "technical.md#r06",
+        "technical.md#r07"
+      ]
+    },
+    {
+      "id": "C05",
+      "name": "Görüntü ve tensör reçetesi",
+      "description": "Decode, resize, padding, uint8 ölçekleme, kanal standardizasyonu ve NCHW.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Codec ve görüntü işleme çekirdeğinin gerçekleştirilmesi.",
+      "technical_ref": "technical.md#input",
+      "source_refs": [
+        "technical.md#r07",
+        "technical.md#r08",
+        "technical.md#r21"
+      ]
+    },
+    {
+      "id": "C06",
+      "name": "Veri artırma",
+      "description": "Train girdisi üzerinde etiketi koruyan rastgele geometrik ve fotometrik dönüşümler.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Tüm dönüşüm ailelerinin ayrıntıları.",
+      "technical_ref": "technical.md#input",
+      "source_refs": [
+        "technical.md#r08",
+        "technical.md#r28"
+      ]
+    },
+    {
+      "id": "C07",
+      "name": "Nöron ve dense",
+      "description": "Girdi ağırlık çarpımları, bias, affine dönüşüm ve örnek başına aktivasyon.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Doğrusal cebirin yeniden türetilmesi.",
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09"
+      ]
+    },
+    {
+      "id": "C08",
+      "name": "Aktivasyon",
+      "description": "ReLU, Leaky ReLU, sigmoid ve tanh forward ve yerel gradyanı.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Analitik türev türetmesi ve tüm aktivasyon ailesi.",
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09"
+      ]
+    },
+    {
+      "id": "C13",
+      "name": "Ağırlık başlatma",
+      "description": "Fan, simetri, Kaiming, Xavier ve başlangıç ölçeği.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Derinlik-limit teorisi.",
+      "technical_ref": "technical.md#neuron",
+      "source_refs": [
+        "technical.md#r09",
+        "technical.md#r10"
+      ]
+    },
+    {
+      "id": "C10",
+      "name": "Pooling ve alıcı alan",
+      "description": "Max, average ve global average pooling, giriş izdüşümü ve gradyan dağıtımı.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Efektif alıcı alanın dağılım teorisi.",
+      "technical_ref": "technical.md#conv",
+      "source_refs": [
+        "technical.md#r13",
+        "technical.md#r14"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "CE010",
+      "source_id": "C09",
+      "target_id": "C11",
+      "relation": "data_flow",
+      "description": "Standart blokta conv, BN girdisi üretir."
+    },
+    {
+      "id": "CE014",
+      "source_id": "C09",
+      "target_id": "C12",
+      "relation": "part_of",
+      "description": "Yerel paylaşımlı filtre backbone bileşenidir."
+    },
+    {
+      "id": "CE001",
+      "source_id": "C01",
+      "target_id": "C02",
+      "relation": "specifies",
+      "description": "Sınıf ve hedef ortam çekim planını belirler."
+    },
+    {
+      "id": "CE002",
+      "source_id": "C01",
+      "target_id": "C03",
+      "relation": "specifies",
+      "description": "Etiket ontolojisi ve review kararı yönergeye girer."
+    },
+    {
+      "id": "CE003",
+      "source_id": "C02",
+      "target_id": "C03",
+      "relation": "data_flow",
+      "description": "Ham kayıtlar etiket ve kalite kontrolüne gider."
+    },
+    {
+      "id": "CE004",
+      "source_id": "C03",
+      "target_id": "C04",
+      "relation": "data_flow",
+      "description": "Kabul ve kopya/grup bağları split girdisidir."
+    },
+    {
+      "id": "CE005",
+      "source_id": "C04",
+      "target_id": "C05",
+      "relation": "constrains",
+      "description": "Ön işleme istatistiği train üzerinde fit edilir."
+    },
+    {
+      "id": "CE006",
+      "source_id": "C04",
+      "target_id": "C06",
+      "relation": "constrains",
+      "description": "Artırma yalnızca parçalama sonrası train akışında."
+    }
+  ]
+}

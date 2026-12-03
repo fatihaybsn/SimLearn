@@ -1,0 +1,99 @@
+# SimLearn · Geliştirme kaydı
+
+Güncelleme · 03.12.2026
+
+## Aşama durumu
+
+| Durum | Aşama | Kanıt veya koşul |
+|---|---|---|
+| Tamamlandı | Planlama | Araştırmanın beş dosyası incelendi, Scenie altyapısı doğrulandı, G01–G23 ile kapsam, kabul ve sonraki çalışma usulü kaydedildi. |
+| Tamamlandı | G01 | S04/O09 gerçek konvolüsyon, ortak 3B sahne, kamera, adım ve dal altyapısı. Sayısal, CLI ve tarayıcı kabulleri geçti. |
+| Tamamlandı | G02 | S01/O01–O03 görev, kaynak, etiket kalitesi ve ortak 3B gözlem. Sayısal, CLI ve donanım hızlandırmalı tarayıcı kabulleri geçti. |
+| Tamamlandı | G03 | S01/O04 gruplu bölme, sızıntı kapısı ve sürümlü çıkış. Sayısal, CLI ve tarayıcı kabulleri geçti. |
+| Tamamlandı | G04 | S02 RGB, O31 dosya/EXIF, O06 train artırma, O05 geometri ve CHW, O27 NCHW. Sayısal, CLI ve tarayıcı kabulleri geçti. |
+| Tamamlandı | G05 | S03/S04/S06/S07 için O07 affine ve logit, O08 aktivasyon ve eğim, O13 başlatma. Motor, CLI ve tarayıcı kabulü geçti. |
+| Tamamlandı | G06 | O10 max, average, GAP, yerel geri dağıtım ve O12 alıcı alan hesabı. S04/S06/S07, motor, CLI ve tarayıcı kabulleri geçti. |
+| Devam ediyor | — | Aktif geliştirme yok. |
+| Başlanmadı | G07–G21 | Sıradaki aşama **G07 · BatchNorm ve running durum**. Kullanıcı komutu bekleniyor. |
+| Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
+| Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
+
+[SimLearn · Pooling ve alıcı alan](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=pooling), nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı yerel Scenie sahnesindedir. Proje dizininden `scenie.cmd show scenes/simlearn-cnn` ile yeniden açılır.
+
+## Kararlar
+
+- Araştırma, özgün ZIP içinde saklanır. SHA-256 `F005ECB360C2C497C1798A55B9988E42A26F5F5018CE4B15FDFAE4C17C5049DC`. Paket kapsamı A/B/C, 1–3 derinlik ve kimlikleriyle [COVERAGE.md](COVERAGE.md) içinde işlenmiştir.
+- Tek serbest dolaşımlı, üç boyutlu `scenes/simlearn-cnn` planlandı. Veri, backbone, ters geçiş, seçim ve ölçüm bağlantıları gerçek koşullu portlardan türeyecek. İlk hesap S04 O09 konvolüsyon ve pencere izi.
+- Küçük örneklerde Float64 JS, canlı koşularda yerel PyTorch CPU ve ortak iz sözleşmesi planlandı. Aynı köken köprüsü Scenie'nin yerel HTTP erişim modeline dayanıyor. Scratch ve transfer veri/ağırlık kabulü ayrı son aşamalardır.
+- Scenie play/pause ve render yaşam döngüsü kullanılır. Özel kamera ve tek adım, hız, restart, snapshot ve dal yönetimi sahne sorumluluğudur.
+
+## Gerçekleştirilen kontroller
+
+### Araştırma
+
+- ZIP CRC ve beş dosyanın UTF-8/JSON okunması başarılı. Harici veri, resim veya ağırlık arşivde yok.
+- M↔S ve M↔O karşılıklı bağlantıları, C/CE, Q/E, O/L portları, V ve parametre referansları, technical.md anchor'ları ve yapılandırılmış senaryo JSON pointer'ları doğrulandı. O15'in iki harici kontrol portu kaynakta opsiyonel. S02/S12'de C04 bağlamsal.
+- Read-only Python/NumPy çapraz hesap. S04'ün dört tam konvolüsyon matrisi, S05 BN affine/running örneği, S07'nin ileri geçişi, dLogits/dh/dZ/dK/db/dW/dc/dX, bütün SGD sonrası parametreleri ve yeniden forward değerleri eşleşti. S08 Adam/AdamW moment adımları ve sonuçları eşleşti.
+- S13'ün 100 satırının tamamı S01 test örnek kimlikleri, protokol/weights kimliği, softmax ve güven yönünden doğrulandı. Matris, accuracy .80 ve macro-F1 .766394 satırlardan yeniden hesaplandı.
+- Plan kapsamı 26 A kavramı, 26 mekanizma, 14 senaryo, 31 işlem, 67 çalışma zamanı bağlantısı, 48 kavramsal bağlantı, 9 durum, 15 olay, 25 parametre ve 6 görsel gereksinim için kaynak kimliği, aşama/port ve test izini içerir.
+- Son kapsam denetiminde 23 benzersiz aşamanın kabul alanları ve önceki aşamalara giden bağımlılıkları, kaynak kimliklerinin tabloda tekil bulunması, tekrarlı senaryo işlem sıralarının korunması ve yerel bağlantılar doğrulandı. ZIP hash'i korundu, proje köküne dört planlama belgesi eklendi.
+
+### Scenie altyapısı
+
+- Node.js `v24.20.0`, npm `11.19.0`, Scenie `0.1.2`, Three.js `0.186.1`. Windows Scenie config, SimLearn çalışma alanını gösteriyor. Yeniden kurulum/config değişikliği gerekli değildi.
+- Yerel beceri ve resmi depo/README, geliştirici becerisi, paket sürümü, yükleyici, SceneHost, olay/kısayol, sunucu ve validator kaynakları incelendi. Theory örneği parametre/grafik, homework varsayılan kamera/zaman ve showcase özel kamera/host zaman ayrımını gösteriyor. Yerel dokuz örnek dosyasının tamamı kurulu paketle byte düzeyinde eşleşti. Üst deponun dokuz dosyasından sekizi satır sonu normalizasyonuyla eşleşiyor. Showcase model atfı kurulu sürümde `grok-4.5-high`, incelenen ana dalda `grok-4.6-high`.
+- `scenie.cmd list` üç örneği, `scenie.cmd validate` üç başarılı sonucu verdi. `scenie show --no-open` ile geçici loopback HTTP kontrolünde ana viewer, /api/scenes ve örnek modülü 200 döndü. Modül Scenie parametre preamble'ı ile sunuldu. Geçici süreç kapatıldı. Bu kontrol uygulama sahnesi veya tarayıcıdaki WebGL görüntü testi değildir.
+- Python 3.12.10, NumPy ve Pillow bulundu. Bu Python yorumlayıcısında torch ve torchvision bulunmadı. Standart Torch ağırlık cache konumunda ResNet18 bulunmadı. Donanım listesi alındı, GPU çalışma zamanı ölçülmedi.
+
+### G01 · Uygulama ve kabul kanıtı
+
+- **Motor ve sözleşme** · `node --test tests/g01.test.mjs` sonucu 11/11. ZIP üye hash'leri, dört Z dizisi, S04 ilk hücrede `−2 + 0 + 0.5 = −1.5`, padding/atlama koordinatları, groups=2 yalıtımı, 1×1 karışım, asimetrik stride, eksik giriş, geçersiz eksen/grup, tekrar komutu, E11/E13/E15 ve L029 tam çıktı sınırı doğrulandı.
+- **Scenie** · `scenie.cmd validate` SimLearn ve üç mevcut örnek için başarılı. Kitaplıktan lineer cebir örneğine gidildiğinde SimLearn kontrolleri kaldırıldı. SimLearn yeniden açıldığında tek kontrol grubu ve temiz S04 dalı oluşturuldu.
+- **Tarayıcı** · Windows'ta Codex iç tarayıcısında 1920×1080 ve 1366×768 genel/yakın görüntüler incelendi ve oturumda ekran görüntüleri alındı. S04 adım 13'te sonuç −1.5, adım 5'te `X[1,1] 2 × K[1,1] −1 = −2` görüldü. 3B çıktı seçimi ve geçmiş imleci işlem kimliğini değiştirmedi. Sürükle, zoom, klavye N, G/F/Home ve kamera sıfırlama duraklamada hesap durumunu korudu. Geçersiz dilation Q01 açtı ve tek adımı engelledi. Yeniden başlatma açık dalı arkada bırakarak varsayılan parametreleri ve sıfırıncı adımı yükledi.
+- **Oynatma** · Tarayıcıda beş hazır dalın ilk hücresi doğrulandı. Stride 2, 26 adım ve iki hücreyle Q08'e ulaştı. Son hücre her iki hızda da 1.5. Gözlenen bitiş 1× için 6,11 sn, 4× için 1,63 sn. Bu ölçüm tarayıcı etkileşimi süresini içerir.
+- **Kare örneklemesi** · 120 karelik yerel ölçümde 1920×1080 genel görünüm ortalama 7,08 ms / p95 7,2 ms ve yakın 7,24 ms / p95 10,2 ms. 1366×768 yakın örneği ortalama 7,07 ms / p95 7,5 ms. İlk sürümün yakın görünümü yaklaşık 30 FPS ölçüldü. Nihai uygulama instanced hücre ve katman başına metin dokusuyla çizim çağrılarını azalttı. Sayılar bu cihaz ve tarayıcı ayarlarına aittir.
+
+### G02 · Uygulama ve kabul kanıtı
+
+- **Motor** · `node --test tests/*.test.mjs` sonucu 18/18. G01 testleri tekrar geçti. G02 testleri kaynak kota reçetesini, M01–M03 karar ve sınırlarını, kanonik tam kopya ve yakın bağ uçlarını, eksik veya yanlış girdiyi, O03 son yayın sınırını ve eski dalın salt okunurluğunu doğruladı.
+- **Scenie ve tarayıcı** · `scenie.cmd validate` tüm dört sahne için başarılı. Chromium 155 / Playwright ile S01 başlatıldı, O01–O03 izleri oynatıldı ve duraklatıldı. S01 sonucu 13 adımda 100 grup / 1.000 kota kaydı. RAW-001 inceleme, RAW-002 ret, RAW-003 hakem kararıyla sınıf 2 ve one-hot `[0,0,1]`. Kolona tıklama, örnek seçimi, filtre, P07 ↔ P12 probu, geçmiş ve iki mekanizma arasında snapshot korunması doğrulandı. Yerel test PNG'si açıldı, kanalları ve SHA-256 değeri çözüldü, kayıt kabul edildi ve önizleme gösterildi. Uçtan uca denemede tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1366×768 genel görünüm](tests/evidence/g02-genel.png), [1920×1080 hakem geçişi](tests/evidence/g02-hakem.png) ve [1366×768 karar incelemesi](tests/evidence/g02-karar.png). S01 görüntüleri arşivde olmadığı için kolonlar kayıt temsili olarak çizilir.
+- **Kare örneklemesi** · NVIDIA RTX 3050 Ti Laptop GPU, ANGLE/D3D11. S01 yakın görünümde 120 karelik örnekleme 1920×1080 ve 1366×768 için 60 FPS, ortalama 16,67 ms ve p95 17,8 ms. SwiftShader yazılım yolunda 1366×768 yakın görünüm yaklaşık 13,5 FPS ölçüldü. Donanım testi GPU hızlandırmasıyla yapıldı.
+- **Aşama sınırı** · P07 ↔ P12 grup probu ve kota kaynak kimliği G02 çıkışı olarak hazırlandı. Atama ve sızıntı denetimi G03 kaydında yer alır.
+
+### G03 · Uygulama ve kabul kanıtı
+
+- **Motor** · `node --test tests/*.test.mjs` 29/29. Kaynak S01 kotaları 70/20/10 fiziksel grup ve sırasıyla 350/210/140, 100/60/40, 50/30/20 sınıf örneği olarak eşleşti. Bileşen kesişimi ve train-fit dışı örnek sayısı 0. P07 ↔ P12 ve kare bazlı denemede sızıntı çıkışı kapattı. Geçişli kenar, seed ve giriş sırası, eksik port veya metadata, sınırı aşan bileşen, kamera/saha ve zamansal holdout, ayrık CV ve val kalibrasyonu sınandı.
+- **Scenie ve tarayıcı** · Dört sahne `scenie.cmd validate` doğrulamasını geçti. Chromium 155 / Playwright ile S01 normal girişinden açıldı. O04 oynatma, duraklatma, tek adım, geçmiş, fit/augmentation izni, test kilidi, iki P07/P12 dalı, CV ve eksik zaman alanı denetlendi. G02’nin yayımladığı manifest yeniden gruplandı ve G01’de −1.5 referansı tekrar görüldü. Yerel sentetik QA manifestinde kamera ve zaman holdout'u ikişer test bileşeni ayırdı. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1920×1080 kaynak kotası](tests/evidence/g03-kotalar.png), [1366×768 sızıntı probu](tests/evidence/g03-sizinti.png), [1366×768 ortak sahne](tests/evidence/g03-genel.png). Yakın görünümde NVIDIA RTX 3050 Ti Laptop GPU ve ANGLE/D3D11 ile her iki çözünürlükte 120 kare örneği yaklaşık 60 FPS verdi.
+- **Sonraki bağlantı** · L008 üyelik, train-fit izin listesi ve korunmuş kaynak snapshot kimliğini G04 girişine sunar. Gerçek görüntü ve augmentation doğrulaması G04 aşama kapsamındadır.
+
+### G04 · Uygulama ve kabul kanıtı
+
+- **Motor** · `node --test tests/*.test.mjs` 37/37. Yeni sekiz test kaynak ZIP'ten S02 probunu, 24→135 ve [141,70,255] dönüşümünü, 160×100→64×40 ve pad [0,12,0,12] ile CHW/NCHW şeklini karşılaştırdı. 25 ağırlıklı gerçek tap, bağımsız 4→2 rasyonel oracle, EXIF 1–8 koordinatları, half-up, minimum 1, sağ/alt pad, epsilon, guard ve farklı batch şekli sınandı. `triangle-centers-v1` ve `mulberry32-v1` sürümleri kullanılır.
+- **Scenie ve tarayıcı** · `scenie.cmd validate scenes/simlearn-cnn` ve çalışma alanındaki dört sahnenin `scenie.cmd validate` doğrulaması geçti. V01/V06 ve E01/E03/E11/E13/E15 için Chromium / Playwright'ta normal giriş, oynatma, duraklatma, 1×/4×, tek adım, yeniden başlatma, geçmiş, raycast ve koordinat seçimi, yakın/genel kamera, yörünge, zoom, hareket, pad ve filtre sayfalaması denetlendi. Kamera ve seçim snapshot kimliğini korudu. Esnetme, merkez kırpma, etiket koruyan crop ve sınırı kesen crop reddi görüldü.
+- **Yerel entegrasyon** · Sekiz QA JPEG/PNG dosyası G02 manifestine bağlandı ve G03 kamera holdout'u yayımlandı. O31 EXIF 6 için 96×60→60×96 ve Pillow referansında doğrulanan RGB [9,16,208] probunu gösterdi. O05 sadece dört train üyesinden kanal başına 16.384 deterministik piksel kullandı. O27 iki örnekte [2,3,64,64] ve hizalı hedefler yayımladı. Val sıfır augment çekilişiyle yürüdü. Test kilidi ve G01 S04 −1.5 regresyonu korundu. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1920×1080 filtre izi](tests/evidence/g04-filtre-izi.png), [1920×1080 NCHW](tests/evidence/g04-nchw.png), [1366×768 yakın](tests/evidence/g04-nchw-1366.png), [1366×768 genel](tests/evidence/g04-genel.png) ve [yerel iki örnekli batch](tests/evidence/g04-yerel.png). NVIDIA RTX 3050 Ti ve ANGLE/D3D11 üzerinde 120 kare örneklemesi yakın 1920×1080 için 60 FPS / p95 17,8 ms, yakın 1366×768 için 60 FPS / p95 17,7 ms, genel 1366×768 için 59,5 FPS / p95 18,3 ms.
+- **Aşama sınırı** · O27 RGB batch portu model tüketimi için hazır. Üretim parçası fotoğrafları kaynak ZIP'te bulunmadığı için S02 analitik, tarayıcı dosyaları QA üretimidir. Güvenilir nesne sınırı bulunmayan yerel train crop kapalıdır. S09 canlı eğitim, S11 transfer ve protokol sonrası test kendi aşamalarını bekler.
+
+### G05 · Uygulama ve kabul kanıtı
+
+- **Motor** · `node --test tests/*.test.mjs` 43/43. Altı G05 testi ZIP oracle'ıyla S03 affine [0.8,0.2,0.3] → 1.3 + (−0.1) → 1.2, dört aktivasyon tablosu, sıfır türevleri, sigmoid doygunluğu, S04 ReLU haritası ve maske, S07 h=[2.125,0.75] ve logits=[0.45,−0.3375,0.2625], S06 fan ve 23.891 parametreyi doğruladı. Şekil, taşma, seed tekrar edilebilirliği, katman izolasyonu, histogram kütlesi, sıfır simetri, BN ve optimizer başlangıcı, restore/preload kimlik koruması ve eksik portlar sınandı.
+- **Scenie** · `scenie.cmd validate scenes/simlearn-cnn` ve dört sahnelik `scenie.cmd validate` geçti. Node 24.20.0 ve Scenie 0.1.2 kullanıldı.
+- **Tarayıcı ve entegrasyon** · Chromium / Playwright, NVIDIA RTX 3050 Ti ve ANGLE/D3D11. V02/V06 ve E01/E03/E11/E13/E15 için oynatma, duraklatma, 1×/4×, tek adım, geçmiş, yeni dal, düz hareket, yörünge, zoom, mekanizma odağı ve kamera sıfırlama sınandı. 3B raycast negatif ReLU hücresini ve kapalı gradyanı açtı. S04 G01 çıkışı tamamlanana kadar O08 bekledi, tamamlanınca gerçek snapshot aktarıldı. Kaynak reseti eski O08 çıkışını geçersiz kıldı. G04 NCHW [1,3,64,64] regresyonu geçti. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1920×1080 nöron ve eğriler](tests/evidence/g05-noron.png), [1920×1080 ReLU maskesi](tests/evidence/g05-relu.png), [1366×768 sınıf başlığı](tests/evidence/g05-baslik.png), [1366×768 başlatma](tests/evidence/g05-baslatma.png) ve [1366×768 genel](tests/evidence/g05-genel.png). Yakın görünümde iki çözünürlükte 120 kare örneği yaklaşık 60 FPS.
+- **Aşama sınırı** · O07, O08 ve O13 sürümlü çıkış sözleşmelerini yayımlar. O11 BatchNorm portu G07'yi, O20 ve O26 gerçek ağırlık yükleme akışları kendi aşamalarını bekler. S07 başlığı başlangıç ağırlıklarıyla çalışır. İkinci ağırlık sürümü G10/G11 hesaplarına bağlıdır.
+
+### G06 · Uygulama ve kabul kanıtı
+
+- **Motor** · `node --test tests/*.test.mjs` 50/50. Yedi yeni test S04 kaynak ReLU→Max/GAP çıktılarını ve ilk row-major kazanan indekslerini, valid-count padding, boş pencere, negatif max, örnek/kanal izolasyonu, örtüşen scatter-add, L032 iki cache'li geri geçiş, stride conv ve maliyet karşılaştırmasını sınadı. S06 altı katmanda r=[3,4,8,10,18,22], j=[1,2,2,4,4,8], köşe 225/484 ve iç hücre 484/484. Seyrek dilated destek, geçersiz shape ve E03 atomik yayın doğrulandı.
+- **Scenie** · `scenie.cmd validate scenes/simlearn-cnn` ve dört sahnelik `scenie.cmd validate` geçti.
+- **Tarayıcı ve entegrasyon** · Chromium / Playwright ile V02/V06 ve E01/E03/E11/E13/E15. Başlat, 1×/4×, tek adım, duraklatma, geçmiş, odak, genel görünüm, yörünge, zoom, düz hareket ve kamera sıfırlama denetlendi. 3B çıkış ve RF hücrelerine tıklama snapshot'ı korudu. Average paydası, boş pencere uyarısı, dilation 2, scatter ve iki maliyet kıyası görüldü. G01→G05→G06 hattında gerçek yayın revizyonu kullanıldı. G05 reseti bağlı O10 çıkışını geçersiz kıldı. S07 GAP→O07 hattı [0.45,−0.3375,0.2625] üretti. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1920×1080 Max ve eşitlik](tests/evidence/g06-max.png), [1920×1080 geri dağıtım](tests/evidence/g06-gradyan.png), [1920×1080 alıcı alan](tests/evidence/g06-alici-alan.png), [1366×768 stride kıyası](tests/evidence/g06-stride.png), [1366×768 başlık maliyeti](tests/evidence/g06-maliyet.png) ve [1366×768 genel](tests/evidence/g06-genel.png). RTX 3050 Ti ile 120 karelik yakın RF ve genel görünüm ölçümleri yaklaşık 60 FPS.
+- **Aşama sınırı** · O10 pooling/GAP ve yerel geri dağıtım hazır. S06 alıcı alanı geometrik katman desteğidir. O12’nin tam topolojisi, O28 backbone yürütümü ve uçtan uca gradyan kendi aşamalarındadır.
+
+## Açık konular
+
+[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. G01–G06 için açık kabul engeli yoktur. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. G07, yeni aşama komutuyla başlayabilir.
+
+Her geliştirme aşamasından sonra bu kayda durum, uygulanan bileşen, kaynak/test kimlikleri, çalıştırılan komut ve sonuç, görsel kabul ve kalan engeller eklenir.

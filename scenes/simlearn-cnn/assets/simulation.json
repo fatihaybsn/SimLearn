@@ -1,0 +1,1231 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "archive": "CNN_Teknik_Arastirma_ve_SimStep.zip",
+    "sha256": "f005ecb360c2c497c1798a55b9988e42a26f5f5018ce4b15fdfae4c17c5049dc",
+    "member": "simulation.json",
+    "member_sha256": "de500d7b604991cd16b987720b293ca044fa1b88f2fc0bde2ed8c78d23317c9c"
+  },
+  "operations": [
+    {
+      "id": "O09",
+      "name": "Konvolüsyon penceresini işle",
+      "mechanism_ids": [
+        "M09"
+      ],
+      "reads": [
+        "batch.X",
+        "fwd.layers",
+        "weights.theta",
+        "plan.layers"
+      ],
+      "writes": [
+        "fwd.conv"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Blok girdisi veya mikro tensör üzerinde valid shape hesapla.",
+        "Seçilen kanallarda çapraz korelasyon ve bias uygula."
+      ],
+      "guard": [
+        "Giriş kanalı ve groups uyumlu.",
+        "fwd.layers yalnız sonraki bloklarda önceki blok tensörü olarak okunur."
+      ]
+    },
+    {
+      "id": "O01",
+      "name": "Görevi ve sınıf sözleşmesini kur",
+      "mechanism_ids": [
+        "M01"
+      ],
+      "reads": [
+        "task.candidates"
+      ],
+      "writes": [
+        "task.class_map",
+        "task.capture_plan"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Tek etiketli RGB görevi ve sınıf sırasını aç.",
+        "Aday kare koşulları ve review kuralını kaydet."
+      ],
+      "guard": [
+        "Sınıf ID’leri art arda ve tekil."
+      ]
+    },
+    {
+      "id": "O02",
+      "name": "Kare ve kaynak manifestini kaydet",
+      "mechanism_ids": [
+        "M02"
+      ],
+      "reads": [
+        "task.capture_plan",
+        "task.class_map"
+      ],
+      "writes": [
+        "task.raw"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Girdi olarak kaynağı ve metadatayı bağla.",
+        "Görüntüyü physical_part_id, zaman, kamera ve ışıkla kaydet."
+      ],
+      "guard": []
+    },
+    {
+      "id": "O03",
+      "name": "Etiket ve kaliteyi karara bağla",
+      "mechanism_ids": [
+        "M01",
+        "M03"
+      ],
+      "reads": [
+        "task.raw",
+        "task.class_map",
+        "task.candidates"
+      ],
+      "writes": [
+        "data.accepted",
+        "data.quality_log",
+        "data.near_edges"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Decode/etiket ve kopya kararlarını uygula.",
+        "Kabul seti ve bölme kısıtlarını yayımla."
+      ],
+      "guard": []
+    },
+    {
+      "id": "O04",
+      "name": "Grupları böl ve sızıntıyı denetle",
+      "mechanism_ids": [
+        "M04",
+        "M21"
+      ],
+      "reads": [
+        "data.accepted",
+        "data.near_edges"
+      ],
+      "writes": [
+        "data.split",
+        "data.audit",
+        "data.train_profile"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Bağlı bileşenleri çıkart ve istenen holdout ile ata.",
+        "Kesişimleri denetle ve train sınıf sayısını çıkar."
+      ],
+      "guard": [
+        "Sızıntı varsa split geçerli durumuna geçme."
+      ]
+    },
+    {
+      "id": "O05",
+      "name": "Kareden normalize CHW tensörü üret",
+      "mechanism_ids": [
+        "M05"
+      ],
+      "reads": [
+        "image.source",
+        "image.augmented",
+        "image.stats",
+        "plan.preprocess",
+        "data.split"
+      ],
+      "writes": [
+        "image.tensor",
+        "image.preprocess_trace",
+        "image.stats"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Fit komutunda deterministik train dönüşümünden mean/std hesapla.",
+        "Transform komutunda split/mode gereği kaynak veya augment RGB seç.",
+        "Geometri, scale, normalize ve transpose izini kaydet."
+      ],
+      "guard": [
+        "image.augmented train sonrası varsa seçilir.",
+        "Eval metadata ile stats/preprocess sürümü aynı.",
+        "Analitik piksel probu ve transfer reçetesinin override kuralları senaryodan alınır."
+      ],
+      "read_modes": {
+        "fit": [
+          "image.source",
+          "plan.preprocess",
+          "data.split"
+        ],
+        "transform": [
+          "image.source OR image.augmented",
+          "image.stats",
+          "plan.preprocess"
+        ],
+        "fixture_override": "S02 mean/std ve piksel örneği",
+        "transfer_override": "ResNet18 weights preprocessing"
+      },
+      "input_init": "Scratch geometri reçetesi S02 /initial_conditions/preprocess; canlı mean/std yalnız fit modundan. Transfer geometri ve istatistikleri O20 planından."
+    },
+    {
+      "id": "O06",
+      "name": "Train artırması uygula",
+      "mechanism_ids": [
+        "M06"
+      ],
+      "reads": [
+        "image.source",
+        "data.split",
+        "batch.sample_refs"
+      ],
+      "writes": [
+        "image.augmented",
+        "image.augment_trace"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Train split ise seed’li dönüşüm uygula.",
+        "Eval ise augmentation izi olmadan kimlik aktarımı."
+      ],
+      "guard": [
+        "Label ve parent sample_id sabit."
+      ]
+    },
+    {
+      "id": "O27",
+      "name": "Mini-batch tensörü ve hedefleri düzenle",
+      "mechanism_ids": [
+        "M05",
+        "M15"
+      ],
+      "reads": [
+        "image.tensor",
+        "batch.sample_refs",
+        "task.class_map"
+      ],
+      "writes": [
+        "batch.X",
+        "batch.targets"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Biriktirilen CHW tensörleri NCHW stack et, örnek ID sırasını taşı.",
+        "Yalnız train veya val loss gerektirdiğinde aligned hedefleri ekle."
+      ],
+      "guard": [
+        "Farklı tensör şekilleri aynı batch’te reddedilir.",
+        "Test parent kaydında y_true karar verildikten sonra eşleştirilir."
+      ]
+    },
+    {
+      "id": "O31",
+      "name": "Kare kaynağını ve örnek adresini çöz",
+      "mechanism_ids": [
+        "M02",
+        "M05",
+        "M15"
+      ],
+      "reads": [
+        "data.split",
+        "task.raw",
+        "batch.sample_refs"
+      ],
+      "writes": [
+        "image.source"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Sample ID’den manifest kaydını ve RGB kaynağını çöz.",
+        "Hatalı dosyada kalite nedeni ve yeniden deneme durumunu bildir."
+      ],
+      "guard": [
+        "Kayıt erişim split ve aktif protokol sınırı içinde olmalı.",
+        "S02 analitik görüntü üretim reçetesini kullanabilir."
+      ]
+    },
+    {
+      "id": "O07",
+      "name": "Dense ve bias hesapla",
+      "mechanism_ids": [
+        "M07"
+      ],
+      "reads": [
+        "fwd.head_input",
+        "weights.theta"
+      ],
+      "writes": [
+        "fwd.logits",
+        "fwd.affine_trace"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "İstenen çıkışın ürünlerinin izini tut.",
+        "Dense toplama ve bias sonrası logit yayımla."
+      ],
+      "guard": [
+        "Yerel nöron n=1 örneğinde x, w ve b senaryo portundan gelir."
+      ]
+    },
+    {
+      "id": "O08",
+      "name": "Aktivasyon uygula ve işlev eğrisini üret",
+      "mechanism_ids": [
+        "M08"
+      ],
+      "reads": [
+        "fwd.conv",
+        "fwd.bn_trace",
+        "fwd.logits"
+      ],
+      "writes": [
+        "fwd.activation"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Etkin bağlantıdan z seç.",
+        "Aktivasyon ve türev eğrisini veya CNN maskesini üret."
+      ],
+      "guard": [
+        "S03 affine, S04/S07 conv, S09 blok BN çıkışı. Kaynaklardan yalnız aktif olan okunur."
+      ]
+    },
+    {
+      "id": "O13",
+      "name": "Ağırlıkları ve bufferları başlat",
+      "mechanism_ids": [
+        "M13"
+      ],
+      "reads": [
+        "plan.layers",
+        "plan.trainable",
+        "weights.config"
+      ],
+      "writes": [
+        "weights.theta",
+        "weights.bn",
+        "weights.optimizer",
+        "weights.version"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Kaiming/Xavier çek ve bias ile BN değerlerini ayarla.",
+        "Optimizer state’i sıfırla ve başlangıç sürümü oluştur."
+      ],
+      "guard": [
+        "Yalnız from_scratch ya da analitik başlatma panelinde. Restore ve preload için O26/O20."
+      ]
+    },
+    {
+      "id": "O10",
+      "name": "Uzamsal havuz ve alıcı alanı hesapla",
+      "mechanism_ids": [
+        "M10"
+      ],
+      "reads": [
+        "fwd.activation",
+        "fwd.pooled",
+        "plan.layers"
+      ],
+      "writes": [
+        "fwd.pooled",
+        "fwd.gap",
+        "fwd.head_input",
+        "fwd.receptive_field"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Pool çıktısına kazanan izi ekle.",
+        "GAP için seçili haritayı kanal başına ortala.",
+        "Head input’a GAP bağla, alıcı alanı girişte işaretle."
+      ],
+      "guard": [
+        "Pool iken activation, son GAP iken son pooled, mikro GAP iken activation."
+      ]
+    },
+    {
+      "id": "O12",
+      "name": "CNN topolojisini ve maliyetini planla",
+      "mechanism_ids": [
+        "M12",
+        "M09",
+        "M10",
+        "M11"
+      ],
+      "reads": [
+        "plan.architecture_choice",
+        "task.class_map"
+      ],
+      "writes": [
+        "plan.layers",
+        "plan.shape_trace",
+        "plan.cost",
+        "plan.residual_trace"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Katman/branch şekillerini hesapla.",
+        "Parametre, MAC ve residual örneği çıkar."
+      ],
+      "guard": [
+        "Plan değişikliği ağırlık uyumluluğunu yeniden denetler."
+      ],
+      "defaults": {
+        "from_scratch_trainable": "all model params",
+        "from_scratch_optimizer_groups": "conv/head W decay; BN affine + bias no decay"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "L018",
+      "from_operation": "O27",
+      "to_operation": "O09",
+      "source_field": "batch.X",
+      "target_field": "batch.X",
+      "condition": "first_block_or_micro",
+      "description": "İlk blok veya mikronun tek tensörü."
+    },
+    {
+      "id": "L029",
+      "from_operation": "O09",
+      "to_operation": "O08",
+      "source_field": "fwd.conv",
+      "target_field": "fwd.conv",
+      "condition": "micro",
+      "description": "Mikroda BN dışarıda."
+    },
+    {
+      "id": "L001",
+      "from_operation": "O01",
+      "to_operation": "O02",
+      "source_field": "task.capture_plan",
+      "target_field": "task.capture_plan",
+      "condition": "always",
+      "description": "Hedef ortam yakalama planına girer."
+    },
+    {
+      "id": "L002",
+      "from_operation": "O01",
+      "to_operation": "O03",
+      "source_field": "task.class_map",
+      "target_field": "task.class_map",
+      "condition": "always",
+      "description": "Etiket uyumluluğu."
+    },
+    {
+      "id": "L003",
+      "from_operation": "O02",
+      "to_operation": "O03",
+      "source_field": "task.raw",
+      "target_field": "task.raw",
+      "condition": "always",
+      "description": "Ham kare ve köken."
+    },
+    {
+      "id": "L004",
+      "from_operation": "O03",
+      "to_operation": "O04",
+      "source_field": "data.accepted",
+      "target_field": "data.accepted",
+      "condition": "always",
+      "description": "Yalnız kabul edilmiş kareler."
+    },
+    {
+      "id": "L005",
+      "from_operation": "O03",
+      "to_operation": "O04",
+      "source_field": "data.near_edges",
+      "target_field": "data.near_edges",
+      "condition": "always",
+      "description": "Bölmeye yakın kopya kısıtı."
+    },
+    {
+      "id": "L006",
+      "from_operation": "O04",
+      "to_operation": "O21",
+      "source_field": "data.train_profile",
+      "target_field": "data.train_profile",
+      "condition": "always",
+      "description": "Dengesizlik politikası."
+    },
+    {
+      "id": "L007",
+      "from_operation": "O04",
+      "to_operation": "O15",
+      "source_field": "data.split",
+      "target_field": "data.split",
+      "condition": "always",
+      "description": "İlgili split üyeleri."
+    },
+    {
+      "id": "L008",
+      "from_operation": "O04",
+      "to_operation": "O05",
+      "source_field": "data.split",
+      "target_field": "data.split",
+      "condition": "always",
+      "description": "Train-only fit ve branch doğrulaması."
+    },
+    {
+      "id": "L009",
+      "from_operation": "O04",
+      "to_operation": "O31",
+      "source_field": "data.split",
+      "target_field": "data.split",
+      "condition": "always",
+      "description": "Split göre dosya erişimi."
+    },
+    {
+      "id": "L010",
+      "from_operation": "O15",
+      "to_operation": "O31",
+      "source_field": "batch.sample_refs",
+      "target_field": "batch.sample_refs",
+      "condition": "always",
+      "description": "Batch örnek adresleri."
+    },
+    {
+      "id": "L011",
+      "from_operation": "O31",
+      "to_operation": "O06",
+      "source_field": "image.source",
+      "target_field": "image.source",
+      "condition": "train",
+      "description": "Decode edilen train karesi."
+    },
+    {
+      "id": "L012",
+      "from_operation": "O31",
+      "to_operation": "O05",
+      "source_field": "image.source",
+      "target_field": "image.source",
+      "condition": "eval_or_no_augmentation",
+      "description": "Deterministik eval veya augmentation kapalı."
+    },
+    {
+      "id": "L013",
+      "from_operation": "O06",
+      "to_operation": "O05",
+      "source_field": "image.augmented",
+      "target_field": "image.augmented",
+      "condition": "train",
+      "description": "Artırılmış train karesi."
+    },
+    {
+      "id": "L014",
+      "from_operation": "O05",
+      "to_operation": "O05",
+      "source_field": "image.stats",
+      "target_field": "image.stats",
+      "condition": "fit_to_transform_same_recipe",
+      "description": "Fit çıktısını sonraki karelerde reuse."
+    },
+    {
+      "id": "L015",
+      "from_operation": "O05",
+      "to_operation": "O27",
+      "source_field": "image.tensor",
+      "target_field": "image.tensor",
+      "condition": "always",
+      "description": "Slice örnekleri batch halinde birleştirilir."
+    },
+    {
+      "id": "L016",
+      "from_operation": "O15",
+      "to_operation": "O27",
+      "source_field": "batch.sample_refs",
+      "target_field": "batch.sample_refs",
+      "condition": "always",
+      "description": "CHW, örnek ID ve hedef sırası."
+    },
+    {
+      "id": "L017",
+      "from_operation": "O27",
+      "to_operation": "O28",
+      "source_field": "batch.X",
+      "target_field": "batch.X",
+      "condition": "always",
+      "description": "Train, val ve test aynı girdi arayüzü."
+    },
+    {
+      "id": "L021",
+      "from_operation": "O20",
+      "to_operation": "O05",
+      "source_field": "plan.preprocess",
+      "target_field": "plan.preprocess",
+      "condition": "transfer",
+      "description": "Hazır ağırlık reçetesi."
+    },
+    {
+      "id": "L019",
+      "from_operation": "O12",
+      "to_operation": "O13",
+      "source_field": "plan.layers",
+      "target_field": "plan.layers",
+      "condition": "always",
+      "description": "Ağırlık fan ve boyutları."
+    },
+    {
+      "id": "L025",
+      "from_operation": "O13",
+      "to_operation": "O28",
+      "source_field": "weights.theta",
+      "target_field": "weights.theta",
+      "condition": "scratch_start",
+      "description": "Başlangıç ağırlıkları."
+    },
+    {
+      "id": "L028",
+      "from_operation": "O11",
+      "to_operation": "O08",
+      "source_field": "fwd.bn_trace",
+      "target_field": "fwd.bn_trace",
+      "condition": "main_blocks",
+      "description": "Affined BN çıkışı aktivasyona."
+    },
+    {
+      "id": "L030",
+      "from_operation": "O07",
+      "to_operation": "O08",
+      "source_field": "fwd.logits",
+      "target_field": "fwd.logits",
+      "condition": "neuron_probe",
+      "description": "Tek nöron affine → aktivasyon."
+    },
+    {
+      "id": "L031",
+      "from_operation": "O08",
+      "to_operation": "O10",
+      "source_field": "fwd.activation",
+      "target_field": "fwd.activation",
+      "condition": "always",
+      "description": "Aktivasyon haritası pooling girdisi."
+    },
+    {
+      "id": "L033",
+      "from_operation": "O10",
+      "to_operation": "O07",
+      "source_field": "fwd.head_input",
+      "target_field": "fwd.head_input",
+      "condition": "micro",
+      "description": "Mikroda GAP vektörü doğrudan başlığa."
+    },
+    {
+      "id": "L035",
+      "from_operation": "O18",
+      "to_operation": "O07",
+      "source_field": "fwd.head_input",
+      "target_field": "fwd.head_input",
+      "condition": "always",
+      "description": "GAP sonrası başlık girdisi."
+    },
+    {
+      "id": "L038",
+      "from_operation": "O07",
+      "to_operation": "O14",
+      "source_field": "fwd.logits",
+      "target_field": "fwd.logits",
+      "condition": "always",
+      "description": "Dense logits → CE ve olasılık."
+    },
+    {
+      "id": "L041",
+      "from_operation": "O07",
+      "to_operation": "O16",
+      "source_field": "fwd.affine_trace",
+      "target_field": "fwd.affine_trace",
+      "condition": "always",
+      "description": "Başlık girdi/çıktı/ağırlık bilgisi."
+    },
+    {
+      "id": "L032",
+      "from_operation": "O10",
+      "to_operation": "O10",
+      "source_field": "fwd.pooled",
+      "target_field": "fwd.pooled",
+      "condition": "last_block_to_gap",
+      "description": "Son havuz haritası GAP girdisi."
+    },
+    {
+      "id": "L034",
+      "from_operation": "O28",
+      "to_operation": "O18",
+      "source_field": "fwd.gap",
+      "target_field": "fwd.gap",
+      "condition": "always",
+      "description": "Ana ağ/transfer GAP → dropout/identity."
+    }
+  ],
+  "visualization_requirements": [
+    {
+      "id": "V02",
+      "mechanism_ids": [
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "M13"
+      ],
+      "requirement": "Girdi–katman–kanal–pencere bağlı görsel uzamında gez. Etkin hücre, seçilen operandlar, toplam, bias, sonuç ve bağlı kanal/çıktı eşzamanlı işaretlenir. Küçük örnekte bütün değerler, büyük örnekte seçili pencere ve katmanın gerçek shape/MAC değerleri. Aktivasyon ve BN için eğri/mod karşılaştırması.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "S04 (0,0,0) penceresinde iki kanal ve bias −1.5 çıktısına bağlanır; S05 train ve eval görünümünde running state farkı seçilebilir."
+    },
+    {
+      "id": "V06",
+      "mechanism_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "M13",
+        "M14",
+        "M15",
+        "M16",
+        "M17",
+        "M18",
+        "M19",
+        "M20",
+        "M21",
+        "M22",
+        "M23",
+        "M24",
+        "M25",
+        "M26"
+      ],
+      "requirement": "Simülasyon akışı tek adım, duraklat, hız seçimi, geçmişi inceleme ve yeni branch ile tekrar üretimi destekler. Ekran yalnız dekoratif animasyonla değer üretmez. Bağlar, gerçek tensör ve durum sürümlerine işaret eder. Görsel tema ve benzetme serbesttir.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "Geri gitme veya hücre seçme yeni eğitim adımı tetiklemez. Parametre düzenlemesi yeni branch açar ve yeni hesap bitene kadar eski sonuç güncel görünmez."
+    },
+    {
+      "id": "V01",
+      "mechanism_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06"
+      ],
+      "requirement": "Orijinal görüntü, grup, etiket/review kararı, split, augment ve tensör aynı sample_id yolunda seçilebilir. Bir splitteki örnekler ve çakışan bileşenler renk yanında metin veya desenle de kodlanır.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "S01 kopya bağlantısı iki grubu karşı bölmelerde tutmaya çalışırsa akış durur; S02 RGB ve shape izleri seçilebilir."
+    }
+  ],
+  "events": [
+    {
+      "id": "E01",
+      "name": "Senaryo yükle",
+      "trigger": "ui_scenario_select",
+      "operation_ids": [],
+      "effect": "Senaryo modu, başlangıç portları ve beklenen veri durumunu bağla."
+    },
+    {
+      "id": "E03",
+      "name": "Tek adım veya sonraki işlem",
+      "trigger": "ui_step_or_play_tick",
+      "operation_ids": [
+        "O01",
+        "O02",
+        "O03",
+        "O04",
+        "O05",
+        "O06",
+        "O07",
+        "O08",
+        "O09",
+        "O10",
+        "O11",
+        "O12",
+        "O13",
+        "O14",
+        "O15",
+        "O16",
+        "O17",
+        "O18",
+        "O20",
+        "O21",
+        "O24",
+        "O25",
+        "O27",
+        "O28",
+        "O29",
+        "O31"
+      ],
+      "effect": "Aktif senaryonun sırasını izler. Bir sonraki gözlenebilir hesap veya durum değişimini snapshot yap."
+    },
+    {
+      "id": "E11",
+      "name": "Parametre veya deneme dalını değiştir",
+      "trigger": "ui_parameter_edit",
+      "operation_ids": [],
+      "effect": "Geçerli ayarı koru, yeni branch oluştur ve etkilenen downstream cache’i geçersiz kıl. Test sonucu aynı protokolde değişmez."
+    },
+    {
+      "id": "E13",
+      "name": "Geçmiş/sayı inceleme",
+      "trigger": "ui_timeline_seek_or_select",
+      "operation_ids": [],
+      "effect": "Geçmiş snapshot, pencere, kanal, ağırlık veya hata kaydını salt okunur göster.",
+      "state_policy": "Q02–Q08: yalnız cursor ve selected; yürütme durumu değişmez."
+    },
+    {
+      "id": "E15",
+      "name": "Sıfırlama",
+      "trigger": "ui_reset",
+      "operation_ids": [],
+      "effect": "Varsayılan senaryo girdileri ve RNG ile yeni branch. Geçmiş salt okunur kalır.",
+      "state_policy": "Yeni branch ve ilk senaryo durumu çözülür. Zorunlu girdi eksikse Q01, aksi halde Q02."
+    }
+  ],
+  "states": [
+    {
+      "id": "Q00",
+      "name": "Senaryo seçimi",
+      "terminal": false,
+      "description": "Senaryo ve data mode yüklenecek.",
+      "transitions": [
+        {
+          "event_id": "E01",
+          "target_state_id": "Q01",
+          "condition": "Gerekli girdiler eksik"
+        },
+        {
+          "event_id": "E01",
+          "target_state_id": "Q02",
+          "condition": "Fixture/analitik hazır veya canlı girdiler bağlı"
+        }
+      ]
+    },
+    {
+      "id": "Q01",
+      "name": "Girdi bekliyor",
+      "terminal": false,
+      "description": "Model ağırlığı veya resim/manifest eksik.",
+      "transitions": [
+        {
+          "event_id": "E02",
+          "target_state_id": "Q02",
+          "condition": "Tüm zorunlu girdiler doğrulandı"
+        },
+        {
+          "event_id": "E01",
+          "target_state_id": "Q01",
+          "condition": "Başka senaryonun girdisi eksik"
+        },
+        {
+          "event_id": "E01",
+          "target_state_id": "Q02",
+          "condition": "Başka senaryo hazır"
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "name": "Hazır",
+      "terminal": false,
+      "description": "İlk işlemin tüm portları çözüldü, test lock true.",
+      "transitions": [
+        {
+          "event_id": "E03",
+          "target_state_id": "Q03",
+          "condition": "Eğitim/analitik/dataset adımı"
+        },
+        {
+          "event_id": "E10",
+          "target_state_id": "Q06",
+          "condition": "S13 bağımsız replay ve eşlenmiş sabit protokol"
+        },
+        {
+          "event_id": "E10",
+          "target_state_id": "Q04",
+          "condition": "S10 epoch fixture başlat"
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "name": "İşlem veya eğitim yürütülüyor",
+      "terminal": false,
+      "description": "Geçerli forward sürümünde adımlar işler.",
+      "transitions": [
+        {
+          "event_id": "E03",
+          "target_state_id": "Q03",
+          "condition": "Sırada adım var"
+        },
+        {
+          "event_id": "E04",
+          "target_state_id": "Q03",
+          "condition": "Optimizer transaction tamamlandı"
+        },
+        {
+          "event_id": "E05",
+          "target_state_id": "Q04",
+          "condition": "Canlı epoch tamamlandı"
+        },
+        {
+          "event_id": "E03",
+          "target_state_id": "Q08",
+          "condition": "Yerel senaryo tamamlandı"
+        },
+        {
+          "event_id": "E11",
+          "target_state_id": "Q02",
+          "condition": "Yeni branch doğrulandı"
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "name": "Sonuç incelemesi",
+      "terminal": false,
+      "description": "Geçmiş, sonuç ve yerel trace okunabilir.",
+      "transitions": [
+        {
+          "event_id": "E11",
+          "target_state_id": "Q02",
+          "condition": "Analitik/val değişkeniyle yeni branch veya yeni protokol"
+        },
+        {
+          "event_id": "E01",
+          "target_state_id": "Q01",
+          "condition": "Başka senaryonun girdisi eksik"
+        },
+        {
+          "event_id": "E01",
+          "target_state_id": "Q02",
+          "condition": "Başka senaryo hazır"
+        }
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "id": "CONV_STRIDE",
+      "scope": "S04/S07 veya scratch model branch",
+      "type": "positive_int_pair",
+      "default": [
+        1,
+        1
+      ],
+      "domain": "Her eksen ≥1 ve çıktı boyutu geçerli",
+      "affects_operation_ids": [
+        "O09",
+        "O10",
+        "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "CONV_PADDING",
+      "scope": "analitik veya scratch model branch",
+      "type": "nonnegative_int_pair",
+      "default": [
+        0,
+        0
+      ],
+      "domain": "Her eksen ≥0; S06 model default [1,1]",
+      "affects_operation_ids": [
+        "O09",
+        "O10",
+        "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "CONV_DILATION",
+      "scope": "analitik veya scratch model branch",
+      "type": "positive_int_pair",
+      "default": [
+        1,
+        1
+      ],
+      "domain": "Her eksen ≥1 ve pencere girişe oturmalı",
+      "affects_operation_ids": [
+        "O09",
+        "O10",
+        "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "CONV_GROUPS",
+      "scope": "mimari keşif branch",
+      "type": "positive_int",
+      "default": 1,
+      "domain": "Cin ve Cout böleni",
+      "affects_operation_ids": [
+        "O09",
+        "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "FLIP_PROBABILITY",
+      "scope": "train augmentation",
+      "type": "float",
+      "default": 0.5,
+      "domain": [
+        0,
+        1
+      ],
+      "affects_operation_ids": [
+        "O06",
+        "O31"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "BRIGHTNESS_RANGE",
+      "scope": "train augmentation",
+      "type": "positive_float_pair",
+      "default": [
+        0.9,
+        1.1
+      ],
+      "domain": "0 < lo ≤ hi",
+      "affects_operation_ids": [
+        "O06"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "ACTIVATION",
+      "scope": "analitik/mimari branch",
+      "type": "enum",
+      "default": "relu",
+      "domain": [
+        "relu",
+        "leaky_relu",
+        "sigmoid",
+        "tanh"
+      ],
+      "affects_operation_ids": [
+        "O08",
+        "O12",
+        "O13",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "SEED",
+      "scope": "koşu, augmentation, bootstrap",
+      "type": "nonnegative_int",
+      "default": 17,
+      "domain": "Sabit RNG algoritması + seed",
+      "affects_operation_ids": [
+        "O04",
+        "O06",
+        "O13",
+        "O15",
+        "O24",
+        "O26"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "POOL_KIND",
+      "scope": "analitik/mimari branch",
+      "type": "enum",
+      "default": "max",
+      "domain": [
+        "max",
+        "average",
+        "gap"
+      ],
+      "affects_operation_ids": [
+        "O10",
+        "O12",
+        "O28"
+      ],
+      "mutability": "new_branch"
+    }
+  ],
+  "objects": [
+    {
+      "id": "task",
+      "name": "Görev ve kaynak",
+      "kind": "data",
+      "lifetime": "dataset_version",
+      "fields": {
+        "class_map": "map<int,string>",
+        "capture_plan": "CapturePlan",
+        "raw": "RawSample[]",
+        "candidates": "LabelCandidate[]"
+      },
+      "record_contracts": {
+        "RawSample": {
+          "sample_id": "stable string",
+          "rgb_source_id": "local ref or fixture",
+          "physical_part_id": "group string",
+          "capture_session": "string",
+          "camera": "string",
+          "timestamp": "ISO-8601",
+          "lighting": "string",
+          "source": "string",
+          "content_hash": "digest"
+        }
+      }
+    },
+    {
+      "id": "data",
+      "name": "Sürümlü manifest",
+      "kind": "data",
+      "lifetime": "dataset_version",
+      "fields": {
+        "accepted": "CuratedSample[]",
+        "quality_log": "QualityDecision[]",
+        "near_edges": "GroupEdge[]",
+        "split": "SplitManifest",
+        "audit": "SplitAudit",
+        "train_profile": "ClassCounts"
+      },
+      "record_contracts": {
+        "CuratedSample": {
+          "sample_id": "RawSample reference",
+          "truth": "class_id",
+          "group_id": "connected component id",
+          "quality": "accepted"
+        },
+        "SplitManifest": {
+          "dataset_version": "id",
+          "split_version": "id",
+          "members": "map<train|val|test,SampleRef[]>",
+          "group_members": "map<group_id,SampleRef[]>",
+          "seed": "int",
+          "strategy": "enum",
+          "disjoint_verified": "bool"
+        }
+      }
+    },
+    {
+      "id": "image",
+      "name": "Örnek görüntü ve piksel izi",
+      "kind": "data",
+      "lifetime": "sample_revision",
+      "fields": {
+        "source": "RGBSource",
+        "augmented": "RGBImage",
+        "augment_trace": "AugmentTrace",
+        "tensor": "Tensor<float,C,H,W>",
+        "preprocess_trace": "PixelTrace",
+        "stats": "ChannelStats"
+      }
+    },
+    {
+      "id": "batch",
+      "name": "Epoch ve mini-batch",
+      "kind": "data",
+      "lifetime": "run_epoch",
+      "fields": {
+        "plan": "BatchPlan",
+        "sample_refs": "SampleRef[]",
+        "targets": "Tensor<int,N>",
+        "X": "Tensor<float,N,C,H,W>",
+        "batch_index": "int",
+        "global_step": "int",
+        "active_window": "ReductionAccumulator",
+        "epoch_summary": "EpochMetrics",
+        "sampler_config": "SamplerPolicy"
+      },
+      "record_contracts": {
+        "BatchPlan": {
+          "epoch": "one_based index",
+          "split": "train | val | test",
+          "size": "positive int",
+          "ordered_sample_refs": "ordered list",
+          "cursor": "0-based index",
+          "drop_last": "bool"
+        },
+        "ReductionAccumulator": {
+          "numerator": "sum of unreduced weighted losses",
+          "denominator": "actual example count or actual sum of class weights",
+          "gradient_sum": "numerator gradients",
+          "window_complete": "bool"
+        }
+      }
+    },
+    {
+      "id": "weights",
+      "name": "Ağırlık ve running istatistik",
+      "kind": "model",
+      "lifetime": "weights_version",
+      "fields": {
+        "theta": "ParameterMap",
+        "bn": "BNBufferMap",
+        "optimizer": "OptimizerBuffers",
+        "version": "int",
+        "pending": "UpdateTransaction",
+        "config": "TrainingConfig"
+      },
+      "record_contracts": {
+        "UpdateTransaction": {
+          "id": "run/epoch/window/forward_version",
+          "old_version": "int",
+          "new_version": "int",
+          "weights": "ParameterMap",
+          "bn": "BNBufferMap",
+          "optimizer": "OptimizerBuffers",
+          "ready": "bool"
+        },
+        "OptimizerBuffers": {
+          "per_parameter_step": "map<parameter,int>",
+          "momentum": "optional map",
+          "adam_first": "optional map",
+          "adam_second": "optional map",
+          "scheduler": "SchedulerState",
+          "lr_groups": "float[]"
+        }
+      }
+    },
+    {
+      "id": "fwd",
+      "name": "İleri yön izi",
+      "kind": "trace",
+      "lifetime": "forward_revision",
+      "fields": {
+        "conv": "Tensor<float,N,C,H,W>",
+        "activation": "ActivationTrace",
+        "pooled": "Tensor<float,N,C,H,W>",
+        "gap": "Tensor<float,N,C>",
+        "head_input": "Tensor<float,N,C>",
+        "bn_trace": "BNTrace",
+        "bn_pending": "BNBufferMap",
+        "layers": "LayerTrace[]",
+        "logits": "Tensor<float,N,K>",
+        "affine_trace": "AffineTrace",
+        "targets": "TargetDistributionOrIds",
+        "receptive_field": "RFTrace",
+        "dropout_trace": "MaskTrace"
+      },
+      "record_contracts": {
+        "LayerTrace": {
+          "layer_id": "id from plan",
+          "op_id": "operation id",
+          "sample_ids": "ordered sample ids",
+          "weight_version": "int",
+          "input_refs": "tensor addresses",
+          "output_ref": "tensor address",
+          "local_cache": "mask, indices, normalization or affine data as applicable",
+          "ready": "bool"
+        }
+      }
+    }
+  ]
+}

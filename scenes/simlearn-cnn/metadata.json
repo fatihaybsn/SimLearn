@@ -1,0 +1,5 @@
+{
+  "title": "SimLearn · CNN",
+  "description": "Veri kökeni ve gruplu bölme (S01) ile konvolüsyon (S04) aynı üç boyutlu sahnededir. G genel görünüm, F seçili mekanizmaya odaklan, N tek adım. Oynatma Scenie Keşfet bölümünde.",
+  "tags": ["simlearn", "cnn", "convolution", "three-dimensional"]
+}
