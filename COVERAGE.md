@@ -199,6 +199,15 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O24 · V06 | [Grup bootstrap](scenes/simlearn-cnn/engine/error-analysis.js) seed 17 ile 1.000 tam grup replacement, doğrusal yüzdelik ve tanımsız tekrar sayımı. S13 accuracy [.69,.90]. [G19 testleri](tests/g19.test.mjs) grup çift katkısını, satırsız girdinin reddini ve test değişmezliğini doğrular. |
 | E01/E03/E11/E13/E15 · O01 | [3B hata istasyonu](scenes/simlearn-cnn/world/error-view.js) hücre kayıtları, metadata ve grup dağılımı. [Hata dalı](scenes/simlearn-cnn/state/error-run.js) ayrı yeni çekim taslağı yayımlar. Gerçek dosya varsa aynı split kimliğiyle gösterilir. |
 
+### G20 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| S06/S09 · O31/O05/O15/O27/O28 · V01–V03 | [CPU giriş motoru](backend/preprocess.py) dosya SHA/EXIF, triangle-centers, train-only normalize, ayrı seed alanında train augmentation ve deterministic sampler. [CNN](backend/cnn.py) S06 conv→BN→ReLU→pool→GAP→3 logit ve S09 AdamW. |
+| O14/O16/O17/O29 · E03/E05/E06 · V03/V06 | [Python runtime](backend/runtime.py) autograd, gerçek pencere, loss, gradyan, θ ve running BN. Hazırlık ayrı, exact revision ve token ile atomik commit ve idempotent retry. O30 val ve O19 best/tie/patience. |
+| O26/O22 · E07/E08/E09/E14 · V04/V06 | Epoch sonu CPU resume, SHA ve tam sözleşme guard'ı, yeni geçmiş dalı. Kilitli test before/after digest ve O23/O25 tüketimi. [CPU testleri](tests/live/runtime.mjs) trace sayısal paritesi, aynı devam, form ve timeout/iptal/retry. |
+| G20 normal giriş · E01/E03/E11/E13/E15 | [Köprü](scripts/live-bridge.mjs) yerel aynı-origin JSON işlemleri. [3B eğitim alanı](scenes/simlearn-cnn/world/live-view.js) canlı hacim, pencere ve eğitim/val/test durumları. Servissiz normal Scenie açılışı desteklenir. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

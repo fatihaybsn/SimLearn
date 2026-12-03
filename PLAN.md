@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G19 tamamlandı. G20, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G20 tamamlandı. G21, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -315,6 +315,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Ortak iz şemasında canlı decode/fit, S06 topolojisi, autograd backward, AdamW ve val/test. Seed 17, batch 32, accumulation 1, LR .001, weight decay .01 yalnız conv/head ağırlıkları, scheduler none, en çok 20 epoch ve early stop. Olay başına ilerleyen yerel köprü ve atomik arka uç transaction.
 - **3B, kontrol ve bağ** · Analitik, fixture ve canlı yollar ortak adresleme/geometri kullanır. Yerel veri bağlama, eksik port, işlem durumu, gerçek pencere ve gradient, batch/epoch, immutable eval, restart ve resume.
 - **Kabul** · Otomatik test için analitik küçük dosya kümesiyle alım→train→val→kilitle→test, açık analitik köken. PyTorch–JS küçük sayısal çapraz test, no-grad/digest, timeout/iptal/retry ve canlı servissiz açılış. Saha kabulü G22.
+
+**G20 uygulama kaydı.** `simlearn-cpu-v1` PyTorch 2.8.0 CPU float32, tek iş parçacığı ve deterministik işlemler kullanır. O31, O05 ve S06/S09 uygulaması backend'de, Scenie aynı-origin köprüden hazırlanmış adayı alır. O29 önceki sürüm ve token doğrulanınca θ, BN, AdamW ve sayaçları tek commit'te yayımlar. E14 CPU resume aynı veri, split, reçete ve ortamda yeni sahne dalı açar. E07–E09 aynı readonly modeli eval/no-grad ve test sonu digest ile denetler. S02 geometrisinden analitik QA ve bağlanmış gerçek holdout yolları ayrı köken taşır.
 
 ### G21 · Transfer planı ve ResNet18 yürütücüsü
 

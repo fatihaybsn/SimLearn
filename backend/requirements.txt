@@ -1,0 +1,2 @@
+torch==2.8.0+cpu
+Pillow==11.3.0

@@ -9,7 +9,9 @@
   "scripts": {
     "start": "node scripts/scenie.mjs show scenes/simlearn-cnn --no-open",
     "test": "node --test",
-    "validate": "node scripts/scenie.mjs validate"
+    "validate": "node scripts/scenie.mjs validate",
+    "start:live": "node scripts/live.mjs",
+    "test:live": "node --test tests/live/runtime.mjs"
   },
   "dependencies": {
     "scenie": "0.1.2",

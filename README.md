@@ -1,6 +1,6 @@
 # SimLearn
 
-SimLearn, bir CNN görüntü sınıflandırıcısının çalışma mekanizmalarını Scenie ve Three.js ile keşfedilebilir bir 3B ortamda gösterir. G01–G19 tamamlandı. Geliştirme durumu [PROGRESS.md](PROGRESS.md) içinde.
+SimLearn, bir CNN görüntü sınıflandırıcısının çalışma mekanizmalarını Scenie ve Three.js ile keşfedilebilir bir 3B ortamda gösterir. G01–G20 tamamlandı. Geliştirme durumu [PROGRESS.md](PROGRESS.md) içinde.
 
 ## Kurulum ve çalıştırma
 
@@ -18,6 +18,24 @@ npm start
 Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç ve **Explore** sekmesine geç. Son tamamlanan aşamaya [hata dilimleri ve grup belirsizliği görünümünden](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=errors) doğrudan erişebilirsin. Tarayıcı WebGL 2 desteklemeli.
 
 `npm ci`, Scenie ve Three.js sürümlerini kilit dosyasından kurar. Komutlar projeye ait geçici Scenie yapılandırmasını kullanır. Varsayılan port 3471. Başka bir port kullanmak için `npm start` öncesinde ortamda `SIMLEARN_PORT` değerini ayarla ve tarayıcı adresini güncelle.
+
+## PyTorch CPU ile canlı çalışma
+
+Python 3.12 ile bir sanal ortam aç. CPU bağımlılıklarını yükle ve yerel köprülü Scenie girişini başlat.
+
+```sh
+python -m venv .venv
+# Linux ve macOS
+source .venv/bin/activate
+# Windows PowerShell için .venv\Scripts\Activate.ps1 kullan
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r backend/requirements.txt
+npm run test:live
+npm run start:live
+```
+
+[Canlı CNN görünümünde](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=live) **Explore** sekmesini aç. Analitik QA dalı S02 geometrisinden türetilmiş JPEG/PNG sözleşmesini CPU motorunda yürütür. Yerel veri için önce **Veri kökeni** ve **Gruplu bölme** alanlarından manifest, görüntüler ve holdout yayımla. Canlı eğitimde bir adım adayı hazırlar, sonraki adım commit eder. Epoch sonunda JSON checkpoint indirilebilir ve E14 ile aynı veri, split, reçete ve ortamda geri yüklenebilir.
+
+Varsayılan Python komutu `python3`. Başka yorumlayıcı için `SIMLEARN_PYTHON` değerini ver. `npm start` analitik ve temsili sahneleri Python olmadan açar. Aynı portta `npm start` ve `npm run start:live` için ayrı çalışma oturumları gerekir.
 
 ## Bulut çalışma alanı
 

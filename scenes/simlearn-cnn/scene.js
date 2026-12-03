@@ -13,6 +13,9 @@ import { createBackwardRun } from './state/backward-run.js';
 import { createOptimizerRun } from './state/optimizer-run.js';
 import { createTrainingRun } from './state/training-run.js';
 import { createImbalanceRun } from './state/imbalance-run.js';
+import { createLiveRun } from './state/live-run.js';
+import { localLiveInputs } from './state/live-data.js';
+import { buildLiveView } from './world/live-view.js';
 import { createErrorRun } from './state/error-run.js';
 import { buildErrorView } from './world/error-view.js';
 import { createInferenceRun } from './state/inference-run.js';
@@ -85,18 +88,28 @@ const optimizer=buildOptimizerView(scene,design);
 const trainingRun=createTrainingRun(splitRun.outputPort,backboneRun.outputPort,imbalanceRun.samplerPort,()=>validationRun.stopPort());
 const training=buildTrainingView(scene,design);
 const imbalance=buildImbalanceView(scene,design);
-const metricRun=createMetricRun(()=>inferenceRun.outputPort());
+let testSource='inference';
+const metricRun=createMetricRun(testRows);
 const metrics=buildMetricView(scene,design);
 const validationRun=createValidationRun(backboneRun.validationInputs,splitRun.outputPort);
 const validation=buildValidationView(scene,design);
-const calibrationRun=createCalibrationRun(validationRun.outputPort,()=>inferenceRun.outputPort());
+const calibrationRun=createCalibrationRun(validationRun.outputPort,testRows);
 const calibration=buildCalibrationView(scene,design);
 const checkpointRun=createCheckpointRun(validationRun.outputPort);
 const checkpoint=buildCheckpointView(scene,design);
 const inferenceRun=createInferenceRun({getSelection:validationRun.outputPort,getLive:liveTestInputs});
 const inference=buildInferenceView(scene,design);
-const errorRun=createErrorRun(inferenceRun.outputPort,metricRun.cellPort);
+const errorRun=createErrorRun(testRows,metricRun.cellPort);
 const errors=buildErrorView(scene,design);
+const liveRun=createLiveRun({
+  getLocal:()=>localLiveInputs(splitRun.outputPort(),imageFile),
+  notify:()=>{if(mode==='live'&&!lifetime.signal.aborted)refresh();},
+});
+const live=buildLiveView(scene,design);
+
+function testRows(){
+  return testSource==='live'?(liveRun.outputPort()??inferenceRun.outputPort()):inferenceRun.outputPort();
+}
 
 function liveTestInputs(){
   const split=splitRun.outputPort()?.split,rgbPort=rgbRun.outputPort();
@@ -120,8 +133,8 @@ function liveTestInputs(){
 }
 const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
   backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun,imbalance:imbalanceRun,metrics:metricRun,
-  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun,errors:errorRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference,errors};
+  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun,errors:errorRun,live:liveRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference,errors,live};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -142,6 +155,8 @@ function filteredGroups(data) {
 
 function refresh({ render = true } = {}) {
   frame = activeRun().frame();
+  if(!frame.historical&&frame.snapshot.type==='test'&&mode==='live')testSource='live';
+  if(!frame.historical&&frame.snapshot.state==='Q08'&&mode==='inference'&&inferenceRun.outputPort())testSource='inference';
   const view={ ...frame,mode,filters };
   if (mode==='intake') {
     view.visibleGroups=filteredGroups(frame.data);
@@ -172,7 +187,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible,inferenceVisible,errorVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible,inferenceVisible,errorVisible,liveVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -195,6 +210,7 @@ const session = {
     calibration.detailAt(calibrationVisible);
     inference.detailAt(inferenceVisible);
     errors.detailAt(errorVisible);
+    live.detailAt(liveVisible);
   },
   targets() {
     if (mode!=='convolution') return activeWorld().targets();
@@ -339,6 +355,14 @@ const session = {
     elapsed=0;
     refresh();
   },
+  startLive(config) {
+    elapsed=0;
+    return liveRun.start(config);
+  },
+  sealLive:()=>liveRun.seal(),
+  testLive:()=>liveRun.test(),
+  saveLive:()=>liveRun.save(),
+  restoreLive:envelope=>liveRun.restore(envelope),
   configureErrors(config) {
     errorRun.configure(config);
     elapsed=0;
@@ -452,6 +476,7 @@ checkpoint.paint(checkpointRun.frame());
 calibration.paint(calibrationRun.frame());
 inference.paint(inferenceRun.frame());
 errors.paint(errorRun.frame());
+live.paint(liveRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -468,9 +493,11 @@ export function applyParams(values, change) {
 }
 
 export function update(_time,dt) {
-  if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q05','Q08'].includes(frame.snapshot.state)) return;
+  const waiting=frame.snapshot.state==='Q05'&&!(mode==='live'&&frame.snapshot.data?.phase==='boundary');
+  if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || mode==='live'&&frame.error ||
+    waiting || ['Q01','Q08'].includes(frame.snapshot.state)) return;
   const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
-    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94,errors:.94}[mode];
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94,errors:.94,live:.72}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -504,6 +531,8 @@ export function dispose() {
   calibration.dispose();
   inference.dispose();
   errors.dispose();
+  live.dispose();
+  liveRun.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

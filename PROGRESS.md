@@ -26,8 +26,8 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G17 | O25 temperature fit, reliability/ECE, coverage ve L059 val politika taslağı. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G18 | O26 protokol fingerprint'i, O22 etiketsiz çıkarım, kilitli S10/S13 replay ve O23/O25 raporu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G19 | O24 hata kayıtları, kamera/ışık/grup dilimleri ve bootstrap. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G20 | PyTorch CPU scratch CNN ve Scenie canlı köprüsü. |
-| Başlanmadı | G21 | G20 kabulünden sonra transfer katmanına geç. |
+| Tamamlandı | G20 | PyTorch CPU scratch CNN, Scenie köprüsü, atomik çalışma ve kilitli test. Motor, CLI, CPU ve Chromium etkileşim kabulü geçti. |
+| Sırada | G21 | ResNet18 transfer planı, iki faz ve ağırlık guard'ı. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
@@ -199,9 +199,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E13/E15. Eksik L065/L067, seçilen örnek ve çekim koşulu, sıra 1 ve 1000, kamera B filtresi, yeni taslak, 4× hız, genel/yakın ve geçmiş. [1366×768 bootstrap](tests/evidence/g19-bootstrap.png), [genel](tests/evidence/g19-genel.png) ve [1920×1080 dilim](tests/evidence/g19-dilim.png). Yerleşim kontrolü sırasında 120 kare SwiftShader yakın 3,4 FPS (p95 792,8 ms), genel 8,1 FPS (p95 208,3 ms). GPU hedefi açık.
 - **Bağ ve sınır** · E11 ayrı çekim taslağı oluşturur ve yeni değerlendirme protokolünü gerektirir. Kilitli test fingerprint'i, matris ve tahminler değişmedi. Temsili kayıtlar için gerçek kare bağlı değildir. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
 
+### G20 · Uygulama ve kabul kanıtı
+
+- **Motor ve ortam** · `npm test` 117/117. `npm run test:live` 4/4, Python 3.12.14, PyTorch 2.8.0+cpu, Pillow 11.3.0, float32, tek iş parçacığı ve deterministik CPU. S02 geometrisinin PNG QA örnekleriyle 64×64 train-only fit, JS referans kanal ortalaması mutlak 1e−4, O09 bağımsız çarpım toplamı mutlak 2e−6. Train→val→resume→test fiilen çalıştı.
+- **Durum ve portlar** · E03/E05/E06 ve O29 ayrı prepare/commit, idempotent commit, eski/yanlış token reddi, son batch, aynı next sampler/augmentation/AdamW/BN trace. E14 checkpoint SHA ve tam sözleşme denetimi. E07/E08/E09 kilit, eğitimin dışındaki gerçek etiket eşlemesi, 0 update, sabit digest, L064/L066 raporları. Ayrık grup, hash, timeout ve iptal/retry denetlendi. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, 1366×768 ve 1920×1080. Analitik QA PNG alımı, O05 train fit, duraklatmada hazırlanan adımın aynı snapshot’ta kalması, ayrı O29 commit, katman ve pencere operandı, val, JSON indirme, E14, E07/E08/E09 ve O23 bağlandı. Servissiz giriş canlı eksikliği bildirdi ve analitik sahne açıldı. [CPU eğitim](tests/evidence/g20-train.png), [genel](tests/evidence/g20-genel.png), [val](tests/evidence/g20-validation.png) ve [test](tests/evidence/g20-test.png). 120 kare SwiftShader yakın 4,7 FPS (p95 502,7 ms), genel 6,6 FPS (p95 282,9 ms). GPU hedefi açık.
+- **Aşama sınırı** · QA girdileri analitik kökenlidir. Bağlı holdout yolu beklenen manifest ve yerel kareleri doğrular. Gerçek saha veri, cihaz ve test skoru kabulü G22'de AÇ01 sağlandığında yapılır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G20. S09 ve S06 için PyTorch CPU scratch motoru, aynı-origin yerel köprü, atomik hazırlık/commit, Scenie canlı izleri, train→val→checkpoint→kilitli test ve timeout/retry/iptal testlerini geliştir. Gerçek saha sonuçları G22'de onaylı veriye bağlı.
+- `simlearn/remaining-stages` dalında sıradaki aşama G21. M20/O20 S11'e göre ResNet18 residual planını, resmi IMAGENET1K_V1 reçetesini, iki fazın head/layer4 LR gruplarını ve frozen BN/optimizer state geçişini Scenie ile doğrula. Gerçek saha karşılaştırması G23'e bağlı.
 
 ## Açık konular
 
