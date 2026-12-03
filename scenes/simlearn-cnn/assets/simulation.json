@@ -471,6 +471,41 @@
       "variant_inputs": {
         "S12": "İzlenebilir CE reduction paneli, örnek unreduced loss’larını ve hard targetları doğrudan kullanır; olasılık/logit beklenmez."
       }
+    },
+    {
+      "id": "O16",
+      "name": "Geri yayılımı yürüt",
+      "mechanism_ids": [
+        "M16"
+      ],
+      "reads": [
+        "fwd.layers",
+        "fwd.affine_trace",
+        "fwd.activation",
+        "fwd.bn_trace",
+        "fwd.receptive_field",
+        "fwd.dropout_trace",
+        "loss.dlogits",
+        "weights.theta",
+        "weights.version",
+        "plan.trainable"
+      ],
+      "writes": [
+        "bwd.grads",
+        "bwd.tensor_grads",
+        "bwd.clip_trace",
+        "batch.active_window"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Aktif forward grafiğine sorumlulukları yay.",
+        "Micro contributions ile accumulation durumu üret.",
+        "Window kapanırsa doğru reduction uygula ve varsa clip et."
+      ],
+      "guard": [
+        "İz ve ağırlık sürümü aynı.",
+        "Açık accumulation penceresinde gradyanı optimizer’a hazır işaretleme. Düşük hassasiyet seçilirse clipping öncesi grad unscale dahil edilir."
+      ]
     }
   ],
   "connections": [
@@ -815,6 +850,33 @@
       "target_field": "loss.dlogits",
       "condition": "train",
       "description": "Aynı forward version için zincir başlangıcı."
+    },
+    {
+      "id": "L042",
+      "from_operation": "O18",
+      "to_operation": "O16",
+      "source_field": "fwd.dropout_trace",
+      "target_field": "fwd.dropout_trace",
+      "condition": "train_dropout",
+      "description": "Dropout maskesi."
+    },
+    {
+      "id": "L043",
+      "from_operation": "O16",
+      "to_operation": "O17",
+      "source_field": "bwd.grads",
+      "target_field": "bwd.grads",
+      "condition": "train_window_complete",
+      "description": "Tek optimizer adımına reduction bitmiş gradient."
+    },
+    {
+      "id": "L044",
+      "from_operation": "O16",
+      "to_operation": "O17",
+      "source_field": "batch.active_window",
+      "target_field": "batch.active_window",
+      "condition": "train_window_complete",
+      "description": "Optimizer güncellemesi için pencere hazır."
     }
   ],
   "visualization_requirements": [

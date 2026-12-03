@@ -39,7 +39,7 @@ export function buildLossView(scene,d) {
   const inlet=wire(headLink,color.data);
   const backboneLink=[[-51.46,.2,-14.6],[-49.0,-.61,-16.4],[-9.35,-.61,-16.4],[-9.35,-.61,-4.55],[-8.05,-.32,-4.55]];
   const backboneInlet=wire(backboneLink,color.data);
-  const gradientLink=[[7.85,-.27,2.6],[8.61,-.62,2.6],[8.61,-.62,24.5],[-13.54,-.62,32.1]];
+  const gradientLink=[[7.85,-.27,2.6],[10.05,-.62,2.6],[10.05,-.62,39.75],[-12.2,-.62,39.75],[-12.2,-.62,33.9]];
   wire(gradientLink,color.weight,true);
   const outlet=wire(gradientLink,color.weight);
   const rows=new THREE.Group(),measure=new THREE.Group();

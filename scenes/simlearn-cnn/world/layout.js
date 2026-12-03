@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { color } from './design.js';
 
 const planned = [
-  ['Geri yayılım', 12, 18, 16, 9], ['Doğrulama', 38, -27, 14, 10],
+  ['Doğrulama', 38, -27, 14, 10],
   ['Transfer', -8, -23, 14, 10], ['Kilitli test', 47, -11, 12, 11],
   ['Hata inceleme', 56, 9, 13, 10],
 ];

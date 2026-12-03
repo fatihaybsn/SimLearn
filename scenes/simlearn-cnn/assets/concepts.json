@@ -189,6 +189,19 @@
       "source_refs": [
         "technical.md#r11"
       ]
+    },
+    {
+      "id": "C16",
+      "name": "Geri yayılım",
+      "description": "Dense, GAP, ReLU ve conv boyunca gradyan katkılarını aynı ağırlık sürümüyle yay.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Sembolik türetme, yüksek mertebe türev.",
+      "technical_ref": "technical.md#backprop",
+      "source_refs": [
+        "technical.md#r11",
+        "technical.md#r16"
+      ]
     }
   ],
   "edges": [

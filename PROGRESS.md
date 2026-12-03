@@ -16,12 +16,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G07 | O11 train/eval, GroupNorm, ayrı running adayı, 3B sahne ve L027→L028. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G08 | S06 O12 topoloji, O28 backbone, sürümlü O27/O13 ve GAP/cache. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G09 | O14 stabil CE, reduction, etiketsiz karar ve sürümlü S07 L038/L039. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G10 | O16 ters geçiş ve gradyan katkısı. G07–G09 bağımlılıkları hazır. |
-| Başlanmadı | G11–G21 | G10 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G10 | O16 ters geçiş, gradyan katkısı, sürümlü L039/L043, freeze ve clip. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G11 | O17 optimizer, LR planları ve S07 ikinci ileri geçişi. |
+| Başlanmadı | G12–G21 | G11 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Karar ve kayıp](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=loss), CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Geri yayılım](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=backward), karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -119,9 +120,16 @@ Güncelleme · 03.12.2026
 - **Kare örneklemesi** · Debian Chromium / SwiftShader, 120 kare ile 1366×768 yakın 5,6 FPS (p95 392,6 ms), genel 6,4 FPS (p95 393,7 ms). Eşzamanlı tarayıcı kontrolleri sırasında 1920×1080 yakın ölçümü 1,6 FPS (p95 1.216,8 ms). Bulut ortamında GPU aygıtı yoktu. Donanım hızlandırmalı performans hedefi açık.
 - **Aşama sınırı** · L039 ters geçiş girdisidir. O16 G10, optimizer ve güncel ağırlıkla ikinci ileri geçiş G11, canlı kabul G22/G23 aşamalarındadır.
 
+### G10 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 71/71. C16/M16/O16, S07 ZIP oracle'ındaki dLogits/dW/dc/dh/dZ/dK/db/dX ile 1e−9 içinde eşleşti. K/W/b/c/X için bağımsız merkezi fark, max tie, padding kesisi, residual/projection ve dropout yerel türevi doğrulandı. S07 dK[0,0,0,0] dört pencere ile [0,.091025,.091025,.182051] → .364101588.
+- **Portlar ve CLI** · L039/L041 aynı forward/θ sürümünü gerektirir. O28 train L040, GAP/Max/BN cache, separable conv ve BN affine türevlerini verdi. Eval, eksik cache veya farklı sürüm Q01. Freeze, K/b güncellemesini kapatırken dX zincirini korudu. Global clip .25 ve tekrar E03 sınandı. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright ile V03/V06, E01/E03/E11/E13/E15. Tek adım, 3B katkı seçimi, NCHW scatter, freeze/clip, yakın/genel ve kamera, hız, oynat/duraklat, geçmiş, O14 yayını→O16→L043 ve O14 reseti. [1366×768 katkılar](tests/evidence/g10-katkilar.png), [genel](tests/evidence/g10-genel.png) ve [1920×1080 bağlı L043](tests/evidence/g10-port.png). Tarayıcı hatası görülmedi. 120 kare SwiftShader örneği 1366×768 yakın 5,7 FPS (p95 355,9 ms), genel 10,7 FPS (p95 147,1 ms). GPU hedefi bu ortamda doğrulanamadı.
+- **Aşama sınırı** · O16 gradyan üretir. Ağırlık durumu ve ikinci ileri geçiş G11, canlı dropout/batch transaction G12, transfer koşuları G21/G23 kapsamındadır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G10. O16'ya L039 train dlogits, L041 affine izi ve uygun L040 cache bağla. S07 dW/dc/dh/dZ/dK/db/dX, 3B ters yön/katkı izi, freeze ve sürüm guard'ını tamamla. O17 optimizer G11'de açılır.
+- `simlearn/remaining-stages` dalında sıradaki aşama G11. S08 SGD/Momentum/Adam/AdamW, üç kuadratik LR izi ve sürümlü scheduler kur. L043 gradyanıyla S07'de atomik O17, L045 yeni θ ve ikinci forward/CE sonucunu yayınla. G12'de O29 canlı transaction'a bağlanacak.
 
 ## Açık konular
 

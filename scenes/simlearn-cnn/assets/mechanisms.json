@@ -1249,6 +1249,81 @@
         "V03",
         "V06"
       ]
+    },
+    {
+      "id": "M16",
+      "name": "Geri yayılım",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C16"
+      ],
+      "scenario_ids": [
+        "S07",
+        "S09",
+        "S11"
+      ],
+      "technical_ref": "technical.md#backprop",
+      "source_refs": [
+        "technical.md#r11",
+        "technical.md#r16"
+      ],
+      "inputs": [
+        "Forward trace ve ağırlık sürümü",
+        "kayıp ve t",
+        "logit gradyanı"
+      ],
+      "outputs": [
+        "Parametre gradyanları, input gradient ve katkı izi"
+      ],
+      "parameters": {
+        "accumulate": "sum",
+        "gradient_reset": "before accumulation window",
+        "clip_global_norm": "optional"
+      },
+      "formulas": {
+        "dense": "dW=g_z h^T; dc=g_z; dh=W^T g_z",
+        "gap": "dA=dh/(H·W)",
+        "relu": "dZ=dA·1[Z>0]",
+        "conv_dK": "Σ_{n,i,j} dZ[n,f,i,j]·Xpad[n,c_group,i·sh+u·dh,j·sw+v·dw]",
+        "conv_db": "Σ_{n,i,j}dZ[n,f,i,j]",
+        "clip": "g←g·min(1,max_norm/(norm+eps))"
+      },
+      "algorithm_steps": [
+        "Loss gradyanını başlat.",
+        "Başlık, GAP/pool ve aktivasyon maskesine geri git.",
+        "Conv ağırlıkları için pencere katkılarını biriktir.",
+        "Son katman sırasıyla backbone boyunca geri git.",
+        "Parametre gradyanlarını optimizer’a bağla."
+      ],
+      "visual_steps": [
+        "Her geri yön kenarını forward operandına bağla.",
+        "Paylaşılan K için dört pencere katkısı",
+        "ReLU sıfır gradyanı ve dense ağırlık gradyanı"
+      ],
+      "engine_only": [
+        "Input gradient her output ile K elemanlarının çarpımını scatter-add eder; pad kırpılır.",
+        "BN, dropout, pool, residual yerel kurallarını kullan.",
+        "Clip varsa window reduction sonrasında ve optimizer öncesinde.",
+        "Aynı forward parametre sürümünü kullan."
+      ],
+      "intermediate_values": {
+        "S07": "/expected_results/gradients tüm tensörleri içerir."
+      },
+      "state_changes": [
+        "loss_ready → gradients_ready"
+      ],
+      "guards": [
+        "Model train olmalı, forward trace ve ağırlık sürümü eşleşmeli.",
+        "Frozen parametrelere gradient yazılmaz."
+      ],
+      "operation_ids": [
+        "O16"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
     }
   ]
 }

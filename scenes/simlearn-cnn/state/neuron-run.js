@@ -21,9 +21,13 @@ function sourcePointer(pointer) {
   return pointer.split('/').slice(1).reduce((node,key)=>node[key],S04);
 }
 
-function microBefore() {
+export function microConvolution() {
   const [X,K,b]=['X','K','b'].map(field=>sourcePointer('/example_data/'+field));
-  const engine=correlationFor(convDefaults,{X,K,b});
+  return correlationFor(convDefaults,{X,K,b});
+}
+
+function microBefore() {
+  const engine=microConvolution();
   return freeze({shape:engine.shape,values:freeze(Array.from(engine.evaluate())),tensor_revision:'S07/S04/X',
     weight_version:'S07/before/K',snapshot_id:'S07/reference/O09',connection:connections.L029.id});
 }

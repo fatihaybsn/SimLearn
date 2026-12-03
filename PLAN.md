@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G09 tamamlandı. G10, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G10 tamamlandı. G11, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -81,7 +81,7 @@ flowchart LR
 | CNN topolojisi `(−28.8,0,−28.4)` | O12 planı üç kanal hacmi, RF izi ve residual üst hattıyla okunur. L017 RGB ve L025 ağırlık hatları bağlı O28 dalında dolu görünür. Girdi şekli, θ, bağlar ve GAP yayın kimlikleri izde taşınır. |
 | Pooling ve alıcı alan `(12.4,0,−21.9)` | Aktivasyon pencereleri kazanan, ortalama katkıları ve gradyan yönleriyle açılır. S06 konumları şeffaf katmanlar üzerinden ayrı bir giriş düzlemine izlenir. L031 ve L033 sağ koridordan nöron ve konvolüsyon bölgelerine bağlanır. |
 | Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(33.3,0,−14.7)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. L038 başlık logitlerini aynı sınıf sırasındaki O14 hacimlerine taşır. L039 ters geçiş bağlantısıdır. |
-| Eğitim geri dönüşü `(16,−6,12)` | Başlıktan çıkıp ters yönde katmanların altından ilerleyen gradyan hattı, katkıların birleştiği ağırlık konumlarına bağlanır. Optimizer commit yolu ağırlık/buffer deposuna ve sonraki forward'a yukarı döner. Mikro deneyler aynı teknik port geometrisini kullanır ve kendi snapshot'ını bağlar. |
+| Geri yayılım `(11.4,0,19.2)` ve eğitim geri dönüşü | L039'dan gelen işaretli gradyan dense, GAP/Max, maske ve conv katkısı boyunca ters yönde akar. L043 gradyan yayınıdır. Optimizer commit yolu G11'de ağırlık deposuna ve sonraki forward'a açılır. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -219,6 +219,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Dense→GAP/Pool→ReLU/Dropout→BN→conv, residual toplam, dK/db/dX, input scatter-add ve padding kırpma. Aynı ağırlık sürümü, layer cache, freeze, reduction ve global clip.
 - **3B, kontrol ve bağ** · İşaretli ters hat, paylaşılan K elemanının dört pencere katkısı, dX birleşimleri, sıfır maskesi ve forward operandına geri iz. O14/O28 girdileri ve O17'ye hazır gradyan.
 - **Kabul** · S07 tüm gradyan tensörleri 1e−9. Seçili türev noktalarında merkezi fark, sürüm uyumsuzluğu, frozen parametre ve max tie.
+
+**G10 uygulama kaydı.** L039, L041 ve varsa L040 aynı forward/θ sürümüne bağlı. S07, conv/GAP/ReLU cache'i ve gerçek O07 affine operandlarıyla geri yürür. O28 train yolu cached GAP, max scatter ve BN türevini izler. Residual, projeksiyon ve dropout ters operatörleri bağımsız problarla sınanır. Global L2 clipping, reduction sonrası trainable gradyanlara uygulanır. Freeze parametre yayınının o katmandaki güncellemesini kapatır ve dX zincirini korur.
 
 ### G11 · Optimizer, LR ve mikro döngü kapanışı
 

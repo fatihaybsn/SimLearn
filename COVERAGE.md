@@ -117,6 +117,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | S12 · O14 reduction | S12 iki unreduced kayıp ve kaynak sınıf adetleriyle .942857142857, pay/payda ve satır ölçekleri üretildi. Dengesizlik örnekleyicisi ve focal kayıp G13 kapsamındadır. |
 | L037/L038/L039 · V06 · E01/E03/E11/E13/E15 | [Kayıp dalı](scenes/simlearn-cnn/state/loss-run.js) yayımlanan O07 ve varsa yetkili hedefi tüketir. Eval ve etiketsiz dal dlogits yayımlamaz. Q08 train çıkışı O07 sürümüne bağlıdır. [G09 testleri](tests/g09.test.mjs) sonlu fark, eski sürüm, S02 etiketsiz O28 kararı ve geçmişi denetler. |
 
+### G10 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C16/M16 · S07 · O16 · V03 | [Ters geçiş motoru](scenes/simlearn-cnn/engine/backward.js) tüm dLogits/dh/dZ/dK/db/dX/dW/dc tensörlerini üretir. [3B ters hat](scenes/simlearn-cnn/world/backward-view.js) dK[0,0,0,0] dört pencere katkısını, işareti ve dX scatter-add izini gösterir. |
+| L039–L044 · O16 | [Sürümlü ters dal](scenes/simlearn-cnn/state/backward-run.js) L039 ve L041 ortak forward sürümünü doğrular. O28 train cache BN ve Max yolunu açar. L043 gradyan tensörleri G11'e hazır. Canlı dropout bağlantısı ve batch penceresinde O17/O29 yayını G12 aşamasındadır. |
+| E01/E03/E11/E13/E15 · V06 | [G10 testleri](tests/g10.test.mjs) merkezi farkı, padding ve max tie, residual/dropout yerel türevini, freeze/clip, eski sürümü ve yayın/inceleme ayrımını doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.
