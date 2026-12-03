@@ -354,6 +354,96 @@
         "technical.md#r19",
         "technical.md#r21"
       ]
+    },
+    {
+      "id": "B01",
+      "name": "Karma hassasiyet",
+      "description": "Eğitimde bellek ve throughput etkisi.",
+      "scope_category": "B",
+      "depth_level": 1,
+      "stop_boundary": "Kernel, hassasiyet emülasyonu ve donanım ayrıntısı.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r26"
+      ]
+    },
+    {
+      "id": "B02",
+      "name": "Dağıtım ve drift",
+      "description": "Dondurulmuş sınıflandırıcının üretimdeki girdi ve gecikme profili.",
+      "scope_category": "B",
+      "depth_level": 1,
+      "stop_boundary": "Serving ve drift izleme sistemi tasarımı.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r25"
+      ]
+    },
+    {
+      "id": "B03",
+      "name": "Grad-CAM",
+      "description": "Logite duyarlı bölge haritaları ile hata incelemeye ek bağlam.",
+      "scope_category": "B",
+      "depth_level": 1,
+      "stop_boundary": "Açıklanabilirlik yöntemi uygulaması.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r30"
+      ]
+    },
+    {
+      "id": "B04",
+      "name": "Komşu görsel görevler",
+      "description": "Tespit, segmentasyon ve ViT görev/mimari konumlandırması.",
+      "scope_category": "B",
+      "depth_level": 1,
+      "stop_boundary": "Komşu görevlerin loss, başlık ve eğitim mekanizması.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r01",
+        "technical.md#r02"
+      ]
+    },
+    {
+      "id": "X01",
+      "name": "İspat ve türetme",
+      "description": "Kullanılan formüllerin matematiksel arka planı.",
+      "scope_category": "C",
+      "depth_level": 1,
+      "stop_boundary": "İspatlar mekanizmayı çalıştırmak için zorunlu değildir.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r09",
+        "technical.md#r16"
+      ]
+    },
+    {
+      "id": "X02",
+      "name": "Donanım ve codec içi ayrıntı",
+      "description": "GPU kernel, bellek katmanı, codec algoritmaları.",
+      "scope_category": "C",
+      "depth_level": 1,
+      "stop_boundary": "Tensor seviyesindeki davranıştan ayrı uzmanlık gerektirir.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r08",
+        "technical.md#r12",
+        "technical.md#r26"
+      ]
+    },
+    {
+      "id": "X03",
+      "name": "Komşu mimari ve üretim sistemleri",
+      "description": "Dedektör, segmenter, ViT, üretken ağ, kapsamlı MLOps.",
+      "scope_category": "C",
+      "depth_level": 1,
+      "stop_boundary": "Problem sözleşmesini değiştirir ve ayrı detay gerektirir.",
+      "technical_ref": "technical.md#context",
+      "source_refs": [
+        "technical.md#r01",
+        "technical.md#r02"
+      ]
     }
   ],
   "edges": [
@@ -426,6 +516,272 @@
       "target_id": "C02",
       "relation": "feedback",
       "description": "Yeni çalışmada eksik dilimler hedeflenir."
+    },
+    {
+      "id": "CE007",
+      "source_id": "C06",
+      "target_id": "C05",
+      "relation": "data_flow",
+      "description": "Artırılmış kare ortak tensör reçetesine gider."
+    },
+    {
+      "id": "CE008",
+      "source_id": "C07",
+      "target_id": "C08",
+      "relation": "data_flow",
+      "description": "Affine skor aktivasyona gider."
+    },
+    {
+      "id": "CE009",
+      "source_id": "C08",
+      "target_id": "C12",
+      "relation": "part_of",
+      "description": "CNN bloğunda doğrusal olmayan dönüşüm."
+    },
+    {
+      "id": "CE011",
+      "source_id": "C11",
+      "target_id": "C08",
+      "relation": "data_flow",
+      "description": "Normalize ve affine edilmiş aktivasyon."
+    },
+    {
+      "id": "CE012",
+      "source_id": "C08",
+      "target_id": "C10",
+      "relation": "data_flow",
+      "description": "Aktivasyon haritası pooling girdisidir."
+    },
+    {
+      "id": "CE013",
+      "source_id": "C10",
+      "target_id": "C07",
+      "relation": "data_flow",
+      "description": "GAP kanal vektörü dense başlığa gider."
+    },
+    {
+      "id": "CE015",
+      "source_id": "C10",
+      "target_id": "C12",
+      "relation": "part_of",
+      "description": "Çözünürlük ve alan büyümesini belirler."
+    },
+    {
+      "id": "CE016",
+      "source_id": "C13",
+      "target_id": "C12",
+      "relation": "initializes",
+      "description": "Başlangıç ağırlıkları ve BN affine parametreleri."
+    },
+    {
+      "id": "CE017",
+      "source_id": "C12",
+      "target_id": "C14",
+      "relation": "data_flow",
+      "description": "Sınıf logitleri CE ve softmax girdisidir."
+    },
+    {
+      "id": "CE018",
+      "source_id": "C03",
+      "target_id": "C14",
+      "relation": "data_flow",
+      "description": "Etiket CE hedefidir."
+    },
+    {
+      "id": "CE019",
+      "source_id": "C05",
+      "target_id": "C15",
+      "relation": "data_flow",
+      "description": "CHW tensörler NCHW batch olarak birleşir."
+    },
+    {
+      "id": "CE020",
+      "source_id": "C15",
+      "target_id": "C12",
+      "relation": "data_flow",
+      "description": "Her batch ağırlık sürümünde forward alır."
+    },
+    {
+      "id": "CE021",
+      "source_id": "C14",
+      "target_id": "C16",
+      "relation": "feedback",
+      "description": "CE logit gradyanı ters yolu başlatır."
+    },
+    {
+      "id": "CE022",
+      "source_id": "C16",
+      "target_id": "C17",
+      "relation": "data_flow",
+      "description": "Parametre gradyanı optimizer girdisidir."
+    },
+    {
+      "id": "CE023",
+      "source_id": "C17",
+      "target_id": "C12",
+      "relation": "feedback",
+      "description": "Güncelleme sonraki forward ağırlıklarını oluşturur."
+    },
+    {
+      "id": "CE024",
+      "source_id": "C15",
+      "target_id": "C11",
+      "relation": "constrains",
+      "description": "Train/eval modu ve batch büyüklüğü BN istatistiğini belirler."
+    },
+    {
+      "id": "CE025",
+      "source_id": "C18",
+      "target_id": "C15",
+      "relation": "modifies",
+      "description": "Dropout ve early stop döngü davranışını etkiler."
+    },
+    {
+      "id": "CE026",
+      "source_id": "C18",
+      "target_id": "C14",
+      "relation": "modifies",
+      "description": "Label smoothing hedef dağılımını değiştirir."
+    },
+    {
+      "id": "CE027",
+      "source_id": "C15",
+      "target_id": "C19",
+      "relation": "data_flow",
+      "description": "Epoch ağırlığı val üzerinden seçim metriğine gider."
+    },
+    {
+      "id": "CE028",
+      "source_id": "C19",
+      "target_id": "C17",
+      "relation": "feedback",
+      "description": "Plateau scheduler seçilen val ölçüsüne bakabilir."
+    },
+    {
+      "id": "CE029",
+      "source_id": "C19",
+      "target_id": "C18",
+      "relation": "feedback",
+      "description": "Patience ile eğitim sonlandırılır."
+    },
+    {
+      "id": "CE030",
+      "source_id": "C19",
+      "target_id": "C22",
+      "relation": "data_flow",
+      "description": "Seçilmiş checkpoint ve protokol testten önce kilitlenir."
+    },
+    {
+      "id": "CE031",
+      "source_id": "C20",
+      "target_id": "C12",
+      "relation": "alternative",
+      "description": "Transfer backbone küçük ağ adayına alternatif."
+    },
+    {
+      "id": "CE032",
+      "source_id": "C21",
+      "target_id": "C14",
+      "relation": "modifies",
+      "description": "Ağırlıklı CE loss katkısını değiştirir."
+    },
+    {
+      "id": "CE033",
+      "source_id": "C21",
+      "target_id": "C15",
+      "relation": "modifies",
+      "description": "Replacement sampler batch sınıf dağılımını değiştirir."
+    },
+    {
+      "id": "CE034",
+      "source_id": "C22",
+      "target_id": "C23",
+      "relation": "data_flow",
+      "description": "Test kayıtları metriği besler."
+    },
+    {
+      "id": "CE035",
+      "source_id": "C22",
+      "target_id": "C25",
+      "relation": "data_flow",
+      "description": "İlk logitler sıcaklık ve güven hesabına gider."
+    },
+    {
+      "id": "CE036",
+      "source_id": "C25",
+      "target_id": "C22",
+      "relation": "feedback",
+      "description": "Val-fit T ve eşik kilitli çıkarım politikasına eklenir."
+    },
+    {
+      "id": "CE037",
+      "source_id": "C23",
+      "target_id": "C19",
+      "relation": "data_flow",
+      "description": "Val üzerinde macro-F1 checkpoint ölçüsüdür."
+    },
+    {
+      "id": "CE040",
+      "source_id": "C26",
+      "target_id": "C15",
+      "relation": "constrains",
+      "description": "State ve seed eğitim sürdürmeyi belirler."
+    },
+    {
+      "id": "CE041",
+      "source_id": "C26",
+      "target_id": "C22",
+      "relation": "constrains",
+      "description": "Sürümler ve kilitli protokol kimliği ölçümü tanımlar."
+    },
+    {
+      "id": "CE042",
+      "source_id": "B01",
+      "target_id": "C15",
+      "relation": "context",
+      "description": "Throughput ve bellek bütçesi."
+    },
+    {
+      "id": "CE043",
+      "source_id": "B02",
+      "target_id": "C22",
+      "relation": "context",
+      "description": "Kilitli paket saha kullanımına bağlanır."
+    },
+    {
+      "id": "CE044",
+      "source_id": "B03",
+      "target_id": "C24",
+      "relation": "context",
+      "description": "Hata gözlemine aktivasyon haritası ekleyebilir."
+    },
+    {
+      "id": "CE045",
+      "source_id": "B04",
+      "target_id": "C01",
+      "relation": "context",
+      "description": "Görev değişince çıktı sözleşmesi değişir."
+    },
+    {
+      "id": "CE046",
+      "source_id": "X01",
+      "target_id": "C16",
+      "relation": "excluded_detail",
+      "description": "Türetme yerine yerel gradyan kuralları."
+    },
+    {
+      "id": "CE047",
+      "source_id": "X02",
+      "target_id": "C09",
+      "relation": "excluded_detail",
+      "description": "Tensor hesabı donanım kernelinden bağımsızdır."
+    },
+    {
+      "id": "CE048",
+      "source_id": "X03",
+      "target_id": "C12",
+      "relation": "excluded_detail",
+      "description": "Komşu mimarilerin iç işleyişi bu CNN sözleşmesine dahil değildir."
     }
   ]
 }

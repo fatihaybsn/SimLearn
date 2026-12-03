@@ -19,8 +19,10 @@ test('G01 kaynak kesitleri arşivle aynı ve hesaplama beklenen sonuçları yük
     assert.equal(copy.source.member_sha256,hash(original));
     const source = JSON.parse(original);
     assert.equal(copy.schema_version,source.schema_version);
-    for (const [key,records] of Object.entries(copy)) {
-      if (!Array.isArray(records)) continue;
+    for (const [key,sourceRecords] of Object.entries(source)) {
+      if (!Array.isArray(sourceRecords)) continue;
+      const records=copy[key];
+      assert.deepEqual(records.map(({ id })=>id).sort(),sourceRecords.map(({ id })=>id).sort(),name+'/'+key);
       for (const record of records) {
         const expected = structuredClone(source[key].find(({ id })=>id===record.id));
         if (key==='scenarios') delete expected.expected_results;

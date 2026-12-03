@@ -120,12 +120,18 @@ export function createOptimizerRun(getBackward=()=>null,getSelection=()=>null) {
       if (!(failure instanceof OptimizerInputError)) throw failure;
       error=failure.message;
     }
-    const rows=(error?[['blocked']]:[...steps,['publish']]).map(([type,operand],index)=>freeze({
-      type,index,operand,op_id:'O17',scenario_id:config.experiment==='micro'?'S07':config.scheduler==='plateau'&&config.experiment==='schedule'?'S10':'S08',
-      branch_id:id,snapshot_id:id+'/'+index,event_id:index?'E03':event_id,
-      source_snapshot_id:result?.gradient?.snapshot_id??null,
-      weight_version:result?.initial?.version??null,state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',
-    }));
+    const rows=(error?[['blocked']]:[...steps,['publish']]).map(([type,operand],index)=>{
+      const committed=!!result?.next&&['commit','forward','loss','publish'].includes(type);
+      return freeze({
+        type,index,operand,op_id:'O17',scenario_id:config.experiment==='micro'?'S07':config.scheduler==='plateau'&&config.experiment==='schedule'?'S10':'S08',
+        branch_id:id,snapshot_id:id+'/'+index,event_id:type==='commit'?'E04':index?'E03':event_id,
+        source_snapshot_id:result?.gradient?.snapshot_id??null,
+        weight_version:(committed?result.next:result?.initial)?.version??null,
+        gradient_id:committed?result.candidate.gradient_id:null,
+        update_id:committed?result.next.version:null,
+        state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',
+      });
+    });
     active={id,result,config,error,history:rows,latest:0};archive.push(active);follow();
   }
   function stale() {return active.config.experiment==='micro'&&active.config.source==='linked'&&
@@ -164,8 +170,7 @@ export function createOptimizerRun(getBackward=()=>null,getSelection=()=>null) {
     const {result}=active;
     const snapshot=active.history.find(row=>row.type==='commit');
     if(!result?.next||!snapshot||active.latest<snapshot.index||stale()) return null;
-    return freeze({...snapshot,id:'weights.theta',connection:'L045',weight_version:result.next.version,
-      weights:result.next,gradient_id:result.gradient.snapshot_id});
+    return freeze({...snapshot,id:'weights.theta',connection:'L045',weights:result.next});
   }
   fork(optimizerDefaults,'E01');
   return freeze({frame,step,seek,select,follow,outputPort,

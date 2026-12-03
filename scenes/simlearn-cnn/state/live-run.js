@@ -25,7 +25,7 @@ async function encoded(blob){
   return btoa(payload);
 }
 
-export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
+export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client,publishReport=()=>{}}={}){
   const archive=[];
   let active,view,cursor=null,selection=null,disposed=false;
   function follow(){view=active;cursor=null;selection=null;}
@@ -89,7 +89,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
       return rpc('ready',{run:branch.run},signal);
     },data=>{
       branch.data=deepSnapshot(data);
-      event(branch,'ready','Q02',data,'E01','O05');
+      event(branch,'ready','Q02',data,'E02','O02');
     });
   }
   function step(expected){
@@ -102,8 +102,12 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
         branch.candidate=null;
         branch.data=deepSnapshot(next);
         const val=next.trace.op_id==='O30';
-        event(branch,val?'validation':'commit',val?'Q05':next.phase==='validate'?'Q04':'Q03',next,
-          val?'E06':next.phase==='validate'?'E05':'E03',val?'O19':'O29');
+        if(val){
+          event(branch,'validation','Q05',next,'E06','O19');
+        }else{
+          event(branch,'commit','Q03',next,'E04','O29');
+          if(next.phase==='validate')event(branch,'epoch','Q04',next,'E05','O29');
+        }
       });
     }else{
       void execute(branch,signal=>rpc('prepare',{run:branch.run,expected:data.revision},signal),prepared=>{
@@ -138,7 +142,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
   function test(){
     return command('test',{fingerprint:active.data?.fingerprint},result=>{
       const {contract,frozenWeightsVersion:weightVersion}=active.data;
-      const protocolId=contract.splitVersion+'/s09-cpu-v1';
+      const protocolId=contract.splitVersion+'/'+(active.config.model==='transfer'?'s11':'s09')+'-cpu-v1';
       const rows=freeze(result.rows.map(row=>{
         const stored=active.members.get(row.sample_id);
         const score=calibratedLogits(row.logits,1);
@@ -152,6 +156,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
         audit:{...result.audit,labelsAfterDecision:true,support:rows.length}});
       event(active,'evaluated','Q07',active.data,'E08','O22');
       event(active,'test','Q08',active.data,'E09','O22');
+      publishReport(outputPort());
     },(data,branch)=>!!data.fingerprint&&!branch.report);
   }
   async function save(){

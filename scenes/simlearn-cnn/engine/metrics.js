@@ -34,10 +34,17 @@ export function classificationReport(rows,{K=3,topK=K}={}) {
     cells[y_true][y_pred].push(sample_id);
     if(row.p==null)continue;
     requireValue(validateProbability(row,K),'O23 olasılık vektörü sabit sınıf düzeninde ve toplamı 1 olmalı.');
+    const { logProb }=row;
+    if(logProb!=null){
+      requireValue(logProb.length===K&&Array.from(logProb).every((value,k)=>
+        Number.isFinite(value)&&value<=0&&Math.abs(Math.exp(value)-row.p[k])<=1e-9),
+        'O23 log-olasılık vektörü olasılıklarla eşleşmeli.');
+    }
+    const scores=logProb??row.p;
     scored++;
-    nll-=Math.log(row.p[y_true]);
+    nll-=logProb?.[y_true]??Math.log(row.p[y_true]);
     brier+=sum(Array.from(row.p,(p,k)=>(p-Number(k===y_true))**2));
-    const ranking=Array.from(row.p,(_,k)=>k).sort((a,b)=>row.p[b]-row.p[a]||a-b);
+    const ranking=Array.from(scores,(_,k)=>k).sort((a,b)=>scores[b]-scores[a]||a-b);
     const index=ranking.indexOf(y_true);
     for(let i=index;i<topK;i++) kRows[i]++;
   }

@@ -38,7 +38,7 @@ const singleModel=freeze({plan:singlePlan,weights:initializeWeights(singlePlan.w
 export const inferenceDefaults=freeze({source:'s13'});
 const knownSources=['s13','s10','single','live'];
 
-export function createInferenceRun({getSelection=()=>null,getLive=()=>null}={}){
+export function createInferenceRun({getSelection=()=>null,getLive=()=>null,publishReport=()=>{}}={}){
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
@@ -82,6 +82,7 @@ export function createInferenceRun({getSelection=()=>null,getLive=()=>null}={}){
     if(state!=='Q07')return false;
     const next={test:'record',record:'decision',decision:'truth',truth:'publish'}[type];
     append(active,next,next==='publish'?'Q08':'Q07',next==='publish'?'E09':'E03',next==='publish'?'O23':'O22');
+    if(next==='publish')publishReport(outputPort());
     return true;
   }
   async function perform(branch,signal,work,commit){

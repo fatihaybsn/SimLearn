@@ -1,12 +1,14 @@
 import { metricProbe } from '../state/metric-run.js';
 import { classNames } from '../engine/curation.js';
-import { valueText as val } from './design.js';
+import { testOrigin, valueText as val } from './design.js';
 
 const format=x=>x===null?'tanımsız':val(x);
 const counts=r=>'TP '+r.tp+' · FP '+r.fp+' · FN '+r.fn+' · TN '+r.tn;
 export function metricReadout(frame){
   const {snapshot,config,result,error,historical}=frame;
-  const caption=snapshot.scenario_id+' · '+({matrix:'Temsili test kaydı',ovr:'Bağımsız analitik OvR',frozen:'L064 · Dondurulmuş test'}[config.experiment])+
+  const origin=testOrigin[result?.provenance]??result?.provenance;
+  const caption=snapshot.scenario_id+' · '+({matrix:'Temsili test kaydı',ovr:'Bağımsız analitik OvR',
+    frozen:origin?'L064 · '+origin:'L064 · Dondurulmuş test'}[config.experiment])+
     ' / O23'+(historical?' / GEÇMİŞ':'');
   const emit=(text,meta='')=>({caption,text,meta,fault:!!error});
   if(error)return emit(error);
@@ -29,7 +31,7 @@ export function metricReadout(frame){
       return emit(classNames[probe.klass]+' · Precision '+format(m.precision)+' · Recall '+format(m.recall)+' · F1 '+format(m.f1),
         counts(m)+' · P '+m.tp+'/'+m.predicted+' · R '+m.tp+'/'+m.support+' · F1 '+(2*m.tp)+'/'+(2*m.tp+m.fp+m.fn));
     }
-    case 'scores':return emit('Top-k '+r.topK.map(row=>row.k+': '+row.n+'/'+row.N).join(' · '),
+    case 'scores':return emit('Top-k '+(r.topK?.map(row=>row.k+': '+row.n+'/'+row.N).join(' · ')??'tanımsız'),
       'NLL '+format(r.nll)+' · Brier '+format(r.brier)+' · '+r.scored+' skorlu kayıt');
     case 'summary':
     case 'publish':return emit('Accuracy '+r.correct+'/'+r.N+' = '+val(r.accuracy)+' · Macro F1 '+val(r.macroF1),

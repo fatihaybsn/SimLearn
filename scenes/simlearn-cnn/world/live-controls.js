@@ -16,6 +16,8 @@ export function liveReadout(frame){
   if(prepared)return emit('O29 · Aday hesaplandı · Commit için bir adım daha','Yayımlanan step '+data.globalStep+' · θ ve BN aynı sürümde');
   if(snapshot.type==='transfer-phase')return emit('Faz '+data.transferPhase+' · '+data.optimizerGroups.map(group=>group.name+' η '+val(group.lr)).join(' / '),
     'O20 · Başlık AdamW anları korundu · BN eval ve affine sabit');
+  if(snapshot.type==='epoch')return emit('E05 · Epoch '+data.epoch+' tamamlandı',
+    'Yayımlanan step '+data.globalStep+' · Val için ağırlık ve BN görünümü hazır');
   if(trace?.op_id==='O30')return emit('Epoch '+trace.epoch+' · Val CE '+val(trace.valCE)+' · Macro F1 '+val(trace.macroF1),
     'O19 · En iyi epoch '+trace.bestEpoch+' · Sayaç '+trace.badEpochs+' · Test kilitli');
   if(trace){

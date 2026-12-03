@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DETAIL_TARGET, OVERVIEW_TARGET } from './design.js';
+import { color, DETAIL_TARGET, OVERVIEW_TARGET } from './design.js';
 import { INTAKE_TARGET } from './intake-view.js';
 import { SPLIT_TARGET } from './split-view.js';
 import { RGB_EYE, RGB_TARGET } from './rgb-view.js';
@@ -21,10 +21,83 @@ import { CALIBRATION_EYE,CALIBRATION_TARGET } from './calibration-view.js';
 import { CHECKPOINT_EYE,CHECKPOINT_TARGET } from './checkpoint-view.js';
 import { VALIDATION_EYE, VALIDATION_TARGET } from './validation-view.js';
 
-const overviewEye = [27, 100, 114];
-const detailEye = [1.3, 37, 37];
-const intakeEye = [-52.8,29.5,30.5];
-const splitEye = [-28.7,28.5,49.3];
+const overviewEye = [12, 121, 139];
+const stations = {
+  intake:['Veri kökeni', INTAKE_TARGET, [-52.8,29.5,30.5], 49],
+  split:['Gruplu bölme', SPLIT_TARGET, [-28.7,28.5,49.3], 46],
+  rgb:['RGB ve tensör', RGB_TARGET, RGB_EYE, 45],
+  convolution:['Konvolüsyon', DETAIL_TARGET, [1.3,37,37], 68],
+  bn:['BatchNorm', BN_TARGET, BN_EYE, 48],
+  neuron:['Aktivasyon', NEURON_TARGET, NEURON_EYE, 61],
+  pooling:['Pooling', POOL_TARGET, POOL_EYE, 57],
+  backbone:['CNN topolojisi', BACKBONE_TARGET, BACKBONE_EYE, 51],
+  loss:['Karar ve kayıp', LOSS_TARGET, LOSS_EYE, 46],
+  backward:['Geri yayılım', BACKWARD_TARGET, BACKWARD_EYE, 46],
+  optimizer:['Optimizer', OPTIMIZER_TARGET, OPTIMIZER_EYE, 44],
+  training:['Mini-batch', TRAINING_TARGET, TRAINING_EYE, 46],
+  imbalance:['Sınıf dengesi', IMBALANCE_TARGET, IMBALANCE_EYE, 46],
+  metrics:['Metrikler', METRIC_TARGET, METRIC_EYE, 46],
+  validation:['Doğrulama', VALIDATION_TARGET, VALIDATION_EYE, 46],
+  checkpoint:['Checkpoint', CHECKPOINT_TARGET, CHECKPOINT_EYE, 43],
+  calibration:['Kalibrasyon', CALIBRATION_TARGET, CALIBRATION_EYE, 43],
+  inference:['Kilitli test', INFERENCE_TARGET, INFERENCE_EYE, 43],
+  errors:['Hata dilimleri', ERROR_TARGET, ERROR_EYE, 45],
+  live:['Canlı CNN', LIVE_TARGET, LIVE_EYE, 45],
+  transfer:['ResNet18', TRANSFER_TARGET, TRANSFER_EYE, 45],
+};
+
+export function buildOverviewLabels(scene){
+  const group=new THREE.Group();
+  group.name='Bölüm işaretleri';
+  scene.add(group);
+  const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,color.data);
+  arrow.visible=false;
+  scene.add(arrow);
+  for(const [mode,[title,[x,,z]]] of Object.entries(stations)){
+    const canvas=document.createElement('canvas');
+    canvas.width=384;canvas.height=80;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#fff9ec';
+    context.fillRect(0,0,384,80);
+    context.strokeStyle='#9b806d';context.lineWidth=5;
+    context.strokeRect(2.5,2.5,379,75);
+    context.fillStyle='#302720';
+    context.font='bold 49px system-ui';
+    context.textAlign='center';context.textBaseline='middle';
+    context.fillText(title,192,40,353);
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,toneMapped:false,fog:false}));
+    sprite.position.set(x,5.5,z);
+    sprite.scale.set(14.2,2.96,1);
+    sprite.renderOrder=5;
+    sprite.userData.station=mode;
+    group.add(sprite);
+  }
+  return {
+    show(value){group.visible=value;},
+    link(edge){
+      arrow.visible=!!edge;
+      if(!edge)return;
+      const [,from]=stations[edge.from], [,to]=stations[edge.to];
+      arrow.position.set(from[0],4.2,from[2]);
+      const delta=new THREE.Vector3(to[0]-from[0],0,to[2]-from[2]);
+      arrow.setLength(delta.length(),3,1.5);
+      arrow.setDirection(delta.normalize());
+      arrow.setColor(new THREE.Color(edge.id>='L058'?color.result:edge.id>='L039'?color.weight:color.data));
+    },
+    targets:()=>group.visible?group.children:[],
+    dispose(){
+      for(const label of group.children){
+        label.material.map.dispose();
+        label.material.dispose();
+      }
+      group.removeFromParent();
+      arrow.removeFromParent();
+      arrow.dispose();
+    },
+  };
+}
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
 const focusField = (target) => target instanceof HTMLElement
   && (target.matches('input,select,textarea,button') || target.isContentEditable);
@@ -36,27 +109,10 @@ export function bindNavigation(canvas, camera, session, signal) {
   const matrix = new THREE.Matrix4();
   const up = new THREE.Vector3(0,1,0);
   const pivot = new THREE.Vector3();
-  const stageTarget = new THREE.Vector3(...DETAIL_TARGET);
-  const intakeTarget = new THREE.Vector3(...INTAKE_TARGET);
-  const splitTarget = new THREE.Vector3(...SPLIT_TARGET);
-  const rgbTarget = new THREE.Vector3(...RGB_TARGET);
-  const neuronTarget = new THREE.Vector3(...NEURON_TARGET);
-  const poolingTarget = new THREE.Vector3(...POOL_TARGET);
-  const bnTarget = new THREE.Vector3(...BN_TARGET);
-  const backboneTarget = new THREE.Vector3(...BACKBONE_TARGET);
-  const lossTarget = new THREE.Vector3(...LOSS_TARGET);
-  const backwardTarget = new THREE.Vector3(...BACKWARD_TARGET);
-  const optimizerTarget = new THREE.Vector3(...OPTIMIZER_TARGET);
-  const trainingTarget = new THREE.Vector3(...TRAINING_TARGET);
-  const imbalanceTarget = new THREE.Vector3(...IMBALANCE_TARGET);
-  const metricTarget = new THREE.Vector3(...METRIC_TARGET);
-  const transferTarget=new THREE.Vector3(...TRANSFER_TARGET);
-  const liveTarget=new THREE.Vector3(...LIVE_TARGET);
-  const errorTarget=new THREE.Vector3(...ERROR_TARGET);
-  const inferenceTarget=new THREE.Vector3(...INFERENCE_TARGET);
-  const calibrationTarget=new THREE.Vector3(...CALIBRATION_TARGET);
-  const checkpointTarget=new THREE.Vector3(...CHECKPOINT_TARGET);
-  const validationTarget = new THREE.Vector3(...VALIDATION_TARGET);
+  const details=Object.entries(stations).map(([id,[,target,,radius]])=>({
+    id,target:new THREE.Vector3(...target),radiusSquared:radius**2,
+  }));
+  let visibleStation;
   const direction = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -72,16 +128,18 @@ export function bindNavigation(canvas, camera, session, signal) {
     samples = [];
     previousFrame = 0;
     canvas.dataset.frameProfile = '';
-    const views={intake:[intakeEye,INTAKE_TARGET],convolution:[detailEye,DETAIL_TARGET],split:[splitEye,SPLIT_TARGET],rgb:[RGB_EYE,RGB_TARGET],
-      neuron:NEURON_POSES[session.neuronExperiment()]??[NEURON_EYE,NEURON_TARGET],pooling:POOL_POSES[session.poolingExperiment()]??[POOL_EYE,POOL_TARGET],
-      bn:[BN_EYE,BN_TARGET],backbone:[BACKBONE_EYE,BACKBONE_TARGET],loss:[LOSS_EYE,LOSS_TARGET],backward:[BACKWARD_EYE,BACKWARD_TARGET],
-      optimizer:[OPTIMIZER_EYE,OPTIMIZER_TARGET],training:[TRAINING_EYE,TRAINING_TARGET],imbalance:[IMBALANCE_EYE,IMBALANCE_TARGET],
-      metrics:[METRIC_EYE,METRIC_TARGET],validation:[VALIDATION_EYE,VALIDATION_TARGET],checkpoint:[CHECKPOINT_EYE,CHECKPOINT_TARGET],calibration:[CALIBRATION_EYE,CALIBRATION_TARGET],
-      inference:[INFERENCE_EYE,INFERENCE_TARGET],errors:[ERROR_EYE,ERROR_TARGET],live:[LIVE_EYE,LIVE_TARGET],transfer:[TRANSFER_EYE,TRANSFER_TARGET]};
-    const [eye,target]=mode==='detail'?views[session.mode()]:[overviewEye,OVERVIEW_TARGET];
-    goal.set(...eye);
-    pivot.set(...target);
-    if (mode === 'overview') goal.sub(pivot).multiplyScalar(Math.max(1,1.30 / camera.aspect)).add(pivot);
+    const id=session.mode();
+    const [,target,eye,radius]=stations[id];
+    const special=id==='neuron'?NEURON_POSES[session.neuronExperiment()]:
+      id==='pooling'?POOL_POSES[session.poolingExperiment()]:null;
+    const [position,center]=mode==='detail'?(special??[eye,target]):[overviewEye,OVERVIEW_TARGET];
+    goal.set(...position);
+    pivot.set(...center);
+    if(mode==='overview')goal.sub(pivot).multiplyScalar(THREE.MathUtils.clamp(1.49/camera.aspect,1,2)).add(pivot);
+    else if(camera.aspect<1.12){
+      const scale=Math.min(1.12/camera.aspect,.96*radius/goal.distanceTo(pivot));
+      if(scale>1)goal.sub(pivot).multiplyScalar(scale).add(pivot);
+    }
     aim();
     if (immediate) {
       camera.position.copy(goal);
@@ -110,9 +168,9 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   function clampPosition() {
-    goal.x = THREE.MathUtils.clamp(goal.x,-115,115);
-    goal.y = THREE.MathUtils.clamp(goal.y,0.65,154);
-    goal.z = THREE.MathUtils.clamp(goal.z,-112,148);
+    goal.x = THREE.MathUtils.clamp(goal.x,-160,160);
+    goal.y = THREE.MathUtils.clamp(goal.y,0.65,260);
+    goal.z = THREE.MathUtils.clamp(goal.z,-160,290);
   }
 
   function pick(event) {
@@ -121,7 +179,13 @@ export function bindNavigation(canvas, camera, session, signal) {
     raycaster.setFromCamera(pointer,camera);
     const candidates = session.targets();
     const hit = raycaster.intersectObjects(candidates,false)[0];
-    if (hit) {
+    if (!hit) return;
+    const station=hit.object.userData.station;
+    if(station){
+      session.switchMode(station);
+      session.link(null);
+      pose('detail');
+    }else{
       pivot.copy(hit.point);
       session.pickHit(hit);
     }
@@ -132,7 +196,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   camera.near = 0.15;
-  camera.far = 350;
+  camera.far = 520;
   camera.fov = 39;
   camera.updateProjectionMatrix();
   canvas.tabIndex = 0;
@@ -215,8 +279,9 @@ export function bindNavigation(canvas, camera, session, signal) {
       samples = [];
     }
     const angle = 1.1 * dt;
-    rotate(Number(keys.has('ArrowRight'))*angle*210-Number(keys.has('ArrowLeft'))*angle*210,
-      Number(keys.has('ArrowDown'))*angle*210-Number(keys.has('ArrowUp'))*angle*210,false);
+    const turnX=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+    const turnY=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
+    if(turnX||turnY)rotate(turnX*angle*210,turnY*angle*210,false);
     direction.set(Number(keys.has('KeyD'))-Number(keys.has('KeyA')),0,Number(keys.has('KeyS'))-Number(keys.has('KeyW')));
     if (direction.lengthSq() > 0) goal.addScaledVector(direction.normalize().applyQuaternion(goalRotation), 24*dt);
     goal.y += (Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*24*dt;
@@ -224,42 +289,31 @@ export function bindNavigation(canvas, camera, session, signal) {
     const easing = 1-Math.exp(-7*dt);
     camera.position.lerp(goal,easing);
     camera.quaternion.slerp(goalRotation,easing);
-    const convVisible=camera.position.distanceToSquared(stageTarget)<104**2;
-    const intakeVisible=camera.position.distanceToSquared(intakeTarget)<70**2;
-    const splitVisible=camera.position.distanceToSquared(splitTarget)<65**2;
-    const rgbVisible=camera.position.distanceToSquared(rgbTarget)<55**2;
-    const neuronVisible=camera.position.distanceToSquared(neuronTarget)<61**2;
-    const poolingVisible=camera.position.distanceToSquared(poolingTarget)<57**2;
-    const bnVisible=camera.position.distanceToSquared(bnTarget)<48**2;
-    const backboneVisible=camera.position.distanceToSquared(backboneTarget)<51**2;
-    const lossVisible=camera.position.distanceToSquared(lossTarget)<46**2;
-    const backwardVisible=camera.position.distanceToSquared(backwardTarget)<46**2;
-    const optimizerVisible=camera.position.distanceToSquared(optimizerTarget)<44**2;
-    const trainingVisible=camera.position.distanceToSquared(trainingTarget)<46**2;
-    const imbalanceVisible=camera.position.distanceToSquared(imbalanceTarget)<46**2;
-    const metricVisible=camera.position.distanceToSquared(metricTarget)<46**2;
-    const transferVisible=camera.position.distanceToSquared(transferTarget)<45**2;
-    const liveVisible=camera.position.distanceToSquared(liveTarget)<45**2;
-    const errorVisible=camera.position.distanceToSquared(errorTarget)<45**2;
-    const inferenceVisible=camera.position.distanceToSquared(inferenceTarget)<43**2;
-    const calibrationVisible=camera.position.distanceToSquared(calibrationTarget)<43**2;
-    const checkpointVisible=camera.position.distanceToSquared(checkpointTarget)<43**2;
-    const validationVisible=camera.position.distanceToSquared(validationTarget)<46**2;
     const mode=session.mode();
-    const visible={intake:intakeVisible,convolution:convVisible,split:splitVisible,rgb:rgbVisible,neuron:neuronVisible,pooling:poolingVisible,
-      bn:bnVisible,backbone:backboneVisible,loss:lossVisible,backward:backwardVisible,optimizer:optimizerVisible,training:trainingVisible,
-      imbalance:imbalanceVisible,metrics:metricVisible,validation:validationVisible,checkpoint:checkpointVisible,calibration:calibrationVisible,inference:inferenceVisible,errors:errorVisible,live:liveVisible,transfer:transferVisible}[mode];
-    if (canvas.dataset.view !== (visible?'detail':'overview')) canvas.dataset.view = visible?'detail':'overview';
-    // Focused tensor stations retain overview geometry at neighboring ports.
-    const neighbors=!['bn','backbone','loss','backward','optimizer','training','imbalance','metrics','validation','checkpoint','calibration','inference','errors','live','transfer'].includes(mode);
-    session.visibility(convVisible&&neighbors,intakeVisible&&neighbors,splitVisible&&neighbors,
-      rgbVisible&&neighbors,neuronVisible&&neighbors,poolingVisible&&neighbors,
-      bnVisible&&(neighbors||mode==='bn'),backboneVisible&&(neighbors||mode==='backbone'),
-      lossVisible&&(neighbors||mode==='loss'),backwardVisible&&(neighbors||mode==='backward'),optimizerVisible&&(neighbors||mode==='optimizer'),
-      trainingVisible&&(neighbors||mode==='training'),imbalanceVisible&&(neighbors||mode==='imbalance'),
-      metricVisible&&(neighbors||mode==='metrics'),validationVisible&&(neighbors||mode==='validation'),checkpointVisible&&(neighbors||mode==='checkpoint'),
-      calibrationVisible&&(neighbors||mode==='calibration'),inferenceVisible&&(neighbors||mode==='inference'),errorVisible&&(neighbors||mode==='errors'),liveVisible&&(neighbors||mode==='live'),transferVisible&&(neighbors||mode==='transfer'));
+    const active=details.find(station=>station.id===mode);
+    let visible=camera.position.distanceToSquared(active.target)<active.radiusSquared?mode:null;
+    if(requestedPose==='overview'){
+      let best=Infinity;
+      for(const station of details){
+        const distance=camera.position.distanceToSquared(station.target);
+        if(distance<station.radiusSquared*.45&&distance<best){
+          visible=station.id;
+          best=distance;
+        }
+      }
+    }
+    if(visible!==visibleStation){
+      visibleStation=visible;
+      canvas.dataset.view=visible?'detail':'overview';
+      canvas.dataset.detailStation=visible??'';
+      session.visibility(visible);
+    }
   }
 
-  return { update, overview:()=>pose('overview'), focus:()=>pose('detail'), reset };
+  return {
+    update,overview:()=>pose('overview'),reset,
+    focus(){session.link(null);pose('detail');},
+    showLink(edge){session.link(edge);pose('overview');},
+    clearLink(){session.link(null);},
+  };
 }

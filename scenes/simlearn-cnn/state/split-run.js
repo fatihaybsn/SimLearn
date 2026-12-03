@@ -94,10 +94,15 @@ export function createSplitRun(getActivePort=()=>null) {
       activeBranch:active.id, inputCount:view.port?.accepted.length??0,
     });
   }
+  const published=branch=>branch.history[branch.latest].type==='publish'?branch.result?.output??null:null;
+  function publishedSplit(version){
+    const branch=branches.find(item=>item.result?.output?.split.split_version===version);
+    return branch?published(branch)?.split??null:null;
+  }
   fork(splitDefaults,'E01');
   return Object.freeze({
     frame,step,seek,select,follow,branches:()=>branches.map(({id,latest})=>({id,latest})),
     configure:(config)=>fork(config,'E11'),reset:()=>fork(active.config,'E15'),
-    outputPort:()=>active.history[active.latest].type==='publish'?active.result?.output??null:null,
+    outputPort:()=>published(active),publishedSplit,
   });
 }

@@ -1,11 +1,11 @@
 import { bootstrapMetrics,sliceFields } from '../engine/error-analysis.js';
 import { classNames } from '../engine/curation.js';
 import { metricLabels,sliceLabels } from './error-view.js';
-import { valueText as val } from './design.js';
+import { testOrigin, valueText as val } from './design.js';
 
 export function errorReadout(frame){
   const {bound,result,error,snapshot,selection,historical,config}=frame;
-  const caption=snapshot.scenario_id+' · '+(snapshot.provenance==='live'?'Yerel test':'Temsili test')+' / '+snapshot.op_id+
+  const caption=snapshot.scenario_id+' · '+(testOrigin[snapshot.provenance]??'Dondurulmuş test')+' / '+snapshot.op_id+
     (historical?' / GEÇMİŞ':'');
   const emit=(text,meta)=>({caption,text,meta,fault:!!error});
   if(error)return emit(error,'Q01 · Önce O22 testini, sonra O23 dondurulmuş matrisini yayımla.');

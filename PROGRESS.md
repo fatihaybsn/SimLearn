@@ -225,6 +225,24 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium / Playwright. 1366×768 Explore girişinde S01’in 0–13 adımları sıralı ilerledi ve O03 toplam 1.000 kabul kaydı yayımladı. 1× yaklaşık 8,5 s, 4× yaklaşık 2,4 s. E13 geçmişte Play ilerlemedi, **Günceli izle** son snapshot’a döndü. Kamera sıfırlama aynı snapshot’ı korudu, E15 yeni denemeyi 0/13’te açtı. L004/L005 ile tamamlanmış O03 manifesti O04’e bağlandı ve 70/20/10 bölmesinde 700 train-fit kaydı görüldü. S04/O09 Play ile 8 çıkış yayımladı. 1920×1080 doğrudan S01 girişinde yakın görünüm ve yayım doğrulandı. 1600×1080 sahne alanında 120 karede 144 FPS (p95 7,2 ms). Tarayıcı hatası görülmedi. V01/V06.
 - **Regresyon** · `npm test` 120/120, `scenie validate scenes/simlearn-cnn` ve `npm run validate` geçti.
 
+### Nihai sistem doğrulaması
+
+03.12.2026 · Kullanıcının `fe93c46` düzeltmeleri temel alındı. `CNN_Teknik_Arastirma_ve_SimStep.zip` SHA-256 `f005ecb360c2c497c1798a55b9988e42a26f5f5018ce4b15fdfae4c17c5049dc`. `technical.md`, kavramlar, mekanizmalar, senaryolar ve çalışma sözleşmesi yeniden incelendi. 26 A kavramı, 26 mekanizma, 14 senaryo, 31 işlem, 67 çalışma bağı, 48 kavram bağı, 9 durum, 15 olay, 25 parametre ve V01–V06 izi [COVERAGE.md](COVERAGE.md) içinde. Sayısal oracle dosyaları saha sahnesine alınmadan testlerde arşivden okunur.
+
+| Kontrol | Gerçekleştirilen doğrulama |
+|---|---|
+| Motor ve kaynak | `npm test` 126/126. Kaynak kimlikleri ve alan eşitliği, S04 dört Z haritası, S05 BN train/eval, S06 şekil/MAC, S07 ileri/geri ve commit sonrası CE, S08 optimizer, S10 epoch 3/5, S12 ağırlıklandırma, S13 metrikler ve S14 resume. O23 altında olasılık sıfıra yuvarlansa da NLL ve top-k gerçek log-olasılığı kullanır. |
+| Durum ve bağlantılar | E02 girdi, E04 optimizer commit, ağırlık/gradyan/güncelleme adresleri, E05 epoch sınırı, E06 seçim ve E09 kilitli çıktı ayrı gözlenir. E11 yeni teknik dal açar. E13 kamera veya geçmiş incelemesi deney/satır kaynağını değiştirmez. L064/L066 test raporuna, L065/L067 seçilmiş matris hücresinin özgün parmak izine bağlanır. Eski split sürümünden kare çözümleme test edildi. |
+| Scenie | Kurulu Scenie 0.1.2 sözleşmesinde tek sahne girişinde `scene.js`, `host.js` ve `metadata.json`, Scenie renderer ve oynatma döngüsü, host kamera ve `applyParams` davranışı karşılaştırıldı. `npm run validate` 4/4. |
+| Chromium | Chromium 156 / Playwright 1.57.0. 21 bölümün genel ve yakın girişi. 960×720, 1366×768 ve 1920×1080 kontrolleri. Tek adım, Play/Pause ve 4×, başlatma, geçmiş, seçim, kamera sürükleme/yörünge/zoom/çeviri, reset ve teknik bağlantı. Sayfa/konsol/HTTP hatası görülmedi. Genel görünümdeki 3B BatchNorm işaretiyle giriş ve sayfa yenileme de denetlendi. BatchNorm, Pooling, Geri yayılım, Metrikler ve ResNet18 ayrıca döndürülüp yakınlaştırıldı. Hesap snapshot’ları korundu. |
+| Uçtan uca ve animasyon | S01 köken oynatması ve P07/P12 sızıntı kapısı. L027 konvolüsyondan BatchNorm’a görünür. S07 O14→O16→O17 aynı girdide CE 1,6134→1,0418. S10 E07–E09 sonrası 80/100 ve sıfır güncelleme. Beş pul→somun kaydı ve O25 aynı rapora bağlı. Hareketli izlerde zaman, operand durumunun görsel tüketicisidir. Diğer mekanizmalar bir sonraki gerçek sayısal izi adımda gösterir. |
+| CPU ve transfer | Python 3.12.14, torch 2.8.0+cpu, torchvision 0.23.0+cpu, float32. `npm run test:live` 4/4 ve `python tests/live/transfer.py` 3/3. Chromium analitik QA köprüsünde ayrı prepare/commit, val, kilit ve E09→L064. Resmi ResNet18 ağırlık SHA-256 doğrulandı. Torchvision paritesi rtol 1e−6, atol 1e−7. |
+| Kalan kabul | G22 ve G23 gerçek parça fotoğrafı, onaylı etiket manifesti, çekim kökeni/izni ve bağımsız fiziksel holdout gelince doğrulanır. G23 aynı denetim protokolünden bir G22 scratch sonucu ister. Canlı CPU sabit sürümlü reçeteyle çalışır. O25 ayarlanabilir val politikası ayrı bağlantılı JS yolundadır. Saha skorları ve hedef GPU performansı ölçülmedi. |
+
+Aynı Chromium/SwiftShader oturumunda 1046×768 sahne alanı ve 120 kareyle genel görünümde 9,7 → 16,2 FPS, p95 146,8 → 100,8 ms ölçüldü. BatchNorm odağında ortalama 6,2 FPS, p95 297,8 → 264,5 ms. Son sistem denemesinde genel görünüm 12,7 FPS ve p95 99,8 ms. Bu ölçüm yazılım WebGL ortamındaki karşılaştırmayı kaydeder.
+
+[Genel 3B görünüm](tests/evidence/nihai-genel.png) · [L027 bağlantısı](tests/evidence/nihai-baglanti.png) · [G07 BatchNorm](tests/evidence/nihai-batchnorm.png) · [S10 kilitli test](tests/evidence/nihai-test.png) · [960×720 görünüm](tests/evidence/nihai-960.png) · [Tarayıcı test komutu](tests/browser/system.mjs).
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

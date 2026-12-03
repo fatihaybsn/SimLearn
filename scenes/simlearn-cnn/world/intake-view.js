@@ -244,7 +244,11 @@ export function buildIntakeView(scene,d) {
   }
   return {
     paint,animate,detailAt,
-    enable:(value)=>{ enabled=value; },
+    enable(value){
+      enabled=value;
+      if(value)return;
+      slip.visible=slipTop.mesh.visible=rod.mesh.visible=false;
+    },
     targets:()=>[...(headHit.length && archive.visible?[heads]:[]),...(probe.visible?[probeHit]:[])],
     hit(hit) {
       if (hit.object===heads && hit.instanceId!=null) return {kind:'group',id:headHit[hit.instanceId]};

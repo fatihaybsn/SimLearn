@@ -358,3 +358,11 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 | AÇ09 | S10 replay E10 ile Q04'e girer. Q04→Q03 devamı ve Q03→Q04'ün canlı epoch guard'ı, sonraki fixture epoch'un nasıl açıldığını tanımlamaz. E13/E14/E15 bazı geçişleri Q dizisi dışında kendi state_policy alanlarında açıklar. | G15'te S10 Q04 içinde replay imleciyle her fixture epoch'u O19'a besler, E06 stop ile Q05'e çıkar. Q03/E05 canlı eğitimle sınırlı kalır. G01/G16 E13/E14/E15 state_policy alanlarını ve replay ayrımını sözleşme testinde doğrular. Kaynak olay ve durum kimlikleri korunur. |
 
 Gerçek cihaz gecikmesi ölçülürse warm-up, cihaz, batch, p50/p95 ve ayar birlikte kaydedilir. Grup bootstrap bir belirsizlik özetidir, az grup desteği arayüzde görünür. Gerçek veri performans eşiği tanımlanırsa test açılmadan protokole girer. Mevcut paket canlı başarı eşiği belirlemiyor.
+
+
+## 6. Nihai sistem doğrulaması
+
+- ZIP’in dört JSON üyesindeki kimlik ve sözleşme kayıtlarının tamamı sahne varlıklarıyla eşleşir. Sayısal beklenen sonuçlar arşivden testlere alınır. CE ve L ilişkileri seçili bölümün teknik bağlantılarında incelenebilir.
+- Genel görünümde 21 3B bölüm işareti, yakın görünümde tek istasyonun ayrıntısı. Gezinme ve port incelemesi teknik parametrelere yazmaz. E09 yayını test satırlarını parmak iziyle arşivler. O24 hücre ve satır sözleşmesi aynı parmak izine bağlıdır.
+- G22 ve G23 saha kabul koşulları Bölüm 4’teki sırayla açık. ResNet18 dosyası ve analitik CPU uçtan uca desteği doğrulanmıştır. Saha metriği için AÇ01 ve aynı protokole ait scratch referansı gerekir.
+- Görsel kabul görselleri ve komutlar [PROGRESS.md](PROGRESS.md#nihai-sistem-doğrulaması) içindedir. SwiftShader kare ölçümü uygulama ve yerleşim regresyonunu karşılaştırır. Hedef GPU ölçümü ayrıca yapılır.

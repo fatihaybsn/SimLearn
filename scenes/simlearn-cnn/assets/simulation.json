@@ -1785,6 +1785,60 @@
         "O26"
       ],
       "effect": "S10 loglarını selection’a aktar veya S13 hazır bundle ve satır kaynağını bağla."
+    },
+    {
+      "id": "E02",
+      "name": "Girdi bağla",
+      "trigger": "user_supplied_input",
+      "operation_ids": [
+        "O02",
+        "O03",
+        "O04",
+        "O20",
+        "O31"
+      ],
+      "effect": "Manifest/görüntü/weights referanslarını doğrula ve eksik portları güncelle."
+    },
+    {
+      "id": "E04",
+      "name": "Optimizer commit",
+      "trigger": "engine_accumulation_ready",
+      "operation_ids": [
+        "O17",
+        "O29"
+      ],
+      "effect": "Sürüm atomik artar. Ağırlık sürümü, gradyan sürümü ve update id loglanır."
+    },
+    {
+      "id": "E05",
+      "name": "Epoch tamamlandı",
+      "trigger": "engine_batch_plan_exhausted",
+      "operation_ids": [
+        "O29",
+        "O30"
+      ],
+      "effect": "Validation için dondurulmuş ağırlık/istatistik görünümü başlat."
+    },
+    {
+      "id": "E06",
+      "name": "Validation tamamlandı",
+      "trigger": "engine_validation_complete",
+      "operation_ids": [
+        "O19",
+        "O26"
+      ],
+      "effect": "Checkpoint ve patience işle. Stop veya yeni epoch sinyali üret."
+    },
+    {
+      "id": "E14",
+      "name": "Checkpoint kaydet veya sürdür",
+      "trigger": "ui_checkpoint_control",
+      "operation_ids": [
+        "O26",
+        "O15"
+      ],
+      "effect": "Epoch sınırı kaydet/restore; kurtarılabilir önceki konumu aç, yeni koşu geçmişine bağla.",
+      "state_policy": "Save yalnız epoch sınırında. Uyumlu restore yeni yürütme branch’inde Q02, ardından yeni epoch step."
     }
   ],
   "states": [
@@ -1905,6 +1959,68 @@
           "event_id": "E01",
           "target_state_id": "Q02",
           "condition": "Başka senaryo hazır"
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "name": "Val ve model seçimi",
+      "terminal": false,
+      "description": "Epoch snapshot ile val; test lock true.",
+      "transitions": [
+        {
+          "event_id": "E06",
+          "target_state_id": "Q03",
+          "condition": "Devam ve daha fazla epoch var"
+        },
+        {
+          "event_id": "E06",
+          "target_state_id": "Q05",
+          "condition": "Durdur veya azami epoch tamamlandı"
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "name": "Seçilen checkpoint, kilide hazır",
+      "terminal": false,
+      "description": "Val eşiği/kalibrasyon ve ölçüm protokolü tamamlanır.",
+      "transitions": [
+        {
+          "event_id": "E12",
+          "target_state_id": "Q05",
+          "condition": "Val calibration ve eşik taslağı"
+        },
+        {
+          "event_id": "E07",
+          "target_state_id": "Q06",
+          "condition": "Model ve protokol fingerprint eşleşiyor"
+        }
+      ]
+    },
+    {
+      "id": "Q06",
+      "name": "Kilitli protokol, test erişimi açık",
+      "terminal": false,
+      "description": "Frozen bundle; test_lock=false yalnız bu protokol için.",
+      "transitions": [
+        {
+          "event_id": "E08",
+          "target_state_id": "Q07",
+          "condition": "Dondurulmuş state denetimi başarılı"
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "name": "Test geçişi",
+      "terminal": false,
+      "description": "Immutable eval, no-grad.",
+      "transitions": [
+        {
+          "event_id": "E09",
+          "target_state_id": "Q08",
+          "condition": "Tahminler ve digest doğrulandı"
         }
       ]
     }
@@ -2454,6 +2570,165 @@
           "ready": "bool"
         }
       }
+    },
+    {
+      "id": "plan",
+      "name": "Model topolojisi ve eğitim maskesi",
+      "kind": "model",
+      "lifetime": "config_revision",
+      "fields": {
+        "layers": "LayerSpec[]",
+        "shape_trace": "LayerShape[]",
+        "cost": "CostReport",
+        "trainable": "ParameterMask",
+        "groups": "OptimizerGroup[]",
+        "preprocess": "PreprocessSpec",
+        "architecture_choice": "ModelVariant",
+        "residual_trace": "ResidualTrace"
+      }
+    },
+    {
+      "id": "loss",
+      "name": "Olasılık ve kayıp",
+      "kind": "trace",
+      "lifetime": "forward_revision",
+      "fields": {
+        "probabilities": "Tensor<float,N,K>",
+        "sample_loss": "Tensor<float,N>",
+        "num_denom": "LossReduction",
+        "dlogits": "Tensor<float,N,K>",
+        "predictions": "ClassIds",
+        "weighted_policy": "LossPolicy",
+        "focal_trace": "FocalCurve"
+      }
+    },
+    {
+      "id": "bwd",
+      "name": "Geri yayılım ve güncelleme izi",
+      "kind": "trace",
+      "lifetime": "weights_version",
+      "fields": {
+        "grads": "ParameterGradients",
+        "tensor_grads": "TensorGradients",
+        "clip_trace": "ClippingTrace",
+        "update_trace": "OptimizerTrace",
+        "lr_trace": "LRTrace"
+      }
+    },
+    {
+      "id": "selection",
+      "name": "Doğrulama ve seçim",
+      "kind": "state",
+      "lifetime": "run",
+      "fields": {
+        "val_rows": "PredictionRow[]",
+        "calibration_rows": "PredictionRow[]",
+        "logs": "EpochMetrics[]",
+        "best": "ImmutableSnapshot",
+        "patience": "int",
+        "stop": "bool",
+        "metric_protocol": "MetricProtocol",
+        "baseline": "BaselineReport"
+      },
+      "record_contracts": {
+        "MetricProtocol": {
+          "primary": "macro_f1",
+          "class_order": "class_id[]",
+          "tie_policy": "lowest class id",
+          "support_policy": "report known classes and declared undefined handling",
+          "selected_epoch": "one-based int",
+          "slice_spec": "key/value filters frozen before test"
+        }
+      }
+    },
+    {
+      "id": "bundle",
+      "name": "Çalışan ve kilitli model paketleri",
+      "kind": "state",
+      "lifetime": "protocol_version",
+      "fields": {
+        "resume": "EpochCheckpoint",
+        "frozen": "InferenceBundle",
+        "fingerprint": "Digest",
+        "test_lock": "bool",
+        "audit": "StateLog",
+        "versions": "VersionRecord"
+      },
+      "record_contracts": {
+        "test_lock": "true = erişim engelli, false = yalnız frozen fingerprint için erişim açık",
+        "fingerprint": "weights bytes veya fixture ref, BN, preprocess, class_map, split, decision, metric protocol ve versions kanonik özeti",
+        "EpochCheckpoint": "weights+bn+optimizer+scheduler+RNG+early_stop+sampler+global_step+config+version ids; epoch boundary",
+        "InferenceBundle": "selected weights+bn+preprocess+decision+class_map+version ids; frozen"
+      }
+    },
+    {
+      "id": "eval",
+      "name": "Karar, test ve ölçümler",
+      "kind": "trace",
+      "lifetime": "protocol_version",
+      "fields": {
+        "policy": "DecisionPolicy",
+        "test_rows": "PredictionRow[]",
+        "matrix": "CountMatrix",
+        "report": "MetricReport",
+        "pr_roc": "ThresholdCurve",
+        "errors": "ErrorRows",
+        "slices": "SliceReports",
+        "bootstrap": "IntervalReport",
+        "calibration": "ReliabilityReport"
+      },
+      "record_contracts": {
+        "PredictionRow": {
+          "sample_id": "stable string",
+          "group_id": "split grouping unit",
+          "y_true": "class_id or null until decision is complete",
+          "logits": "float[K]",
+          "p": "float[K]",
+          "y_pred": "class_id",
+          "confidence": "max(p)",
+          "accepted": "boolean",
+          "slices": "map<string,string>",
+          "provenance": "analytic | protocol_fixture | live_input",
+          "weights_version": "int or fixture checkpoint ref",
+          "protocol_id": "immutable id"
+        },
+        "DecisionPolicy": {
+          "T": "positive float",
+          "reject_threshold": "nullable float",
+          "class_order": "class_id[]",
+          "state": "draft | frozen"
+        },
+        "CountMatrix": {
+          "rows": "actual",
+          "columns": "predicted",
+          "storage": "uint64[K,K]"
+        }
+      }
+    },
+    {
+      "id": "view",
+      "name": "Gözlem durumu",
+      "kind": "ui",
+      "lifetime": "session",
+      "fields": {
+        "cursor": "TimelineIndex",
+        "selected": "TensorOrRowAddress",
+        "scenario": "ScenarioId",
+        "mode": "ExecutionMode",
+        "pending": "MissingInput[]",
+        "status": "ExecutionStatus",
+        "branch": "BranchId",
+        "history": "SnapshotRef[]"
+      },
+      "runtime_invariants": [
+        "Fixture ve live lane birbirine tahmin, optimizer state veya ölçüm sonucu yazamaz.",
+        "Bekleyen bir port tahmini sayıyla doldurulmaz. Sadece aktif senaryo bağları ve belirtilen override uygulanır.",
+        "Detail steps tensor_revision, weights_version, sample_id, op_id, layer_id ve varsa coordinate ile audit kaydına bağlanır.",
+        "Görünüm olayları cursor/selected durumuna yazar. Model state’e yazmaz; parametre değişikliği ayrı branch’tir.",
+        "Bir adımın girdisi değiştiğinde sonraki bağımlı çıktılar yeniden hesaplanana kadar stale işaretlenir.",
+        "O22 ve O30 alt işlemleri izole eval çalışma alanına yazar. Training state ve BN pending slotları salt okunur.",
+        "Sabit protokol alanları test sırasında yazmaya kapalıdır. Test tahminleri eşik keşfi için val yerine kullanılamaz."
+      ]
     }
   ]
 }

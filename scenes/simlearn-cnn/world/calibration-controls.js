@@ -1,12 +1,12 @@
 import { calibrationDefaults } from '../state/calibration-run.js';
-import { valueText as val } from './design.js';
+import { testOrigin, valueText as val } from './design.js';
 import { binName } from './calibration-view.js';
 
 export function calibrationReadout(frame){
   const {snapshot,config,result,selection,error,historical}=frame;
   const valSource=config.experiment==='val';
   const frozen=config.experiment==='frozen';
-  const caption=snapshot.scenario_id+(frozen?' · L066 dondurulmuş test':valSource?' · Ayrı val kalibrasyon':' · Bağımsız analitik prob')+
+  const caption=snapshot.scenario_id+(frozen?' · L066 '+(testOrigin[snapshot.provenance]??'Dondurulmuş test'):valSource?' · Ayrı val kalibrasyon':' · Bağımsız analitik prob')+
     ' / O25'+(historical?' / GEÇMİŞ':'');
   const emit=(text,meta)=>({caption,text,meta,fault:!!error});
   if(error)return emit(error,frozen?'Q01 · O22 sonucunu bekliyor.':'Q01 · Test kilitli.');

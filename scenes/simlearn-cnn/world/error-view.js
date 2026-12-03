@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { color,valueText as val } from './design.js';
+import { testOrigin, color,valueText as val } from './design.js';
 import { classNames } from '../engine/curation.js';
 
 export const ERROR_TARGET=[61.65,.6,5.4];
@@ -60,7 +60,7 @@ export function buildErrorView(scene,d){
     const ready=!!summary&&!error;
     const countsVisible=ready&&index>0,bootVisible=!!bootstrap&&['groups','interval','publish'].includes(phase);
     const shownRep=bootstrap?.traces[selection?.replicate??0];
-    source.setText(ready?bound.provenance==='live'?'L065 · Yerel test':'L065 · S13 dondurulmuş kayıt':'L065 / L067');
+    source.setText(ready?'L065 · '+(testOrigin[bound.provenance]??'Dondurulmuş test'):'L065 / L067');
     footer.setText(error?'Q01 · Test satırı ve aynı protokoldeki matris hücresi gerekli':capture?
       'Yeni veri toplama dalı · Yeni ölçüm protokolü gerekir':
       countsVisible?sliceLabels[config.field]+' · '+summary.support+' kare / '+summary.groupCount+' fiziksel grup'+

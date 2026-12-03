@@ -15,7 +15,8 @@ export function createErrorRun(getRows=()=>null,getCell=()=>null){
     const config=freeze({...errorDefaults,...values}),id='ERR-'+String(archive.length+1).padStart(3,'0');
     let bound,result,error;
     try{
-      bound=existing??joinErrorCell(getRows(),getCell());
+      const cell=existing?null:getCell();
+      bound=existing??joinErrorCell(getRows(cell?.fingerprint),cell);
       const summary=summarizeSlice(bound,config);
       const boot=config.bootstrap&&summary.support?bootstrapGroups(summary.rows,{metric:config.metric,replicates:bootstrap.replicates,seed:bootstrap.seed}):null;
       result=freeze({summary,bootstrap:boot,capture});
@@ -25,7 +26,7 @@ export function createErrorRun(getRows=()=>null,getCell=()=>null){
     }
     const phases=error?['blocked']:capture?['ready','capture','publish']:['ready','cell','slice',...(result.bootstrap?['groups','interval']:[]),'publish'];
     const history=phases.map((type,index)=>freeze({type,index,op_id:type==='capture'?'O01':'O24',
-      event_id:index?'E03':event,scenario_id:bound?.provenance==='live'?'S09':'S13',
+      event_id:index?'E03':event,scenario_id:bound?.scenarioId??'S13',
       state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',snapshot_id:id+'/'+index,branch_id:id,
       provenance:bound?.provenance??'protocol_fixture'}));
     active={id,config,bound,result,error,history,latest:0};archive.push(active);follow();

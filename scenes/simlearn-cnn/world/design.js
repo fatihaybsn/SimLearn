@@ -100,3 +100,5 @@ export const valueText = (value) => {
   if (Object.is(value, -0) || value === 0) return '0';
   return String(Number(value.toPrecision(5))).replace('-', '−');
 };
+
+export const testOrigin=Object.freeze({protocol_fixture:'Temsili replay',analytic:'CPU analitik QA',live:'Yerel test'});

@@ -37,7 +37,8 @@ export function joinErrorCell(testPort,cell){
   requireValue(cell.sampleIds?.length===selected.length&&selected.every((row,i)=>row.sample_id===cell.sampleIds[i]),
     'L067 · Hücre ve test satırı sırası uyuşmuyor.');
   return freeze({rows,selected:freeze(selected),truth:cell.truth,predicted:cell.predicted,fingerprint:cell.fingerprint,
-    protocolId:testPort.protocolId,metrics:testPort.metrics,splitVersion:testPort.splitVersion,provenance:testPort.provenance});
+    protocolId:testPort.protocolId,metrics:testPort.metrics,splitVersion:testPort.splitVersion,provenance:testPort.provenance,
+    scenarioId:cell.scenario_id??testPort.scenario_id});
 }
 
 export function sliceValue(row,field){

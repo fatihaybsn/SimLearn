@@ -58,7 +58,9 @@ export function createValidationRun(getBackbone=()=>null,getSplit=()=>null){
       [result.selection?'O19':'O30','publish',result.epochs.length-1]];
     const history=steps.map(([op_id,type,operand],index)=>freeze({
       op_id,type,operand,index,scenario_id:config.source==='s10'?'S10':'S09',branch_id:id,snapshot_id:id+'/'+index,
-      event_id:index===0?event_id:type==='publish'&&result.selection?.stop?'E06':config.source==='s10'&&index===1?'E10':'E03',
+      event_id:index===0?event_id:
+        (type==='select'&&operand<result.epochs.length-1||type==='publish'&&result.selection)?'E06':
+          config.source==='s10'&&index===1?'E10':'E03',
       state:error?'Q01':index===0?'Q02':type==='publish'?'Q05':'Q04',test_lock:true,provenance:result?.provenance??config.source,
     }));
     active={id,config,result,error,history,latest:0};archive.push(active);follow();

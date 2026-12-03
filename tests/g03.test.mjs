@@ -152,3 +152,17 @@ test('O04 waits for upstream publication, snapshots and history do not publish p
   assert.equal(run.frame().historical,true);
   assert.equal(run.outputPort(),ready);
 });
+
+test('A frozen report can resolve its source split after the active split changes',()=>{
+  const run=createSplitRun();
+  stepAll(run);
+  const old=run.outputPort().split;
+  assert.equal(run.publishedSplit(old.split_version),old);
+  run.configure(settings('fixture_quota',{calibration:0.25}));
+  assert.equal(run.outputPort(),null);
+  assert.equal(run.publishedSplit(old.split_version),old);
+  stepAll(run);
+  assert.notEqual(run.outputPort().split.split_version,old.split_version);
+  assert.equal(run.publishedSplit(old.split_version).source_snapshot_id,old.source_snapshot_id);
+  assert.equal(run.publishedSplit('unknown split'),null);
+});

@@ -77,6 +77,6 @@ export function createIntakeRun() {
   return Object.freeze({
     frame,step,seek,select,follow,outputPort,
     branches:()=>runs.map(({ branch_id,latest })=>({ id:branch_id,latest })),
-    configure:(source)=>fork(source,'E11'),reset:()=>fork(null,'E15'),
+    configure:(source)=>fork(source,'E02'),reset:()=>fork(null,'E15'),
   });
 }

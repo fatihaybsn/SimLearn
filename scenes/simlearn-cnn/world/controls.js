@@ -1,4 +1,5 @@
 import { isDerived, presets, presetNames, technicalKeys } from '../state/contract.js';
+import { relationshipPanel } from './relationships.js';
 import { windowDescription } from './correlation-view.js';
 import { attachIntakePanel,intakeReadout } from './intake-controls.js';
 import { attachSplitPanel,splitPanelMarkup,splitReadout } from './split-controls.js';
@@ -31,7 +32,7 @@ export function attachControls(canvas, navigation, session, signal) {
   root.setAttribute('aria-label','SimLearn kontrolleri');
   root.innerHTML = [
     '<style>',
-    '.simlearn-controls{position:absolute;inset:0;z-index:6;pointer-events:none;color:#272320;font:500 13px/1.38 system-ui,sans-serif}',
+    '.simlearn-controls{position:absolute;inset:0;z-index:6;pointer-events:none;container-type:inline-size;color:#272320;font:500 13px/1.38 system-ui,sans-serif}',
     '.simlearn-controls *{box-sizing:border-box}',
     '.sl-brand{position:absolute;left:26px;top:24px;padding:13px 20px 14px 16px;border-left:4px solid #b64e27;background:#fbf5e9eb}',
     '.sl-brand small,.sl-kicker{display:block;text-transform:uppercase;letter-spacing:.14em;font-weight:750;font-size:10px;color:#7c442b}',
@@ -52,6 +53,12 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-phase{font:650 11px Consolas,monospace;color:#624d3d;white-space:nowrap}',
     '.sl-window{pointer-events:auto;position:absolute;right:28px;top:55px;background:#fff8eb;border:1px solid #cbbbab;',
     'font-size:13px;color:#292320;max-width:calc(100% - 40px);box-shadow:0 7px 18px #3b201b14}',
+    '.sl-window{max-height:calc(100% - 185px);overflow:auto}',
+    '.sl-links{right:auto;left:26px;top:130px;width:min(355px,calc(100% - 40px));max-height:calc(100% - 280px)}',
+    '.sl-links:not([open]){width:auto}',
+    '.sl-links .sl-select{width:100%;text-overflow:ellipsis}.sl-links ul{margin:4px 0;padding-left:18px}',
+    '.sl-links dl{margin:0}.sl-links dt{font-weight:700}.sl-links dd{margin:0 0 8px}',
+    '.sl-links summary{padding:6px 9px}.sl-links button[hidden]{display:none}',
     '.sl-window summary{padding:8px 12px;font-weight:720;cursor:pointer}.sl-window[open] summary{border-bottom:1px solid #dfd0bd}',
     '.sl-parameters{width:257px;max-width:100%;padding:10px 12px}.sl-parameters label{display:grid;gap:3px;font-size:11px;font-weight:700}',
     '.sl-axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}',
@@ -71,11 +78,19 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-intake-form[hidden]{display:none}.sl-intake-form{display:grid;gap:5px;padding:8px 0}.sl-intake-form input{max-width:100%}',
     '.sl-intake-form p,.sl-intake-body p{font-size:11px;margin:2px 0;color:#594538}',
     '.sl-source-preview{display:block;max-width:100%;max-height:125px;object-fit:contain;background:#eee4d5}.sl-source-preview[hidden]{display:none}',
-    '@media(max-width:690px){.sl-deck{grid-template-columns:1fr;padding:7px 9px;gap:5px;bottom:12px}.sl-actions,.sl-view{justify-content:flex-start}',
-    '.sl-brand{top:12px;left:12px}.sl-brand h1{font-size:24px}}',
+    '@container(max-width:690px){.sl-deck{grid-template-columns:1fr;padding:7px 9px;gap:5px;bottom:12px}.sl-actions,.sl-view{justify-content:flex-start}',
+    '.sl-brand{top:12px;left:12px}.sl-brand h1{font-size:23px}.sl-brand p{display:none}',
+    '.sl-links{left:12px;top:95px;z-index:1}.sl-window:not(.sl-links){top:131px;right:12px;max-height:calc(100% - 345px)}}',
     '</style>',
     '<header class="sl-brand"><small>SimLearn / CNN</small><h1>Konvolüsyon</h1>',
-    '<p>Explore → Bölüme git</p></header>',
+    '<p>Genel görünümde bölüm etiketlerini seç.</p></header>',
+    '<details class="sl-window sl-links"><summary>Teknik bağlantılar</summary><div class="sl-intake-body">',
+    '<label>Port bağlantısı <select class="sl-select" name="link"></select></label>',
+    '<div class="sl-link-readout"></div><div class="sl-actions">',
+    '<button type="button" class="sl-controls-button" name="showLink">3B bağlantıyı göster</button>',
+    '<button type="button" class="sl-controls-button" name="visitLink">Bağlı bölüme git</button></div>',
+    '<details><summary>Kavram ilişkileri</summary><ul></ul></details>',
+    '<details><summary>Araştırma kapsamı ve bağlam</summary><dl></dl></details></div></details>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -133,6 +148,7 @@ export function attachControls(canvas, navigation, session, signal) {
   canvas.parentElement.append(root);
   signal.addEventListener('abort', () => root.remove(), { once:true });
   const find = (selector) => root.querySelector(selector);
+  const renderRelationships=relationshipPanel(find('.sl-links'),navigation,session,signal);
   const branch = find('.sl-branch');
   const seek = find('.sl-seek');
   const speed = find('.sl-speed');
@@ -193,7 +209,7 @@ export function attachControls(canvas, navigation, session, signal) {
     event.preventDefault();
     const values = Object.fromEntries(technicalKeys.map((key)=>[key,key==='kernel'?fields[key].value:fields[key].valueAsNumber]));
     session.configure(values);
-    find('.sl-window').open = false;
+    windowPanel.open = false;
   },{ signal });
   form.addEventListener('change',(event)=>{
     if (event.target === preset) {
@@ -251,6 +267,7 @@ export function attachControls(canvas, navigation, session, signal) {
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
+      renderRelationships(frame.mode);
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
         loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',
@@ -295,6 +312,7 @@ export function attachControls(canvas, navigation, session, signal) {
     root.dataset.snapshot = snapshot.snapshot_id;
     root.dataset.phase = convolution?frame.phase.type:snapshot.type;
     root.dataset.state = snapshot.state;
+    root.dataset.event = snapshot.event_id;
     root.dataset.committed=intake?(snapshot.state==='Q08'?String(frame.data.product.accepted.length):'0'):
       splitting?(snapshot.state==='Q08'&&frame.result?.output?'1':'0'):
       rgb?(snapshot.state==='Q08'&&!frame.stale?String(frame.result.items.length):'0'):

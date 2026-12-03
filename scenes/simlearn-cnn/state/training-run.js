@@ -111,12 +111,18 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSamp
       if(!(err instanceof TrainingInputError||err instanceof OptimizerInputError||err instanceof ImbalanceInputError)) throw err;
       error=err.message;
     }
-    const history=(error?[[steps[0][0],'blocked']]:steps).map(([op_id,type,operand],index)=>freeze({
-      op_id,type,index,operand,scenario_id:config.experiment==='transaction'?'S07':config.experiment==='curves'?'S10':'S09',branch_id:id,snapshot_id:id+'/'+index,
-      event_id:index?'E03':event_id,state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',
-      provenance:config.experiment==='epoch'?'O04 train üyeliği':config.experiment==='transaction'?'S07 analitik commit':
-        config.experiment==='curves'?'Temsili epoch kaydı':result?.source?.provenance??'S09 dropout probu',
-    }));
+    const history=(error?[[steps[0][0],'blocked']]:steps).map(([op_id,type,operand],index)=>{
+      const committed=!!result?.committed&&['commit','publish'].includes(type);
+      return freeze({
+        op_id,type,index,operand,scenario_id:config.experiment==='transaction'?'S07':config.experiment==='curves'?'S10':'S09',branch_id:id,snapshot_id:id+'/'+index,
+        event_id:type==='commit'?'E04':index?'E03':event_id,state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',
+        weight_version:(committed?result.committed:result?.model)?.theta.version??null,
+        gradient_id:committed?result.draft.candidate.gradient_id:null,
+        update_id:committed?result.window.window.id:null,
+        provenance:config.experiment==='epoch'?'O04 train üyeliği':config.experiment==='transaction'?'S07 analitik commit':
+          config.experiment==='curves'?'Temsili epoch kaydı':result?.source?.provenance??'S09 dropout probu',
+      });
+    });
     active={id,config,result,error,history,latest:0};archive.push(active);follow();
   }
   function stale(){

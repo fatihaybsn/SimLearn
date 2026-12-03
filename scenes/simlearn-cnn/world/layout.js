@@ -3,7 +3,7 @@ import { color } from './design.js';
 
 export function buildLayout(scene, d) {
   scene.background = new THREE.Color(color.paper);
-  scene.fog = new THREE.Fog(color.paper, 126, 258);
+  scene.fog = new THREE.Fog(color.paper, 190, 460);
   const fill = new THREE.HemisphereLight(0xfff7ea, 0xbca696, 1.70);
   const sun = new THREE.DirectionalLight(0xffe9d4, 1.62);
   sun.position.set(-25, 55, 22);
