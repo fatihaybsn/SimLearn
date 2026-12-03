@@ -24,12 +24,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G15 | O30 dondurulmuş val yürütümü, O19 seçim ve early stop. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G16 | S14/O26 atomik checkpoint, E14 restore, L060 sampler planı ve ayrı çıkarım şeması. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G17 | O25 temperature fit, reliability/ECE, coverage ve L059 val politika taslağı. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G18 | O26 protokol fingerprint'i, O22 dondurulmuş çıkarım ve test. |
-| Başlanmadı | G19–G21 | G18 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G18 | O26 protokol fingerprint'i, O22 etiketsiz çıkarım, kilitli S10/S13 replay ve O23/O25 raporu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G19 | O24 hata kayıtları, dilimler ve grup bootstrap. |
+| Başlanmadı | G20–G21 | G19 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Kalibrasyon ve reddetme](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=calibration), checkpoint ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Dondurulmuş çıkarım ve test](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=inference), checkpoint ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -183,9 +184,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E12/E13. T ve sınıf seçimi, iki kova ve kimlikli confidence satırları, τ=.75 ve τ=1, eksik val Q01, genel/yakın görünüm, kamera, 4× oynatma ve geçmiş. [1366×768 temperature](tests/evidence/g17-temperature.png), [genel](tests/evidence/g17-genel.png), [1920×1080 reliability](tests/evidence/g17-guven.png). 120 kare SwiftShader yakın 6,8 FPS (p95 433,4 ms), genel 10,2 FPS (p95 139,5 ms). GPU hedefi açık.
 - **Aşama sınırı** · S13 hedefi bağımsız analitik probdur. Val fit otomatik QA'da izinli O30 satırlarıyla yürütüldü. Sahaya ait val girdisi ve G18 L066 dondurulmuş test raporu kendi koşullarına bağlıdır.
 
+### G18 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 112/112. C22/M22/M26, E07/Q06, E08/Q07, E09/Q08 ve E10. S10 epoch 3 ve S13 standalone aynı fingerprint, sıra ve 100 kayıt. S01 anahtarları, kaynak p/confidence ve .80 accuracy birebir. Digest önce/sonra eşit, 0 update. O26 yanlış SHA, kapalı test, farklı split ve değiştirilmiş üyelik reddi. O22 karar öncesi etiket ve uyumsuz kare reddi, ayrı kabul metriği ve tam argmax desteği. QA RGB ile gerçek eval, O31→O05→O27→O28→O18→O07→O14 ve Float64 değerleri.
+- **Portlar ve doğrulama** · L058/L061/L062/L063, L064 O23 aynı matris ve pul→somun beş kayıt, L066 O25 aynı sabit T/τ. L065 test satırlarını G19'a yayımlar. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V04–V06 ve E07–E10/E13. Başlangıç kilidi, E07 açılışı, S13/S10 aynı fingerprint, karar öncesi etiket gizliliği, kimlik seçimi, 4× oynatma, kamera ve geçmiş. O23 hücresi ve O25 sabit politika bağlantısı açıldı. S02 kaynak geometrisinden üretilen yerel test PNG dosyası O31 ile okundu. [1366×768 kilit](tests/evidence/g18-kilit.png), [karar](tests/evidence/g18-karar.png), [genel](tests/evidence/g18-genel.png) ve [1920×1080 tek kare](tests/evidence/g18-tek-kare.png). 120 kare SwiftShader yakın 4,2 FPS (p95 420,5 ms), genel 6,6 FPS (p95 408,5 ms). GPU hedefi açık.
+- **Aşama sınırı** · S10/S13 temsili test tekrarında gerçek model ağırlığı ve dış kare yok. Tek kare modeli S06 seed 17 analitik başlatma kullanır. Yetkili gerçek saha verisiyle canlı skor doğrulaması G22 kapsamında bekliyor.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G18. E07 ile O26 fingerprint ve ölçüm protokolünü kilitle. E08/E09 ve O22 ile S10 epoch 3 ile S13 standalone'ı aynı 100 temsili satıra bağla. O23 matrisi, O25 locked raporu, karar-sonrası etiket, digest sabitliği ve tek kare yolunu doğrula.
+- `simlearn/remaining-stages` dalında sıradaki aşama G19. O24'e L065 test satırı ve L067 matris hücresi kimliğini bağla. Pul→somun kayıtlarını, kamera/ışık/grup dilimlerini, sabit seed 17 ile 1.000 grup bootstrap tekrarını ve salt okunur önce/sonra fingerprint'i doğrula.
 
 ## Açık konular
 

@@ -862,6 +862,50 @@
         "eval.policy": "unfrozen_validation_or_isolated_demo_only",
         "eval.calibration": "validation_or_frozen_test_report"
       }
+    },
+    {
+      "id": "O22",
+      "name": "Dondurulmuş çıkarım ve test",
+      "mechanism_ids": [
+        "M22"
+      ],
+      "reads": [
+        "bundle.frozen",
+        "bundle.fingerprint",
+        "bundle.test_lock",
+        "data.split",
+        "eval.policy",
+        "selection.metric_protocol"
+      ],
+      "writes": [
+        "eval.test_rows",
+        "bundle.audit"
+      ],
+      "schedule": "per_frozen_protocol",
+      "steps": [
+        "Kilit ve parmak izini doğrula.",
+        "Canlıda deterministic preprocess ve eval forward ile tahmin kaydı üret.",
+        "Replay’de kayıtları fixture kimliği ile aktar.",
+        "Test sonu mutable model durumu digestini karşılaştır."
+      ],
+      "guard": [
+        "Test lock açılmış, bundle ve recipe sürümleri uyumlu.",
+        "Gerçek etiket modelin giriş grafiğine bağlanamaz."
+      ],
+      "suboperation_ids": [
+        "O31",
+        "O05",
+        "O27",
+        "O28",
+        "O18",
+        "O07",
+        "O14"
+      ],
+      "branch_bindings": {
+        "live_input": "O31→O05→O27→O28→O18→O07→O14 (decision only); sonra y_true eşleştir",
+        "protocol_fixture": "S10:/example_data/test_predictions_ref veya S13:/example_data/test_records",
+        "digest_before_after": "trainable params, BN, optimizer, scheduler yoklama"
+      }
     }
   ],
   "connections": [
@@ -1404,6 +1448,42 @@
       "target_field": "eval.test_rows",
       "condition": "post_test",
       "description": "Kilitli reliability/coverage değerlendirmesi."
+    },
+    {
+      "id": "L061",
+      "from_operation": "O26",
+      "to_operation": "O22",
+      "source_field": "bundle.frozen",
+      "target_field": "bundle.frozen",
+      "condition": "always",
+      "description": "Kimlikli kilitli bundle testte okunur."
+    },
+    {
+      "id": "L062",
+      "from_operation": "O26",
+      "to_operation": "O22",
+      "source_field": "bundle.fingerprint",
+      "target_field": "bundle.fingerprint",
+      "condition": "always",
+      "description": "Model/recipe/metric protokolü doğrulaması."
+    },
+    {
+      "id": "L063",
+      "from_operation": "O26",
+      "to_operation": "O22",
+      "source_field": "bundle.test_lock",
+      "target_field": "bundle.test_lock",
+      "condition": "always",
+      "description": "Test erişim kilidi açıldıktan sonra."
+    },
+    {
+      "id": "L065",
+      "from_operation": "O22",
+      "to_operation": "O24",
+      "source_field": "eval.test_rows",
+      "target_field": "eval.test_rows",
+      "condition": "always",
+      "description": "Hata dilimlerinin satır düzeyi desteği."
     }
   ],
   "visualization_requirements": [
@@ -1581,6 +1661,45 @@
         "O25"
       ],
       "effect": "Val-only fit veya threshold seçiminin karşılaştırmasını aç."
+    },
+    {
+      "id": "E07",
+      "name": "Protokolü dondur",
+      "trigger": "ui_or_scenario_protocol_commit",
+      "operation_ids": [
+        "O26"
+      ],
+      "effect": "Model, split, recipe, karar ve metrik protokolünü hash ile işaretle. test_lock=false."
+    },
+    {
+      "id": "E08",
+      "name": "Kilitli testi çalıştır",
+      "trigger": "ui_test_request",
+      "operation_ids": [
+        "O22"
+      ],
+      "effect": "Canlı pass veya açıkça etiketlenmiş replay. Dinamik ağırlık/ayar girişi yok."
+    },
+    {
+      "id": "E09",
+      "name": "Test raporu tamamlandı",
+      "trigger": "engine_all_test_rows_ready",
+      "operation_ids": [
+        "O23",
+        "O24",
+        "O25"
+      ],
+      "effect": "Matris, hata kayıtları ve reliability raporunu tahmin kayıtlarına bağla."
+    },
+    {
+      "id": "E10",
+      "name": "Protokol fixture’ını oynat",
+      "trigger": "ui_fixture_play",
+      "operation_ids": [
+        "O19",
+        "O26"
+      ],
+      "effect": "S10 loglarını selection’a aktar veya S13 hazır bundle ve satır kaynağını bağla."
     }
   ],
   "states": [

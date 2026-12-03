@@ -6,7 +6,8 @@ const format=x=>x===null?'tanımsız':val(x);
 const counts=r=>'TP '+r.tp+' · FP '+r.fp+' · FN '+r.fn+' · TN '+r.tn;
 export function metricReadout(frame){
   const {snapshot,config,result,error,historical}=frame;
-  const caption='S13 · '+(config.experiment==='matrix'?'Temsili test kaydı':'Bağımsız analitik OvR')+' / O23'+(historical?' / GEÇMİŞ':'');
+  const caption=snapshot.scenario_id+' · '+({matrix:'Temsili test kaydı',ovr:'Bağımsız analitik OvR',frozen:'L064 · Dondurulmuş test'}[config.experiment])+
+    ' / O23'+(historical?' / GEÇMİŞ':'');
   const emit=(text,meta='')=>({caption,text,meta,fault:!!error});
   if(error)return emit(error);
   const probe=metricProbe(frame),r=result.report,o=probe.binary;
@@ -19,7 +20,8 @@ export function metricReadout(frame){
     return emit('score ≥ '+val(probe.threshold)+' · '+counts(o),'Pul · '+curve.positives+' pozitif / '+curve.negatives+' negatif · Eşit skorlar aynı adım');
   }
   switch(snapshot.type){
-    case 'ready': return emit(r.N+' S13 tahmin kaydı · Gerçek satır / Tahmin sütun','parts-fixture-test-v1 · fixture-epoch-3');
+    case 'ready': return emit(r.N+' tahmin kaydı · Gerçek satır / Tahmin sütun',
+      result.records[0].protocol_id+' · '+result.records[0].weights_version);
     case 'counts':return emit(classNames[probe.truth]+' → '+classNames[probe.predicted]+' = '+probe.ids.length+' kayıt',
       probe.record?probe.record.sample_id+' · '+probe.record.group_id+' · güven '+val(probe.record.confidence):'Bu hücrede kayıt yok.');
     case 'class':{
@@ -40,7 +42,8 @@ const classOptions=classNames.map((name,i)=>'<option value="'+i+'">'+name+'</opt
 export function metricPanelMarkup(){
   return '<details class="sl-window sl-intake sl-metrics" hidden><summary>Metrik ve eşik incelemesi</summary><div class="sl-intake-body">'+
     '<form class="sl-split-form"><div class="sl-select-grid"><label>Deney<select class="sl-select" name="experiment">'+
-    '<option value="matrix">S13 · Confusion matrix</option><option value="ovr">S13 · Bağımsız OvR</option></select></label></div>'+
+    '<option value="matrix">S13 · Confusion matrix</option><option value="ovr">S13 · Bağımsız OvR</option>'+
+    '<option value="frozen">L064 · Dondurulmuş test</option></select></label></div>'+
     '<button type="submit" class="sl-controls-button">Deney dalını uygula</button></form>'+
     '<div class="sl-select-grid sl-metric-classes"><label>Gerçek<select class="sl-select" name="truth">'+classOptions+'</select></label>'+
     '<label>Tahmin<select class="sl-select" name="predicted">'+classOptions+'</select></label>'+
@@ -66,7 +69,7 @@ export function attachMetricPanel(panel,session,signal){
   return frame=>{
     if(branch!==frame.snapshot.branch_id){branch=frame.snapshot.branch_id;controls.experiment.value=frame.config.experiment;}
     classes.hidden=!!frame.error||frame.config.experiment==='ovr';
-    threshold.hidden=!!frame.error||frame.config.experiment==='matrix';
+    threshold.hidden=!!frame.error||frame.config.experiment!=='ovr';
     if(frame.error)return;
     const probe=metricProbe(frame);
     for(const key of ['truth','predicted','klass','threshold'])controls[key].value=String(probe[key]);

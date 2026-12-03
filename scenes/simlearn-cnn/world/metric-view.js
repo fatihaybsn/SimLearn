@@ -62,9 +62,11 @@ export function buildMetricView(scene,d){
   function paint(frame){
     const {snapshot,config,result,error}=frame;
     targets=[];
-    title.setText(config.experiment==='matrix'?'Temsili · 100 kayıt':'Bağımsız OvR · Pul');
-    footer.setText(config.experiment==='matrix'?'O23 · S13 temsili kayıtları  /  L067 · Matris hücresi':'O23 · OvR eşiği · Bağımsız skor probu');
-    matrix.visible=!!result&&!error&&config.experiment==='matrix';
+    title.setText(config.experiment==='ovr'?'Bağımsız OvR · Pul':
+      config.experiment==='frozen'?'Dondurulmuş · '+(result?.report.N??0)+' kayıt':'Temsili · '+(result?.report.N??0)+' kayıt');
+    footer.setText(config.experiment==='ovr'?'O23 · OvR eşiği · Bağımsız skor probu':
+      (config.experiment==='frozen'?'L064 · O22 test kaydı':'O23 · S13 temsili kayıtları')+' / L067 · Matris hücresi');
+    matrix.visible=!!result&&!error&&config.experiment!=='ovr';
     ovr.visible=!!result&&!error&&!matrix.visible;
     if(!result||error)return;
     const probe=metricProbe(frame);

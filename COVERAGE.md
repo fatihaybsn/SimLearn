@@ -182,6 +182,15 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | E12 · L053/L059 · V06 | [Kalibrasyon dalı](scenes/simlearn-cnn/state/calibration-run.js) yalnız O30 val calibration portu. Deterministik 80-adım veya 1e−8 log-T fit, T=1 tie ve NLL/Brier. Salt okunur taslak [O26](scenes/simlearn-cnn/engine/checkpoint.js) tarafından θ/split/reçete guard'ıyla alınır. S13 probu politika portu yayımlamaz. |
 | E01/E03/E11/E12/E13/E15 | [3B alan](scenes/simlearn-cnn/world/calibration-view.js) iki T için hacimli sınıf değerleri, confidence/accuracy kovaları, örnek desteği ve eşik çizgisi. [G17 testleri](tests/g17.test.mjs), kaynak örneği, bağımsız NLL optimumu, doğal val kimliği ve test kaynaklı fit reddini doğrular. |
 
+### G18 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C22/M22/M26 · O26/O22 · E07/E08/E09/E10 · V04 | [Dondurulmuş protokol motoru](scenes/simlearn-cnn/engine/inference.js) SHA-256, kapalı kilit/yanlış üyelik reddi, etiketsiz karar, karar-sonrası etiket, no-grad ve eşit önce/sonra digest. |
+| S10/S13 · L058/L061/L062/L063 · V06 | [Kilit dalı](scenes/simlearn-cnn/state/inference-run.js), S10 epoch 3 ve S13 bağımsız açılışta aynı 100 kimlik, kaynak sırası, p ve confidence. S01 manifest adresi, .80 accuracy ve sıfır güncelleme. |
+| O23/O25 · L064/L066 · V05 | [Metrik](scenes/simlearn-cnn/state/metric-run.js) ve [kalibrasyon](scenes/simlearn-cnn/state/calibration-run.js) salt okunur aynı paket raporunu tüketir. Test reddinde satır tam argmax ölçüsünde kalır. L065, O24 için yayımlanır ve G19'da tüketilir. |
+| O31/O05/O27/O28/O18/O07/O14 · E13 | [3B çıkarım](scenes/simlearn-cnn/world/inference-view.js) seçilmiş checkpoint, protokol kapısı ve kayıt→logit→etiket yolları. Yerel JPEG/PNG veya S02 analitik geometri ile etiketsiz tek kare. [G18 testleri](tests/g18.test.mjs) gerçek hesap ve kilit guard'larını doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

@@ -13,6 +13,10 @@ import { createBackwardRun } from './state/backward-run.js';
 import { createOptimizerRun } from './state/optimizer-run.js';
 import { createTrainingRun } from './state/training-run.js';
 import { createImbalanceRun } from './state/imbalance-run.js';
+import { createInferenceRun } from './state/inference-run.js';
+import { buildInferenceView } from './world/inference-view.js';
+import { metricProtocol } from './engine/inference.js';
+import { sha256 } from './state/local-intake.js';
 import { createMetricRun } from './state/metric-run.js';
 import { createCalibrationRun } from './state/calibration-run.js';
 import { buildCalibrationView } from './world/calibration-view.js';
@@ -79,18 +83,41 @@ const optimizer=buildOptimizerView(scene,design);
 const trainingRun=createTrainingRun(splitRun.outputPort,backboneRun.outputPort,imbalanceRun.samplerPort,()=>validationRun.stopPort());
 const training=buildTrainingView(scene,design);
 const imbalance=buildImbalanceView(scene,design);
-const metricRun=createMetricRun();
+const metricRun=createMetricRun(()=>inferenceRun.outputPort());
 const metrics=buildMetricView(scene,design);
 const validationRun=createValidationRun(backboneRun.validationInputs,splitRun.outputPort);
 const validation=buildValidationView(scene,design);
-const calibrationRun=createCalibrationRun(validationRun.outputPort);
+const calibrationRun=createCalibrationRun(validationRun.outputPort,()=>inferenceRun.outputPort());
 const calibration=buildCalibrationView(scene,design);
 const checkpointRun=createCheckpointRun(validationRun.outputPort);
 const checkpoint=buildCheckpointView(scene,design);
+const inferenceRun=createInferenceRun({getSelection:validationRun.outputPort,getLive:liveTestInputs});
+const inference=buildInferenceView(scene,design);
+
+function liveTestInputs(){
+  const split=splitRun.outputPort()?.split,rgbPort=rgbRun.outputPort();
+  if(!split?.disjoint_verified||!split.test_locked||split.scope!=='holdout'||rgbPort?.split_version!==split.split_version)return null;
+  const selected=validationRun.selectedModel(split.split_version,rgbPort.recipe_id);
+  const members=split.members.test;
+  if(!selected||!members.length||members.some(row=>!imageFile(split.source_snapshot_id,row.rgb_source_id)))return null;
+  const {weights,plan,recipeId}=selected.snapshot;
+  const draft=calibrationRun.policyPort();
+  const policyDraft=draft?.weightsVersion===weights.version&&draft.splitVersion===split.split_version&&draft.recipeId===recipeId?draft:null;
+  const scope={provenance:'live',protocolId:split.split_version+'/O22/v1',weightsVersion:weights.version,
+    datasetVersion:split.dataset_version,splitVersion:split.split_version,recipeId,classOrder:[0,1,2],
+    metricProtocol:metricProtocol(policyDraft?.binEdges),selectedEpoch:selected.epoch};
+  const records=new Map(members.map(row=>[row.sample_id,row]));
+  return {scope,members,policyDraft,model:{weights,plan,recipe:rgbPort.recipe,stats:rgbPort.stats},
+    mutableState:{weights},async resolve(ref){
+      const input=await decodeLocalRGB(imageFile(split.source_snapshot_id,ref.rgb_source_id),ref);
+      const row=records.get(ref.sample_id);
+      return {...input,slices:{camera:row.camera??null,light:row.lighting??null,background:row.background??null}};
+    }};
+}
 const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
   backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun,imbalance:imbalanceRun,metrics:metricRun,
-  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration};
+  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -141,7 +168,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible,inferenceVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -162,6 +189,7 @@ const session = {
     validation.detailAt(validationVisible);
     checkpoint.detailAt(checkpointVisible);
     calibration.detailAt(calibrationVisible);
+    inference.detailAt(inferenceVisible);
   },
   targets() {
     if (mode!=='convolution') return activeWorld().targets();
@@ -306,6 +334,38 @@ const session = {
     elapsed=0;
     refresh();
   },
+  configureInference(config) {
+    inferenceRun.configure(config);
+    elapsed=0;
+    refresh();
+  },
+  async freezeInference(expectedBranch) {
+    if(mode!=='inference'||expectedBranch!==frame.activeBranch)return false;
+    const pending=inferenceRun.freezeTest(lifetime.signal);
+    refresh();
+    try{return await pending;}finally{
+      if(mode==='inference'&&!lifetime.signal.aborted)refresh();
+    }
+  },
+  async startInferenceTest(expectedBranch) {
+    if(mode!=='inference'||expectedBranch!==frame.activeBranch)return false;
+    const pending=inferenceRun.startTest(lifetime.signal);
+    refresh();
+    try{return await pending;}finally{
+      if(mode==='inference'&&!lifetime.signal.aborted){elapsed=0;refresh();}
+    }
+  },
+  async loadInferenceImage(file,expectedBranch) {
+    if(mode!=='inference'||expectedBranch!==frame.activeBranch)return false;
+    const hash=await sha256(await file.arrayBuffer());
+    if(lifetime.signal.aborted||mode!=='inference'||expectedBranch!==frame.activeBranch)return false;
+    const sample_id='O31:'+hash.slice(0,16);
+    const input=await decodeLocalRGB(file,{sample_id,rgb_source_id:file.name,content_hash:hash});
+    if(lifetime.signal.aborted||mode!=='inference'||!inferenceRun.load({...input,sample_id,provenance:'analytic_local'},expectedBranch))return false;
+    elapsed=0;
+    refresh();
+    return true;
+  },
   configureCalibration(config) {
     calibrationRun.configure(config);
     elapsed=0;
@@ -372,6 +432,7 @@ metrics.paint(metricRun.frame());
 validation.paint(validationRun.frame());
 checkpoint.paint(checkpointRun.frame());
 calibration.paint(calibrationRun.frame());
+inference.paint(inferenceRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -390,7 +451,7 @@ export function applyParams(values, change) {
 export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q05','Q08'].includes(frame.snapshot.state)) return;
   const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
-    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90}[mode];
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -422,6 +483,7 @@ export function dispose() {
   validation.dispose();
   checkpoint.dispose();
   calibration.dispose();
+  inference.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G17 tamamlandı. G18, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G18 tamamlandı. G19, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -297,6 +297,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Immutable paket, protokol fingerprint ve O22 alt zinciri deterministik prep→eval→logit→karar→gerçek etiket. S10 epoch 3 ve S13 standalone aynı kaynağa bağlı. Testte no-grad, sıfır weight/BN/optimizer/scheduler mutasyonu. Reddedilen örnekler tam argmax ölçüsünde kalır.
 - **3B, kontrol ve bağ** · Seçimden parmak izi ve kilide, kareden logit, confidence ve karara, satırdan metrik hücresine. Fixture görüntü adresi veya varsa gerçek kare. Test isteği ve geçmiş seçimi.
 - **Kabul** · Yanlış fingerprint, eksik kilit, yanlış split ve karar öncesi etiket reddi. S10→S13 ve doğrudan S13 aynı kimlikli 100 satır ve .80, sıfır update ve sabit digest. Tek kare etiketsiz çıkarım.
+
+**G18 uygulama kaydı.** O26, E07 ile model/fixture kaynağı, veri/split üyeliği, giriş reçetesi, karar ve metrik protokolünü canonical SHA-256 zarfında bağlar. E08 aynı fingerprint ile Q07'ye geçer. O22, etiketsiz karar sonrasında yetkili örnek/grup anahtarıyla gerçek etiketi ekler. E09, L064/L065/L066'ya aynı immutable satırları ve sıfır güncelleme denetimini yayımlar. S10 ve S13 aynı replay paketidir. Yerel veri yolu, gerçek split, O19 model seçimi ve aynı O27 reçetesi varsa seri eval yapabilir. Tek kare S02/S06 analitik modeliyle çalışır.
 
 ### G19 · Hata dilimleri ve grup belirsizliği
 

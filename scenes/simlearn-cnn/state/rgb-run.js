@@ -243,6 +243,7 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
     outputPort:()=>!stale()&&active.history[active.latest].type==='publish'?freeze({
       op_id:'O27',snapshot_id:active.history[active.latest].snapshot_id,provenance:active.result.origin,
       recipe_id:active.result.recipe.id,split_version:active.port?.split.split_version??null,
+      recipe:active.result.recipe,stats:active.result.stats,
       purpose:active.result.config.purpose,batch_plan_snapshot:active.plan?.snapshot_id??null,
       sampler_snapshot:active.plan?.samplerSnapshot??null,batch:active.result.batch,
     }):null,

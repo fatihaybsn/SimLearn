@@ -10,21 +10,25 @@ const probe=freeze(reliability.confidence.map((confidence,i)=>freeze({sample_id:
 export const calibrationDefaults=freeze({experiment:'temperature',temperature:temperature.temperatures[1],
   thresholdEnabled:true,threshold:reliability.reject_threshold,fit:true});
 
-export function createCalibrationRun(getValidation=()=>null){
+export function createCalibrationRun(getValidation=()=>null,getTestRows=()=>null){
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
   function follow(){view=active;cursor=null;selection=null;}
   function fork(values,event){
     const config=freeze({...calibrationDefaults,...values}),id='CAL-'+String(archive.length+1).padStart(3,'0');
-    const linked=config.experiment==='val';
+    const linked=config.experiment==='val',frozen=config.experiment==='frozen';
+    const test=frozen?getTestRows():null;
     let error,result,source;
     try{
-      if(!['temperature','reliability','val'].includes(config.experiment)||!(config.temperature>=.05&&config.temperature<=20)){
+      if(!['temperature','reliability','val','frozen'].includes(config.experiment)||!(config.temperature>=.05&&config.temperature<=20)){
         throw new CalibrationInputError('O25 · Geçersiz deney veya temperature aralığı.');
       }
       const policy=decisionPolicy(config.temperature,config.thresholdEnabled?config.threshold:null);
-      if(linked){
+      if(frozen){
+        if(!test?.connections?.includes('L066')||!test.audit?.noGrad)throw new CalibrationInputError('L066 · O22 test raporu yayımlanmalı.');
+        result=freeze({report:test.calibration,policy:test.policy,fingerprint:test.fingerprint});
+      }else if(linked){
         source=getValidation();
         result=validationPolicyDraft(source,{...policy,fit:config.fit});
       }else if(config.experiment==='temperature'){
@@ -37,11 +41,12 @@ export function createCalibrationRun(getValidation=()=>null){
       if(!(err instanceof CalibrationInputError||err instanceof LossInputError))throw err;
       error=err.message;
     }
-    const phases=error?['blocked']:linked?['ready','baseline','fit','bins','reject','publish']:
+    const phases=error?['blocked']:frozen?['ready','bins','reject','publish']:linked?['ready','baseline','fit','bins','reject','publish']:
       config.experiment==='temperature'?['ready','logits','scale','softmax','publish']:['ready','samples','bins','reject','publish'];
-    const history=phases.map((type,index)=>freeze({type,index,op_id:'O25',scenario_id:linked?'S09':'S13',
-      branch_id:id,snapshot_id:id+'/'+index,event_id:index===0?event:'E03',test_lock:true,
-      state:error?'Q01':index===0?'Q02':type==='publish'?(linked?'Q05':'Q08'):'Q03',provenance:linked?'val_calibration':'analytic'}));
+    const history=phases.map((type,index)=>freeze({type,index,op_id:'O25',scenario_id:test?.scenario_id??(linked?'S09':'S13'),
+      branch_id:id,snapshot_id:id+'/'+index,event_id:index===0?event:'E03',test_lock:!frozen,
+      state:error?'Q01':index===0?'Q02':type==='publish'?(linked?'Q05':'Q08'):'Q03',
+      provenance:test?.provenance??(linked?'val_calibration':'analytic')}));
     active={id,config,result,error,source,history,latest:0};archive.push(active);follow();
   }
   function stale(){return !!active.source&&getValidation()?.snapshot_id!==active.source.snapshot_id;}

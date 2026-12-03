@@ -103,8 +103,15 @@ export function createValidationRun(getBackbone=()=>null,getSplit=()=>null){
     return out?.id==='selection.best'&&out.splitVersion?freeze({id:'control.stop',splitVersion:out.splitVersion,
       stop:out.stop,snapshot_id:out.snapshot_id}):null;
   }
+  function selectedModel(splitVersion,recipeId){
+    const branch=archive.findLast(row=>{
+      const best=row.result?.selection?.best?.snapshot;
+      return row.history[row.latest].state==='Q05'&&best?.splitVersion===splitVersion&&best?.recipeId===recipeId&&best?.weights;
+    });
+    return branch?.result.selection.best??null;
+  }
   fork(validationDefaults,'E01');
-  return freeze({frame,step,seek,select,follow,outputPort,stopPort,
+  return freeze({frame,step,seek,select,follow,outputPort,stopPort,selectedModel,
     configure:values=>fork(values,'E11'),reset:()=>fork({...active.config,continuation:false},'E15'),
     branches:()=>archive.map(({id,latest})=>({id,latest}))});
 }

@@ -311,6 +311,21 @@
         "technical.md#r22",
         "technical.md#r23"
       ]
+    },
+    {
+      "id": "C22",
+      "name": "Çıkarım ve kilitli test",
+      "description": "Dondurulmuş model, deterministik dönüşüm, eval, karar ve örnek düzeyi kayıt.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "Üretim sunucusu uygulaması, izleme altyapısı.",
+      "technical_ref": "technical.md#inference",
+      "source_refs": [
+        "technical.md#r16",
+        "technical.md#r21",
+        "technical.md#r23",
+        "technical.md#r25"
+      ]
     }
   ],
   "edges": [

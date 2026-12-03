@@ -13,6 +13,7 @@ import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './op
 import { attachTrainingPanel,trainingPanelMarkup,trainingReadout } from './training-controls.js';
 import { attachImbalancePanel,imbalancePanelMarkup,imbalanceReadout } from './imbalance-controls.js';
 import { attachMetricPanel,metricPanelMarkup,metricReadout } from './metric-controls.js';
+import { attachInferencePanel,inferencePanelMarkup,inferenceReadout } from './inference-controls.js';
 import { attachCalibrationPanel,calibrationPanelMarkup,calibrationReadout } from './calibration-controls.js';
 import { attachCheckpointPanel,checkpointPanelMarkup,checkpointReadout } from './checkpoint-controls.js';
 import { attachValidationPanel,validationPanelMarkup,validationReadout } from './validation-controls.js';
@@ -66,7 +67,7 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-select-grid select{width:100%;text-overflow:ellipsis}',
     '.sl-evidence{margin:0;padding:2px 0;font-size:11px}.sl-evidence div{display:grid;grid-template-columns:89px 1fr;',
     'gap:4px;border-bottom:1px solid #eadccc;padding:3px 0}.sl-evidence dt{font-weight:750}.sl-evidence dd{margin:0;overflow-wrap:anywhere}',
-    '.sl-intake-form{display:grid;gap:5px;padding:8px 0}.sl-intake-form input{max-width:100%}',
+    '.sl-intake-form[hidden]{display:none}.sl-intake-form{display:grid;gap:5px;padding:8px 0}.sl-intake-form input{max-width:100%}',
     '.sl-intake-form p,.sl-intake-body p{font-size:11px;margin:2px 0;color:#594538}',
     '.sl-source-preview{display:block;max-width:100%;max-height:125px;object-fit:contain;background:#eee4d5}.sl-source-preview[hidden]{display:none}',
     '.sl-hint{position:absolute;left:26px;bottom:21px;color:#625349;font-size:11px;max-width:125px}',
@@ -91,7 +92,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="metrics">Metrikler</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="validation">Doğrulama</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="checkpoint">Checkpoint</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="calibration">Kalibrasyon</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="calibration">Kalibrasyon</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="inference">Kilitli test</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -128,6 +130,7 @@ export function attachControls(canvas, navigation, session, signal) {
     validationPanelMarkup(),
     checkpointPanelMarkup(),
     calibrationPanelMarkup(),
+    inferencePanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -180,6 +183,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderImbalance=attachImbalancePanel(imbalancePanel,session,signal);
   const metricPanel=find('.sl-metrics');
   const renderMetric=attachMetricPanel(metricPanel,session,signal);
+  const inferencePanel=find('.sl-inference');
+  const renderInference=attachInferencePanel(inferencePanel,session,signal);
   const calibrationPanel=find('.sl-calibration');
   const renderCalibration=attachCalibrationPanel(calibrationPanel,session,signal);
   const checkpointPanel=find('.sl-checkpoint');
@@ -253,6 +258,7 @@ export function attachControls(canvas, navigation, session, signal) {
     const validation=frame.mode==='validation';
     const checkpoint=frame.mode==='checkpoint';
     const calibration=frame.mode==='calibration';
+    const inference=frame.mode==='inference';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
@@ -260,7 +266,7 @@ export function attachControls(canvas, navigation, session, signal) {
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
         loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',
-        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme',calibration:'Kalibrasyon ve reddetme'}[frame.mode];
+        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme',calibration:'Kalibrasyon ve reddetme',inference:'Dondurulmuş çıkarım ve test'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -277,6 +283,7 @@ export function attachControls(canvas, navigation, session, signal) {
       validationPanel.hidden=!validation;
       checkpointPanel.hidden=!checkpoint;
       calibrationPanel.hidden=!calibration;
+      inferencePanel.hidden=!inference;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -421,6 +428,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderMetric(frame);
+      return;
+    }
+    if (inference) {
+      const readout=inferenceReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderInference(frame);
       return;
     }
     if (calibration) {

@@ -2018,6 +2018,86 @@
         "V05",
         "V06"
       ]
+    },
+    {
+      "id": "M22",
+      "name": "Çıkarım ve kilitli test",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C22"
+      ],
+      "scenario_ids": [
+        "S10",
+        "S11",
+        "S13"
+      ],
+      "technical_ref": "technical.md#inference",
+      "source_refs": [
+        "technical.md#r16",
+        "technical.md#r21",
+        "technical.md#r23",
+        "technical.md#r25"
+      ],
+      "inputs": [
+        "Seçilmiş ve dondurulmuş model",
+        "test manifesti",
+        "kilitli preprocessing/karar/ölçüm politikası"
+      ],
+      "outputs": [
+        "Örnek seviyesinde test tahminleri",
+        "protokol kimliği ve durum kanıtı"
+      ],
+      "parameters": {
+        "T_default": 1,
+        "reject_threshold_default": null,
+        "classes": [
+          0,
+          1,
+          2
+        ]
+      },
+      "formulas": {
+        "probabilities": "softmax(logits/T)",
+        "predicted_class": "argmax(logits), tie lowest class id",
+        "accept": "threshold null or max(p)>=threshold"
+      },
+      "algorithm_steps": [
+        "Test erişim kilidini doğrula.",
+        "Her örneği deterministik ön işle.",
+        "Eval ve no-grad forward al.",
+        "Karar/coverage ve örnek kaydını yaz.",
+        "State digest üzerinden değişmediğini doğrula."
+      ],
+      "visual_steps": [
+        "Kare → logit → olasılık → karar",
+        "Kilit durumları, eval modu ve snapshot ID",
+        "Canlı çalıştı/replay fixture etiketi"
+      ],
+      "engine_only": [
+        "Test örneğinde grad, optimizer, scheduler, BN buffer güncellemesi yok.",
+        "Gerçek etiket forward ve karar girdisi olamaz.",
+        "Replay test kayıtlarını dosyadan yükler ve rapora iletir."
+      ],
+      "intermediate_values": {
+        "S10": "Epoch 3 referansı, metrik kilidi, 0 update",
+        "S13": "100 fixture satırı ve 10 grup"
+      },
+      "state_changes": [
+        "bundle_frozen → testing → test_complete"
+      ],
+      "guards": [
+        "Test parametreye geri besleme yapamaz; değişiklik yeni protokol kimliği ve bağımsız test gerektirir."
+      ],
+      "operation_ids": [
+        "O22",
+        "O26",
+        "O30"
+      ],
+      "visualization_ids": [
+        "V04",
+        "V06"
+      ]
     }
   ]
 }

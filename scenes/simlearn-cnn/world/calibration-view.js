@@ -68,10 +68,10 @@ export function buildCalibrationView(scene,d){
   let near=false,targets=[];
   function paint(frame){
     const {config,snapshot,result,error,selection}=frame;
-    const valSource=config.experiment==='val',isTemperature=config.experiment==='temperature';
+    const valSource=config.experiment==='val',isTemperature=config.experiment==='temperature',frozen=config.experiment==='frozen';
     const phase=snapshot.type,index=snapshot.index;
     const show=!!result&&!error,after=valSource?result?.after:result?.report;
-    scope.setText(valSource?'L053 · O30 Val / O25':isTemperature?'S13 · Logit → z/T → p':'S13 · Reliability / reddetme');
+    scope.setText(frozen?'L066 · Dondurulmuş test':valSource?'L053 · O30 Val / O25':isTemperature?'S13 · Logit → z/T → p':'S13 · Reliability / reddetme');
     temperature.visible=show&&isTemperature;reliability.visible=show&&!isTemperature;
     routes[0].visible=valSource&&show;
     routes[1].visible=valSource&&show&&phase==='publish';
@@ -81,7 +81,7 @@ export function buildCalibrationView(scene,d){
     targets=[];
     if(!show){
       summary.setText('');
-      status.setText(error?'Q01 · O30 kalibrasyon girdisi gerekli':'');
+      status.setText(error?(frozen?'Q01 · O22 test girdisi gerekli':'Q01 · O30 kalibrasyon girdisi gerekli'):'');
       return;
     }
     if(isTemperature){
@@ -105,16 +105,16 @@ export function buildCalibrationView(scene,d){
       return;
     }
     const beforeFit=valSource&&['ready','baseline','fit'].includes(phase),chosen=after.bins[selection??0];
-    const visible=valSource?index>=3:index>=2;
+    const visible=valSource?index>=3:frozen?index>=1:index>=2;
     summary.setText(!visible?(valSource&&index>=1?'NLL '+val(result.before.nll)+' → '+val(result.after.nll)+
       ' · T '+val(result.draft.policy.temperature):index?'N = '+after.N:''):
       binName(chosen)+' · n '+chosen.count+' · Ortalama güven '+val(chosen.confidence)+' · Doğruluk '+val(chosen.accuracy)+
       ' · ECE katkısı '+val(chosen.contribution));
     status.setText(valSource?(beforeFit?'Val kalibrasyon · Test kilitli':
       phase==='publish'?'L059 → O26 · Test kilitli':'Val · T '+val(result.draft.policy.temperature)+' · Test kilitli'):
-      index>=3?'τ '+(after.rejectThreshold??'kapalı')+' · Coverage '+after.accepted+'/'+after.N+
+      (frozen?index>=2:index>=3)?'τ '+(after.rejectThreshold??'kapalı')+' · Coverage '+after.accepted+'/'+after.N+
       ' · Kabul doğruluğu '+val(after.selectiveAccuracy):'S13 · Analitik güven satırları');
-    const review=valSource?index>=4:index>=3;
+    const review=valSource?index>=4:frozen?index>=2:index>=3;
     confidenceTrack.visible=review;
     cutoff.visible=review&&after.rejectThreshold!==null;
     cutoff.position.x=-9.2+18.4*(after.rejectThreshold??0);
