@@ -21,7 +21,7 @@ export function createRunning(channels, { mean, variance, version = 'initial', c
   return freeze({ mean:mu, variance:v, version, count });
 }
 
-export function normalize2d(input, options) {
+export function normalize2d(input, options = {}) {
   const { mode = 'train', method = 'batch', epsilon = 1e-5, momentum = .1, groups = 1,
     version = 'next' } = options;
   const shape = input?.shape;
@@ -42,10 +42,12 @@ export function normalize2d(input, options) {
   requireValue(!usesBatch || N * area > 1, 'Train BatchNorm kanal başına n > 1 gerektirir.');
   requireValue(isBatch || Number.isSafeInteger(groups) && groups > 0 && C % groups === 0,
     'GroupNorm grup sayısı kanal sayısını bölmeli.');
-  const running = isBatch ? options.running : null;
+  let running = isBatch ? options.running : null;
   if (isBatch) {
     requireValue(running && running.mean && running.variance, 'BatchNorm running buffer gerekli.');
-    createRunning(C, running);
+    const checked = createRunning(C, running);
+    if (!Object.isFrozen(running) || !Array.isArray(running.mean) || !Object.isFrozen(running.mean) ||
+      !Array.isArray(running.variance) || !Object.isFrozen(running.variance)) running = checked;
     requireValue(!usesBatch || version !== running.version, 'Train adayı yeni running sürümü gerektirir.');
   }
 

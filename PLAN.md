@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G06 tamamlandı. Sonraki aşama G07, kullanıcı komutunu bekliyor.
+03.12.2026 · Planlama ve G01–G07 tamamlandı. G08, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -77,6 +77,7 @@ flowchart LR
 | Veri alımı `(−52,0,5)` ve bölme `(−28,0,22.5)` | Kare yüzeyleri dikey grup kolonlarında, metadata ve karar düğümleri ile bağlantılı. Yakın kopya, grup hacimleri arasında köprü. Train/val/test ayrımı üç yönlü ve derinlikte ayrı kanallara açılır. Review ve red dalları kabul yolunun yanına çıkar. |
 | Girdi dönüşümü `(−31.2,0,0)` | Kaynak, train dönüşümü ve resize/pad yüzeyi üç ayrı RGB levhasıdır. Seçilen hedef pikselin ağırlıklı kaynak katkıları hacim sütunlarına açılır. CHW kanalları yükseklikte, NCHW örnekleri derinlikte ayrılır. Val kimlik yolu train dönüşümünü çevreler. O04 kilitli test sınırı sahneye de uygulanır. |
 | CNN hacmi `(0,0,0)` | Üç geniş blok merkezi yaklaşık X `−10,0,10`; kanallar Z boyunca açılır, katman ve örnek eksenleri ayrı. Seçilen pencere, filtre, kanal çarpımları, BN ve pooling çıkışı arasında mekânsal iz. GAP haritadan vektöre doğru yakınsar. Residual kestirim oku hacmin üstünden toplama düğümüne döner. Alternatif mimariler aynı giriş/çıkış portlarına bağlanan karşılaştırma dalıdır. |
+| Normalizasyon `(32,0,17)` | Girdi, normalize ve affine NCHW levhaları arası seçili hücre izi. Batch, running ve aday sütunları ilgili levhanın yanında. L027 konvolüsyondan gelir, L028 aktivasyona döner. |
 | Pooling ve alıcı alan `(12.4,0,−21.9)` | Aktivasyon pencereleri kazanan, ortalama katkıları ve gradyan yönleriyle açılır. S06 konumları şeffaf katmanlar üzerinden ayrı bir giriş düzlemine izlenir. L031 ve L033 sağ koridordan nöron ve konvolüsyon bölgelerine bağlanır. |
 | Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(34,0,−12)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. S07 başlığından CE bölgesine L038 çıkışı ayrılır. |
 | Eğitim geri dönüşü `(16,−6,12)` | Başlıktan çıkıp ters yönde katmanların altından ilerleyen gradyan hattı, katkıların birleştiği ağırlık konumlarına bağlanır. Optimizer commit yolu ağırlık/buffer deposuna ve sonraki forward'a yukarı döner. Mikro deneyler aynı teknik port geometrisini kullanır ve kendi snapshot'ını bağlar. |
@@ -190,6 +191,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Train N×H×W, biased forward ve unbiased running varyans, immutable eval buffer, affine ve epsilon, train/eval yerel backward. Küçük batch guard ve GroupNorm karşılaştırması. BN ve optimizer momentum ayrı.
 - **3B, kontrol ve bağ** · Kanal hacminden batch ve running istatistik sütunlarına, sonra affine çıkışına geçiş. S05 train snapshot→eval, O09→O11→O08, G12 için pending buffer portu.
 - **Kabul** · Mean 4, varyans 5 ve 20/3, [.4,1.566667], bütün train çıktılar ve eval 3.615838. Eval buffer digest sabit, n=1 reddi, türev sayısal kontrolü.
+
+**G07 uygulama kaydı.** S05'in eşli modunda train koşusunun adayı eval probuna dondurulmuş girdi olur. Eval-only başlangıç buffer'ını kullanır. Train adayı `fwd.bn_pending` olarak Q08'de ayrı, immutable yayımlanır. Bağlı konvolüsyon dalı değiştiğinde L027 üzerinden L028 ve alt tüketiciler geçersizleşir. Küçük batch ve GroupNorm kıyası, S05'ten türetilmiş açık etiketli prob girdilerini kullanır. Tarayıcı ve motor kanıtı [PROGRESS.md](PROGRESS.md#g07--uygulama-ve-kabul-kanıtı) içindedir.
 
 ### G08 · CNN topolojisi ve çalışan backbone
 

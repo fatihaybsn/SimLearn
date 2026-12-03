@@ -47,7 +47,8 @@ export function buildNeuronView(scene,d) {
   rail(world,[[local(25.4),-.278,0],[local(26),-.278,0],[local(26),-.348,6.96],[1.47,-.348,6.96]],
     color.result,true);
   const inlet=rail(world,[[local(25.4),-.272,0],[local(26),-.272,0],[local(26),-.342,6.96],[1.47,-.342,6.96]],color.result);
-  text(world,-7.9,7.44,8.3,.67,'L029 · fwd.conv → O08');
+  const bnInlet=rail(world,[[1.47,-.342,6.96],[1.47,-.10,5.45]],color.weight);
+  const inletText=text(world,-7.9,7.44,8.3,.67,'L029 · fwd.conv → O08');
   text(world,1.49,7.44,7.62,.65,'L031 · O08 → Pooling');
   text(world,9.28,7.44,5.93,.65,'L025 · θ → CNN');
   for (const [x,width,tint] of [[-8.1,7.56,color.dataPale],[1.12,7.93,color.weightPale],[9.1,6.44,color.resultPale]]) {
@@ -361,6 +362,8 @@ export function buildNeuronView(scene,d) {
     sketch={type,operand};
     top.setText((result?.origin??'Port bekleniyor')+'  /  '+snapshot.op_id);
     inlet.visible=!error&&snapshot.index>0&&config.experiment==='conv';
+    bnInlet.visible=!!result&&!error&&config.experiment==='bn';
+    inletText.setText(config.experiment==='bn'?'L028 · fwd.bn_trace → O08':'L029 · fwd.conv → O08');
     pending.setText(error?(config.experiment==='bn'?'L028 · O11 portu bekleniyor':'Teknik port bekleniyor'):'');
     const ready=result&&!error&&snapshot.index>0;
     dense.visible=!!ready&&!!result.dense;

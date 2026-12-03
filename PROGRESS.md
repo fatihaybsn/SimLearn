@@ -13,12 +13,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G04 | S02 RGB, O31 dosya/EXIF, O06 train artırma, O05 geometri ve CHW, O27 NCHW. Sayısal, CLI ve tarayıcı kabulleri geçti. |
 | Tamamlandı | G05 | S03/S04/S06/S07 için O07 affine ve logit, O08 aktivasyon ve eğim, O13 başlatma. Motor, CLI ve tarayıcı kabulü geçti. |
 | Tamamlandı | G06 | O10 max, average, GAP, yerel geri dağıtım ve O12 alıcı alan hesabı. S04/S06/S07, motor, CLI ve tarayıcı kabulleri geçti. |
-| Devam ediyor | G07 | O11 sayısal motoru, S05 dalı ve ilk testler hazır. 3B sahne, portların kullanıcı akışı ve tarayıcı kabulü sırada. |
-| Başlanmadı | G08–G21 | G07 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G07 | O11 train/eval, GroupNorm, ayrı running adayı, 3B sahne ve L027→L028. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G08 | S06 O12 topoloji ve O28 backbone. G04–G07 bağımlılıkları hazır. |
+| Başlanmadı | G09–G21 | G08 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Pooling ve alıcı alan](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=pooling), nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı yerel Scenie sahnesindedir. Proje dizininden `scenie.cmd show scenes/simlearn-cnn` ile yeniden açılır.
+[SimLearn · BatchNorm](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=bn), pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -92,15 +93,20 @@ Güncelleme · 03.12.2026
 - **Görsel kanıt** · [1920×1080 Max ve eşitlik](tests/evidence/g06-max.png), [1920×1080 geri dağıtım](tests/evidence/g06-gradyan.png), [1920×1080 alıcı alan](tests/evidence/g06-alici-alan.png), [1366×768 stride kıyası](tests/evidence/g06-stride.png), [1366×768 başlık maliyeti](tests/evidence/g06-maliyet.png) ve [1366×768 genel](tests/evidence/g06-genel.png). RTX 3050 Ti ile 120 karelik yakın RF ve genel görünüm ölçümleri yaklaşık 60 FPS.
 - **Aşama sınırı** · O10 pooling/GAP ve yerel geri dağıtım hazır. S06 alıcı alanı geometrik katman desteğidir. O12’nin tam topolojisi, O28 backbone yürütümü ve uçtan uca gradyan kendi aşamalarındadır.
 
-### G07 · Devam noktası
+### G07 · Uygulama ve kabul kanıtı
 
-- GitHub çalışma dalı `simlearn/remaining-stages`. Kullanıcı bu çalışma için aşama geçişlerini peşinen onayladı. Her aşamayı ayrı tamamla, motor/Scenie/tarayıcı kabulünü kaydet, PLAN/COVERAGE/PROGRESS dosyalarını güncelle, commit oluştur ve çalışma dalını gönder. Ana dala yazma.
-- Kaynak ZIP'ten S05/C11/M11/O11/L027/L028 ve BN parametreleri çıkarıldı. `engine/batchnorm.js` train/eval, ayrı running adayı, GroupNorm ve iki yerel türev yolunu sağlıyor. `state/bn-run.js` S05 ve konvolüsyon kaynak dalını, snapshot'ı ve E11/E13/E15 akışını kuruyor.
-- `npm test` 53/53 geçti. G07 için S05 forward ve running, dX/γ sayısal farkı, eval türevi, n=1 ve GroupNorm örnek izolasyonu doğrulandı.
-- Sırada `scene.js`, G05 BN giriş portu, dünya geometrisi, kamera, ayarlar, tarayıcı kabulü ve G07 kapanış kaydı var. G08 ancak G07 kabulünden sonra başlar. S09/S11 canlı kabul girdileri için AÇ01/AÇ02 durumunu koru.
+- **Motor** · `npm test` 56/56. S05/C11/M11/O11 train girdisi [1,3,5,7], μ=4, vᵦ=5, vᵤ=20/3, dört normalize/affine değer ve running [0,1]→[.4,1.5666666667] ZIP ile 1e−9 toleransta eşleşti. Eval x=3→3.6158383574050466 ve sıfır buffer yazımı. Sonlu farkla dX/dγ, eval giriş türevi, n=1, GroupNorm izolasyonu, geçersiz şekil/epsilon/momentum ve tekrar komutu sınandı.
+- **Scenie** · Node 24.22.3, Scenie 0.1.2. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti. Araştırma ZIP SHA-256 değeri korundu.
+- **Tarayıcı ve bağlantılar** · Chromium 156 / Playwright, normal girişten BatchNorm ve Explore. V02/V06, E01/E03/E11/E13/E15 için tek adım, hız, oynat/duraklat, restart, 3B hücre seçimi, geçmiş, genel/yakın, zoom, yörünge ve kamera sıfırlama denendi. S05 running adayı ve eval değeri, tek değer reddi ve iki gruplu seçenek görüldü. O09 tamamlanınca L027 yayımlanan [1,2,2,2] tensörü aldı. O08, L028 üzerinden O11 snapshot'ını ve aynı şekli gösterdi. O09 reseti hem O11 hem O08 portunu geçersiz kıldı. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1366×768 train ve running](tests/evidence/g07-train.png), [1920×1080 sabit eval türevi](tests/evidence/g07-eval.png), [1366×768 genel görünüm](tests/evidence/g07-genel.png) ve [L027/L028 bağlı yayın](tests/evidence/g07-portlar.png). 120 kare örneklemesinde Debian Chromium / SwiftShader ile 1366×768 yakın 6,4 FPS (p95 294,4 ms), genel 10,0 FPS (p95 167,6 ms), 1920×1080 yakın 3,3 FPS (p95 538,1 ms). Bulut ortamında GPU aygıtı yoktu. Donanım hızlandırmalı 30–60 FPS hedefi bu ortamda doğrulanamadı.
+- **Aşama sınırı** · S05 eşli moddaki eval, train adayını sabit okur. Eval-only başlangıç buffer'ını kullanır. Açık türev probu tek çıktı hücresine dy uygular. O11 Q08, affine tensörü ve train buffer adayını ayrı yayımlar. Canlı BN commit sahibi G12/O29'dur.
+
+### Devam noktası
+
+- `simlearn/remaining-stages` dalında sıradaki aşama G08. S06 planını ZIP'ten bağla, O12 shape/MAC/residual kıyasını ve O28'in O27 NCHW ile O13 ağırlığını kullanan ileri geçişini kur. G08 tamamlandığında motor, Scenie ve tarayıcı sonucunu kaydet ve çalışma dalına gönder. Sonraki aşama G09.
 
 ## Açık konular
 
-[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. G01–G06 için açık kabul engeli yoktur. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. G07 devam ediyor. Tamamlanma koşulları PLAN.md içinde.
+[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. Tamamlanma koşulları PLAN.md içinde.
 
 Her geliştirme aşamasından sonra bu kayda durum, uygulanan bileşen, kaynak/test kimlikleri, çalıştırılan komut ve sonuç, görsel kabul ve kalan engeller eklenir.

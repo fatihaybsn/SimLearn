@@ -5,7 +5,7 @@ import { classNames } from '../engine/curation.js';
 
 export const kinds={relu:'ReLU',leaky_relu:'Leaky ReLU',sigmoid:'Sigmoid',tanh:'Tanh'};
 const experiments={neuron:'S03 · Nöron ve eğriler',conv:'S04 · O09 aktivasyon maskesi',
-  head:'S07 · Üç sınıflı başlık',init:'S06 · Fan ve başlatma',bn:'G07 · BN portu'};
+  head:'S07 · Üç sınıflı başlık',init:'S06 · Fan ve başlatma',bn:'L028 · BatchNorm çıkışı'};
 const initNames={plan:'S06 katman reçetesi',kaiming:'Kaiming normal',xavier:'Xavier normal',zero:'Sıfır / simetri'};
 const values=list=>'['+list.map(val).join(', ')+']';
 const shape=dims=>dims.join(' × ');

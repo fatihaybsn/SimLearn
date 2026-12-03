@@ -1,6 +1,6 @@
 # SimLearn
 
-SimLearn, bir CNN görüntü sınıflandırıcısının çalışma mekanizmalarını Scenie ve Three.js ile keşfedilebilir bir 3B ortamda gösterir. G01–G06 tamamlandı. Geliştirme durumu [PROGRESS.md](PROGRESS.md) içinde.
+SimLearn, bir CNN görüntü sınıflandırıcısının çalışma mekanizmalarını Scenie ve Three.js ile keşfedilebilir bir 3B ortamda gösterir. G01–G07 tamamlandı. Geliştirme durumu [PROGRESS.md](PROGRESS.md) içinde.
 
 ## Kurulum ve çalıştırma
 
@@ -15,7 +15,7 @@ npm run validate
 npm start
 ```
 
-Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç ve **Explore** sekmesine geç. Son tamamlanan aşamaya [pooling görünümünden](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=pooling) doğrudan erişebilirsin. Tarayıcı WebGL 2 desteklemeli.
+Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç ve **Explore** sekmesine geç. Son tamamlanan aşamaya [BatchNorm görünümünden](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=bn) doğrudan erişebilirsin. Tarayıcı WebGL 2 desteklemeli.
 
 `npm ci`, Scenie ve Three.js sürümlerini kilit dosyasından kurar. Komutlar projeye ait geçici Scenie yapılandırmasını kullanır. Varsayılan port 3471. Başka bir port kullanmak için `npm start` öncesinde ortamda `SIMLEARN_PORT` değerini ayarla ve tarayıcı adresini güncelle.
 
@@ -23,7 +23,7 @@ Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç
 
 GitHub Codespaces veya bir Linux sunucusunda aynı komutları çalıştır. Scenie, bulut makinesinde `127.0.0.1` üzerinde dinler.
 
-- Codespaces içinde **Ports** sekmesinden 3471’i özel olarak yönlendir. Açılan HTTPS adresinin sonuna `/?scene=simlearn-cnn&mode=pooling` ekle.
+- Codespaces içinde **Ports** sekmesinden 3471’i özel olarak yönlendir. Açılan HTTPS adresinin sonuna `/?scene=simlearn-cnn&mode=bn` ekle.
 - SSH ile bağlandığın bir sunucuda yerel bilgisayarından `ssh -L 3471:127.0.0.1:3471 kullanıcı@sunucu` komutunu çalıştır. `npm start` komutunu sunucuda aç ve yerel tarayıcıdan yukarıdaki sahne bağlantısını kullan.
 
 ## Proje kayıtları

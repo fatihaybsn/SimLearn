@@ -6,6 +6,7 @@ import { createSplitRun } from './state/split-run.js';
 import { createRGBRun, eligible } from './state/rgb-run.js';
 import { createNeuronRun } from './state/neuron-run.js';
 import { createPoolingRun } from './state/pooling-run.js';
+import { createBNRun } from './state/bn-run.js';
 import { decodeLocalRGB } from './state/local-rgb.js';
 import { RGBInputError } from './engine/rgb.js';
 import { registerSession, releaseSession } from './state/session.js';
@@ -17,6 +18,7 @@ import { buildSplitView } from './world/split-view.js';
 import { buildRGBView } from './world/rgb-view.js';
 import { buildNeuronView } from './world/neuron-view.js';
 import { buildPoolingView } from './world/pooling-view.js';
+import { buildBNView } from './world/bn-view.js';
 
 export const scene = new THREE.Scene();
 const design = makeDesign();
@@ -36,12 +38,14 @@ const rgbRun=createRGBRun(splitRun.outputPort,(split,ref)=>{
   if (!file) throw new RGBInputError(ref.sample_id+' · Kaynak kare dosyası bağlı değil.');
   return decodeLocalRGB(file,ref);
 });
-const neuronRun=createNeuronRun(convRun.outputPort,undefined,()=>poolRun.outputPort());
+const bnRun=createBNRun(convRun.outputPort);
+const neuronRun=createNeuronRun(convRun.outputPort,bnRun.outputPort,()=>poolRun.outputPort());
 const poolRun=createPoolingRun(neuronRun.activationPort);
 const neuron=buildNeuronView(scene,design);
 const pooling=buildPoolingView(scene,design);
-const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling};
+const bn=buildBNView(scene,design);
+const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -74,6 +78,8 @@ function refresh({ render = true } = {}) {
     if (render) neuron.paint(frame);
   } else if (mode==='pooling') {
     if (render) pooling.paint(frame);
+  } else if (mode==='bn') {
+    if (render) bn.paint(frame);
   } else if (render) {
     convolution.paint(frame);
     convolution.detail(convNear);
@@ -100,7 +106,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -110,6 +116,7 @@ const session = {
     rgb.detailAt(rgbVisible);
     neuron.detailAt(neuronVisible);
     pooling.detailAt(poolingVisible);
+    bn.detailAt(bnVisible);
   },
   targets() {
     if (mode==='intake') return intake.targets();
@@ -117,6 +124,7 @@ const session = {
     if (mode==='rgb') return rgb.targets();
     if (mode==='neuron') return neuron.targets();
     if (mode==='pooling') return pooling.targets();
+    if (mode==='bn') return bn.targets();
     return convNear && frame.engine?convolution.hitTargets:[];
   },
   pickHit(hit) {
@@ -154,8 +162,9 @@ const session = {
   },
   restart() {
     const pending=activeRun().reset();
-    if (mode==='convolution') neuron.paint(neuronRun.frame());
-    if (mode==='convolution'||mode==='neuron') pooling.paint(poolRun.frame());
+    if (mode==='convolution') bn.paint(bnRun.frame());
+    if (mode==='convolution'||mode==='bn') neuron.paint(neuronRun.frame());
+    if (mode==='convolution'||mode==='bn'||mode==='neuron') pooling.paint(poolRun.frame());
     pending?.then?.(()=>{if (mode==='rgb' && !lifetime.signal.aborted) refresh();});
     if (mode==='intake') filters={ classId:'all',field:'camera',value:'all' };
     elapsed=0;
@@ -188,6 +197,13 @@ const session = {
     elapsed=0;
     refresh();
   },
+  configureBN(config) {
+    bnRun.configure(config);
+    neuron.paint(neuronRun.frame());
+    pooling.paint(poolRun.frame());
+    elapsed=0;
+    refresh();
+  },
   configureRGB(config) {
     const pending=rgbRun.configure(config);
     elapsed=0;
@@ -213,6 +229,7 @@ split.paint(splitRun.frame());
 rgb.paint(rgbRun.frame());
 neuron.paint(neuronRun.frame());
 pooling.paint(poolRun.frame());
+bn.paint(bnRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -220,6 +237,7 @@ export function applyParams(values, change) {
   const config=Object.fromEntries(technicalKeys.map((key)=>[key,values[key] ?? defaults[key]]));
   if (change.key!=='' && technicalKeys.some((key)=>!Object.is(config[key],convRun.frame().config[key]))) {
     convRun.configure(config);
+    bn.paint(bnRun.frame());
     neuron.paint(neuronRun.frame());
     pooling.paint(poolRun.frame());
     if (mode==='convolution') elapsed=0;
@@ -229,7 +247,7 @@ export function applyParams(values, change) {
 
 export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q08'].includes(frame.snapshot.state)) return;
-  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,pooling:0.88}[mode];
+  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,pooling:0.88,bn:0.88}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -250,6 +268,7 @@ export function dispose() {
   rgb.dispose();
   neuron.dispose();
   pooling.dispose();
+  bn.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

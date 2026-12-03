@@ -78,10 +78,10 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | Kaynak kimliği | Uygulama, görsel karşılık ve doğrulama |
 |---|---|
 | C07 · M07 · S03/S07 · O07 · L030/L033/L038/L041 | [Affine ve operand motoru](scenes/simlearn-cnn/engine/neuron.js) ve [3B katkı satırları](scenes/simlearn-cnn/world/neuron-view.js). S03 ürünleri [0.8,0.2,0.3], toplam 1.3 ve bias sonrası 1.2. S07 gerçek GAP vektörü [2.125,0.75] ve üç logit kaynak toleransında. Geçersiz W, bias ve Float64 taşması reddedilir. |
-| C08 · M08 · S03/S04/S07 · O08 · L028/L029/L030/L031 | [Sürümlü dal ve portlar](scenes/simlearn-cnn/state/neuron-run.js). Dört forward ve türev eğrisi, maske, sıfır konvansiyonu ve stabil sigmoid denetlendi. Aktif O09 snapshot'ı değişince eski O08 portu geçersiz. L028, G07 O11 çıktısını bekliyor. |
+| C08 · M08 · S03/S04/S07 · O08 · L028/L029/L030/L031 | [Sürümlü dal ve portlar](scenes/simlearn-cnn/state/neuron-run.js). Dört forward ve türev eğrisi, maske, sıfır konvansiyonu ve stabil sigmoid denetlendi. Kaynak O09 veya O11 snapshot'ı değişince bağlı O08 portu geçersiz. |
 | C13 · M13 · S03/S06 · O13 · L019/L025 | OI/OIHW fan, Kaiming/Xavier, sıfır simetri ve gerçek histogram. BN γ/β ve running buffer, bias ve optimizer başlangıcı doğrulandı. RGB 3×3 fan-in 27 ve σ=0.2721655269759087. S06 23.891 öğrenilebilir parametre. O20/O26 uyumlu ağırlığı yeniden çekmeden korur. |
 | V02/V06 · E01/E03/E11/E13/E15 | [Altı G05 testi](tests/g05.test.mjs), Scenie doğrulaması ve iki çözünürlükte tarayıcı kabulü. Seçim ve kamera Q08 snapshot'ını mutasyona uğratmaz. O07/O08/O13 yeni dalı hesaplanana kadar yayın kapalıdır. |
-| S09/S11 · L028/L035 | G05 motor ve port sözleşmeleri hazır. Ana blokta BN, canlı çalışma ve transfer portları G07/G08/G21–G23 aşamalarındadır. |
+| S09/S11 · L028/L035 | G05 motor ve port sözleşmeleri hazır. L028, G07'de sürümlü analitik portla doğrulandı. Ana blok, canlı çalışma ve transfer G08/G21–G23 aşamalarındadır. |
 
 ### G06 · Uygulama izi
 
@@ -92,6 +92,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | C10 · M10 · S04/S06 · Alternatifler | Aynı X/K/b ile stride-2 conv ve MaxPool çıkışları, 16/64 conv MAC. Flatten ile GAP için öznitelik 4096/64, Dense parametresi 12.291/195. |
 | V02/V06 · E01/E03/E11/E13/E15 | [Yedi G06 testi](tests/g06.test.mjs), Scenie CLI ve Chromium kabulleri. Çıkış penceresi, geçmiş ve kamera seçimleri sürümü korur. O08 değiştiğinde bağlı O10, O10 değiştiğinde bağlı O07 çıkışı geçersiz olur. |
 | S09/S11 · O28 · L034 | Genel NCHW operatörü ve son pooled→GAP sözleşmesi hazır. Ana ağ/transfer, canlı veri ve eğitim kabulü kendi aşamalarındadır. |
+
+### G07 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C11/M11 · S05 · O11 · V02 | [Normalizasyon motoru](scenes/simlearn-cnn/engine/batchnorm.js) ve [3B sahne](scenes/simlearn-cnn/world/bn-view.js). Girdi, normalize ve affine kanalları ortak NCHW adresinde seçilir. Batch, running ve aday değerleri ayrı görünür. Train `n=4`, μ=4, vᵦ=5, vᵤ=20/3, yeni running [.4,1.566667] ve eval y≈3.615838 kaynakla eşleşti. |
+| O11 · `fwd.bn_trace`, `fwd.bn_pending` · L027/L028 | [Dal ve portlar](scenes/simlearn-cnn/state/bn-run.js) S05 veya aktif O09 revizyonunu tüketir. Q08'de affine NCHW ve train buffer adayı ayrı adreslerde yayımlanır. Aynı bağlı tensor O08'e ulaşır, kaynak değişikliği iki portu da kapatır. G12 canlı commit sahibidir. |
+| M11 · V06 · E01/E03/E11/E13/E15 | [G07 testleri](tests/g07.test.mjs) küçük batch, geçersiz eksen/epsilon/momentum, GroupNorm örnek yalıtımı, sayısal train türevi, isteğe bağlı sabit eval giriş türevi, immutable running, tekrar komutu, geçmiş ve stale portları doğrular. |
 
 ## Senaryolar ve dal sınırları
 

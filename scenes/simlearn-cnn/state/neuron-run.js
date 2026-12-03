@@ -79,8 +79,8 @@ function resultFor(config,getConv,getBN,getPool,branchId) {
   const conv=config.experiment==='conv';
   const port=conv?getConv():getBN();
   if (!port) throw new NeuronInputError(conv?'O09 çıkışı bekleniyor. Konvolüsyonu son adıma kadar oynatın.':
-    'L028 · O11 BatchNorm çıkışı bekleniyor (G07).');
-  return freeze({...tensors(port,config.kind,config.alpha),origin:conv?'S04 · Yayımlanan G01 konvolüsyonu':'O11 · BatchNorm çıkışı'});
+    'L028 · BatchNorm deneyini son adıma kadar oynatın.');
+  return freeze({...tensors(port,config.kind,config.alpha),origin:conv?'S04 · Yayımlanan G01 konvolüsyonu':port.scenario_id+' · O11 normalizasyon çıkışı'});
 }
 
 export function curveSegments(kind,alpha,component) {
@@ -131,7 +131,7 @@ export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null
     }
     const steps=result?stepsFor(config,result):[];
     const op=steps[0]?.[0]??'O08';
-    const scenario_id=scenariosFor[config.experiment]??'S03';
+    const scenario_id=result?.port?.scenario_id??scenariosFor[config.experiment]??'S03';
     const history=[[op,result?'ready':'blocked'],...steps].map(([op_id,type,operand],index)=>freeze({
       branch_id:id,scenario_id,provenance:'analytic',op_id,type,operand,index,snapshot_id:id+'/'+index,
       event_id:index===0?event_id:'E03',state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',

@@ -5,6 +5,7 @@ import { attachSplitPanel,splitPanelMarkup,splitReadout } from './split-controls
 import { attachRGBPanel,rgbPanelMarkup,rgbReadout } from './rgb-controls.js';
 import { attachNeuronPanel,neuronPanelMarkup,neuronReadout } from './neuron-controls.js';
 import { attachPoolingPanel,poolingPanelMarkup,poolingReadout } from './pooling-controls.js';
+import { attachBNPanel,bnPanelMarkup,bnReadout } from './bn-controls.js';
 
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
@@ -68,6 +69,7 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="split">Gruplu bölme</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="rgb">RGB ve tensör</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="convolution">Konvolüsyon</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="bn">BatchNorm</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="neuron">Nöron ve aktivasyon</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="pooling">Pooling ve alan</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
@@ -95,6 +97,7 @@ export function attachControls(canvas, navigation, session, signal) {
     rgbPanelMarkup(),
     neuronPanelMarkup(),
     poolingPanelMarkup(),
+    bnPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -122,7 +125,7 @@ export function attachControls(canvas, navigation, session, signal) {
   const phase = find('.sl-phase');
   const form = find('.sl-parameters');
   const renderIntake=attachIntakePanel(root,session,signal);
-  const intakePanel=find('.sl-intake:not(.sl-split):not(.sl-rgb):not(.sl-neuron):not(.sl-pooling)');
+  const intakePanel=find('.sl-intake');
   const splitPanel=find('.sl-split');
   const renderSplit=attachSplitPanel(root,session,signal);
   const rgbPanel=find('.sl-rgb');
@@ -131,6 +134,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderNeuron=attachNeuronPanel(neuronPanel,session,signal);
   const poolingPanel=find('.sl-pooling');
   const renderPooling=attachPoolingPanel(poolingPanel,session,signal);
+  const bnPanel=find('.sl-bn');
+  const renderBN=attachBNPanel(bnPanel,session,signal);
   const windowPanel=form.closest('details');
   const preset = find('.sl-preset');
   const fields = Object.fromEntries(technicalKeys.map((key) => [key,form.elements.namedItem(key)]));
@@ -187,16 +192,19 @@ export function attachControls(canvas, navigation, session, signal) {
     const rgb=frame.mode==='rgb';
     const neuron=frame.mode==='neuron';
     const pooling=frame.mode==='pooling';
+    const bn=frame.mode==='bn';
+    const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
-      find('h1').textContent=intake?'Veri kökeni ve kalite':splitting?'Gruplu bölme ve sızıntı':rgb?'RGB giriş izi':neuron?'Nöron ve aktivasyon':pooling?'Pooling ve alıcı alan':'Konvolüsyon';
+      find('h1').textContent=intake?'Veri kökeni ve kalite':splitting?'Gruplu bölme ve sızıntı':rgb?'RGB giriş izi':neuron?'Nöron ve aktivasyon':pooling?'Pooling ve alıcı alan':bn?'BatchNorm ve running durum':'Konvolüsyon';
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
       neuronPanel.hidden=!neuron;
       poolingPanel.hidden=!pooling;
-      windowPanel.hidden=intake||splitting||rgb||neuron||pooling;
+      bnPanel.hidden=!bn;
+      windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
         button.setAttribute('aria-pressed',String(button.dataset.modeButton===frame.mode));
@@ -208,7 +216,7 @@ export function attachControls(canvas, navigation, session, signal) {
       branchKey=key;
       branch.replaceChildren(...branches.map(({ id })=>new Option(id,id)));
     }
-    if (!intake && !splitting && !rgb && !neuron && !pooling && snapshot.branch_id === frame.activeBranch && configuredBranch !== frame.activeBranch) {
+    if (convolution && snapshot.branch_id === frame.activeBranch && configuredBranch !== frame.activeBranch) {
       loadFields(config);
       configuredBranch = frame.activeBranch;
     }
@@ -217,12 +225,12 @@ export function attachControls(canvas, navigation, session, signal) {
     seek.value = String(snapshot.index);
     seek.disabled = latestIndex === 0;
     root.dataset.snapshot = snapshot.snapshot_id;
-    root.dataset.phase = intake||splitting||rgb||neuron||pooling?snapshot.type:frame.phase.type;
+    root.dataset.phase = convolution?frame.phase.type:snapshot.type;
     root.dataset.state = snapshot.state;
     root.dataset.committed=intake?(snapshot.state==='Q08'?String(frame.data.product.accepted.length):'0'):
       splitting?(snapshot.state==='Q08'&&frame.result?.output?'1':'0'):
       rgb?(snapshot.state==='Q08'&&!frame.stale?String(frame.result.items.length):'0'):
-      neuron||pooling?(snapshot.state==='Q08'&&!frame.stale?'1':'0'):String(snapshot.committed);
+      convolution?String(snapshot.committed):(snapshot.state==='Q08'&&!frame.stale?'1':'0');
     phase.textContent=snapshot.index+'/'+totalSteps;
     if (intake) {
       const readout=intakeReadout(frame);
@@ -267,6 +275,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderPooling(frame);
+      return;
+    }
+    if (bn) {
+      const readout=bnReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderBN(frame);
       return;
     }
     caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +
