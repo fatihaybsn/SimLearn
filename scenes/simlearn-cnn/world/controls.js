@@ -12,6 +12,7 @@ import { attachBackwardPanel,backwardPanelMarkup,backwardReadout } from './backw
 import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './optimizer-controls.js';
 import { attachTrainingPanel,trainingPanelMarkup,trainingReadout } from './training-controls.js';
 import { attachImbalancePanel,imbalancePanelMarkup,imbalanceReadout } from './imbalance-controls.js';
+import { attachMetricPanel,metricPanelMarkup,metricReadout } from './metric-controls.js';
 
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
@@ -50,7 +51,7 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-axes input{width:100%;background:#fffef7;color:#2c2420;border:1px solid #b6a28c;font:680 14px Consolas,monospace;',
     'padding:4px 6px;min-height:27px;border-radius:3px}.sl-parameters p{margin:7px 0;color:#654b3c;font-size:11px}',
     '.sl-modes{margin-top:10px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}',
-    '.sl-select-grid label[hidden]{display:none}',
+    '.sl-select-grid[hidden],.sl-select-grid label[hidden]{display:none}',
     '.sl-split-form input{width:100%;box-sizing:border-box;color:#332a22;background:#fffef7;border:1px solid #b6a28c;padding:5px 7px;border-radius:3px}',
     '.sl-split-form{border-bottom:1px solid #e1d4c1;padding-bottom:8px}.sl-split-form .sl-split-help{margin:7px 0}',
     '.sl-modes [aria-pressed=true]{background:#a64120;color:#fff9ee;border-color:#a64120}',
@@ -83,7 +84,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="backward">Geri yayılım</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="optimizer">Optimizer ve LR</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="training">Mini-batch</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="imbalance">Dengesizlik</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="imbalance">Dengesizlik</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="metrics">Metrikler</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -116,6 +118,7 @@ export function attachControls(canvas, navigation, session, signal) {
     optimizerPanelMarkup(),
     trainingPanelMarkup(),
     imbalancePanelMarkup(),
+    metricPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -166,6 +169,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderTraining=attachTrainingPanel(trainingPanel,session,signal);
   const imbalancePanel=find('.sl-imbalance');
   const renderImbalance=attachImbalancePanel(imbalancePanel,session,signal);
+  const metricPanel=find('.sl-metrics');
+  const renderMetric=attachMetricPanel(metricPanel,session,signal);
   const windowPanel=form.closest('details');
   const preset = find('.sl-preset');
   const fields = Object.fromEntries(technicalKeys.map((key) => [key,form.elements.namedItem(key)]));
@@ -229,6 +234,7 @@ export function attachControls(canvas, navigation, session, signal) {
     const optimizer=frame.mode==='optimizer';
     const training=frame.mode==='training';
     const imbalance=frame.mode==='imbalance';
+    const metrics=frame.mode==='metrics';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
@@ -236,7 +242,7 @@ export function attachControls(canvas, navigation, session, signal) {
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
         loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',
-        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği'}[frame.mode];
+        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -249,6 +255,7 @@ export function attachControls(canvas, navigation, session, signal) {
       optimizerPanel.hidden=!optimizer;
       trainingPanel.hidden=!training;
       imbalancePanel.hidden=!imbalance;
+      metricPanel.hidden=!metrics;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -384,6 +391,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderImbalance(frame);
+      return;
+    }
+    if (metrics) {
+      const readout=metricReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderMetric(frame);
       return;
     }
     caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +

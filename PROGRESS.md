@@ -20,12 +20,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G11 | O17 optimizer, LR planları ve L045 sonrası S07 ikinci ileri geçişi. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G12 | O15/O27 batch hattı, O18 düzenlileştirme ve O29 atomik transaction. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G14 | O23 sınıflandırma metrikleri ve OvR eşik taraması. |
-| Başlanmadı | G15–G21 | G14 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G14 | O23 S13 confusion, pay/payda, top-k/NLL ve bağımsız OvR. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G15 | O30 val yürütümü, O19 seçim ve early stop. |
+| Başlanmadı | G16–G21 | G15 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Sınıf dengesizliği](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=imbalance), mini-batch, optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Sınıflandırma metrikleri](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=metrics), sınıf dengesizliği, mini-batch, optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -151,9 +152,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V03/V06 ve E01/E03/E11/E13/E15. S12 ağırlık/gradient factor, focal aynı p, L056→O14, O04 üyeliğiyle gerçek replacement histogramı, L057→O15 ve reset sonrası stale port. Sınıf seçimi, tek adım, 4× playback, kamera/zoom ve genel/yakın denetlendi. [1366×768 ağırlık](tests/evidence/g13-agirlik.png), [focal](tests/evidence/g13-focal.png), [genel](tests/evidence/g13-genel.png) ve [1920×1080 örnekleme](tests/evidence/g13-ornekleme.png). SwiftShader 120 kare 1366×768 yakın 5,8 FPS (p95 312 ms), genel 9,9 FPS (p95 172,5 ms). Donanım hızlandırmalı hedef açık.
 - **Aşama sınırı** · Focal tanı probudur. Val metrik kıyası G14/G15, doğal val üzerinde kalibrasyon G17 ve canlı train/test kabulü G22'de ele alınır.
 
+### G14 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 90/90. C23/M23/O23, S13'ün 100 temsili kaydı aynı S01 test üyeliği ve 10 grupla doğrulandı. Matris [[46,3,1],[6,21,3],[2,5,13]], accuracy .80, macro-F1 .766394164699, balanced .756666666667 ve weighted F1 .796407554882. Her sınıfın pay/payda oranı, micro/macro, top-k/NLL/Brier, sıfır payda ve eksik skor sınandı.
+- **OvR ve CLI** · Pul bağımsız OvR probunda .50→[2,1,1,2], .75→[1,1,2,2] (TP/FP/FN/TN). AP .755555555556 ve ROC-AUC .666666666667. Eşit skorlar tek adım, AUC tie yarım puan ve tek sınıf tanımsız. E13 eşik seçimi ve geçmiş ana confusion raporunu veya protokol kimliğini değiştirmedi. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E13/E15. Matris ve pul→somun beş satır, hücre raycast'i, sınıf oranı, top-k ve seçili kayıt. OvR eşiği, PR/ROC, 4× oynatma, geçmişte orijinal matris, genel/yakın, kamera ve reset denetlendi. [1366×768 confusion](tests/evidence/g14-matris.png), [genel](tests/evidence/g14-genel.png) ve [1920×1080 PR/ROC](tests/evidence/g14-ovr.png). 120 kare SwiftShader örneği yakın 9,2 FPS (p95 193,1 ms), genel 10,0 FPS (p95 186,8 ms). GPU hedefi açık.
+- **Aşama sınırı** · O23 temsili girişle çalışır. G15 val yolu, G18 kilitli O22→O23 ve G19 L067 hücre/dilim incelemesi kendi aşamalarındadır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G14. S13'ün aynı 100 temsili tahmin satırından O23 confusion, pay/payda, top-k, NLL ve iki OvR eşik probunu üret. PR/AP ve ROC/AUC için eşit skorları tek adımda grupla. G18 test açılışından bağımsız temsili kökeni koru.
+- `simlearn/remaining-stages` dalında sıradaki aşama G15. O30 dondurulmuş val yürütmesi ve O23 ölçümü, O19 min_delta/patience ile bağımsız en iyi snapshot, S10 epoch 3 seçim ve epoch 5 duruşunu bağla. Test kilidi ve S13 temsili kökeni korunur.
 
 ## Açık konular
 

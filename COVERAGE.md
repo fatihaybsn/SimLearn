@@ -150,6 +150,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O21/O15/O27 · L057/L016 · V03/V06 | [Politika dalı](scenes/simlearn-cnn/state/imbalance-run.js) train-only replacement destekler. Beklenen 233.333/sınıf ve gerçekleşen histogram, tekrar ve fiziksel grup desteği gösterilir. O15/O27 örnek, çekiliş ve split kimliğini korur. Replacement ile weighted CE üst üste açılmaz. |
 | Focal tanısı · E01/E03/E11/E13/E15 | [3B sahne](scenes/simlearn-cnn/world/imbalance-view.js) CE/Focal aynı p ekseni ve seçilen sınıf. [G13 testleri](tests/g13.test.mjs) seed, sıra, normalize beklenti, gerçek O27 tekrar, val/test hariç tutma, policy revizyonu ve γ=0 davranışını doğrular. |
 
+### G14 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C23/M23 · S13 · O23 · V05 | [Metrik motoru](scenes/simlearn-cnn/engine/metrics.js) 100 kayıt ve sabit satır/sütun düzeniyle kaynak matrisi, accuracy .8, macro F1 .766394, balanced .756667, macro/micro/weighted, top-k, NLL ve Brier üretir. |
+| O23 · L064/L067 · V06 | [S13 dalı](scenes/simlearn-cnn/state/metric-run.js) temsili kökeni, protokol ve ağırlık kimliğini taşır. Pul→somun beş satırın tam ID'si açılır. Eşik gezintisi matrisi değiştirmez. Canlı kilit G18, hata dilimi G19. |
+| E01/E03/E11/E13/E15 · OVR_THRESHOLD | [3B metrik sahnesi](scenes/simlearn-cnn/world/metric-view.js) gerçek/tahmin hücreleri ve ayrı PR/ROC eşik işaretçileri. [G14 testleri](tests/g14.test.mjs) iki eşik, AP .755556, AUC .666667, tie, tanımsız ve S01 test adreslerinin kimliğini doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

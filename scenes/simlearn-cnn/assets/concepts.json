@@ -258,6 +258,18 @@
         "technical.md#r23",
         "technical.md#r24"
       ]
+    },
+    {
+      "id": "C23",
+      "name": "Sınıflandırma metrikleri",
+      "description": "Confusion count, precision/recall/F1 toplulaştırma, PR, ROC, AP ve top-k.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Çok sınıflı ROC yöntemlerinin tam kataloğu.",
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r23"
+      ]
     }
   ],
   "edges": [

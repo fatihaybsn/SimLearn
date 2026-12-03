@@ -1688,6 +1688,105 @@
         "V03",
         "V06"
       ]
+    },
+    {
+      "id": "M23",
+      "name": "Sınıflandırma metrikleri",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C23"
+      ],
+      "scenario_ids": [
+        "S10",
+        "S11",
+        "S13"
+      ],
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r23"
+      ],
+      "inputs": [
+        "Test veya val tahmin kayıtları",
+        "sabit sınıf sırası",
+        "metrik ve threshold tanımları"
+      ],
+      "outputs": [
+        "Confusion matrix",
+        "per-class + macro/micro/weighted metrikler",
+        "top-k ve PR/ROC izi"
+      ],
+      "parameters": {
+        "matrix_rows": "actual",
+        "matrix_columns": "predicted",
+        "zero_division_ui": "undefined",
+        "undefined_f1_in_fixed_macro": 0
+      },
+      "formulas": {
+        "accuracy": "trace(M)/N",
+        "precision": "TP/(TP+FP)",
+        "recall": "TP/(TP+FN)",
+        "f1": "2TP/(2TP+FP+FN)",
+        "AP": "Σ (R_i−R_{i−1})·P_i",
+        "ROC_AUC": "P(s_pos>s_neg)+0.5·P(tie)"
+      },
+      "algorithm_steps": [
+        "Her örnek için M[y_true,y_pred] say.",
+        "Per-class TP/FP/FN/TN ve destek çıkar.",
+        "Macro/micro/weighted/top-k ve score temelli metrikleri hesapla.",
+        "OvR’de eşit skoru bir grup olarak işle."
+      ],
+      "visual_steps": [
+        "Matris hücresine tıklayınca satırları aç",
+        "Precision/recall/F1 pay ve paydaları",
+        "Eşik sürüklemede PR/ROC ve TP/FP/FN/TN değişimi"
+      ],
+      "engine_only": [
+        "Top-k eşitlikte küçük sınıf ID önce.",
+        "Balanced accuracy gerçek desteği olan sınıflarda macro recall.",
+        "NLL ve Brier için skor kayıtları zorunlu.",
+        "ROC-AUC için iki sınıf da mevcut olmalı."
+      ],
+      "intermediate_values": {
+        "S13": {
+          "matrix": [
+            [
+              46,
+              3,
+              1
+            ],
+            [
+              6,
+              21,
+              3
+            ],
+            [
+              2,
+              5,
+              13
+            ]
+          ],
+          "accuracy": 0.8,
+          "macro_f1": 0.7663941646992494,
+          "ap": 0.7555555555555555,
+          "roc_auc": 0.6666666666666666
+        }
+      },
+      "state_changes": [
+        "prediction_rows → metric_report"
+      ],
+      "guards": [
+        "Test raporu politika değiştirmez.",
+        "Threshold taraması S13 bağımsız OvR fixture veya val üzerinde."
+      ],
+      "operation_ids": [
+        "O23",
+        "O30"
+      ],
+      "visualization_ids": [
+        "V05",
+        "V06"
+      ]
     }
   ]
 }

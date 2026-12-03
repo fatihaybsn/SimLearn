@@ -669,6 +669,32 @@
         "Focal–CE davranış eğrisi oluştur."
       ],
       "guard": []
+    },
+    {
+      "id": "O23",
+      "name": "Konfüzyon ve skor metrikleri",
+      "mechanism_ids": [
+        "M23"
+      ],
+      "reads": [
+        "eval.test_rows",
+        "selection.val_rows",
+        "selection.metric_protocol"
+      ],
+      "writes": [
+        "eval.matrix",
+        "eval.report",
+        "eval.pr_roc"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Aktif branch’in prediction rows girdisini oku.",
+        "Say, topla ve geçerli skorlardan PR/ROC birimleri çıkar."
+      ],
+      "guard": [
+        "Eşik keşfi test politikasına yazmaz."
+      ],
+      "output_scope": "Val alt akışında eval.matrix/report/pr_roc geçici local slotlardır. Test alanına veya frozen policy’ye yazmaz."
     }
   ],
   "connections": [
@@ -1121,6 +1147,24 @@
       "target_field": "batch.sampler_config",
       "condition": "weighted_sampler",
       "description": "Replacement sampler."
+    },
+    {
+      "id": "L067",
+      "from_operation": "O23",
+      "to_operation": "O24",
+      "source_field": "eval.matrix",
+      "target_field": "eval.matrix",
+      "condition": "always",
+      "description": "Hücre ID ve actual/predicted filtreleri."
+    },
+    {
+      "id": "L064",
+      "from_operation": "O22",
+      "to_operation": "O23",
+      "source_field": "eval.test_rows",
+      "target_field": "eval.test_rows",
+      "condition": "always",
+      "description": "Örnek düzeyinde tahmin matrisi besler."
     }
   ],
   "visualization_requirements": [
@@ -1200,6 +1244,17 @@
       "requirement": "Aynı örneğin forward, CE, backward ve commit zaman çizgisi. Negatif ve pozitif gradyan işareti ile büyüklüğü, katkıların toplandığı yer ve eski/yeni ağırlık sürümleri. Mikro örnekte aynı input ile adım sonrası gerçek yeniden hesap.",
       "technical_ref": "technical.md#contract",
       "acceptance": "S07 loss yaklaşık 1.613432646 → 1.041775708; ağırlık önce/sonra ve iki forward sürümü erişilebilir."
+    },
+    {
+      "id": "V05",
+      "mechanism_ids": [
+        "M23",
+        "M24",
+        "M25"
+      ],
+      "requirement": "Confusion matrix hücresi tahmin satırına ve varsa görüntüye bağlanır. Score/PR/ROC, reliability, coverage ve hata dilimleri metrik paydaları ve örnek/grup sayısıyla birlikte gösterilir.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "S13 pul→somun hücresi 5 kayıt açar; threshold ve confidence paneli kilitli test matrisini değiştirmez."
     }
   ],
   "events": [
@@ -1696,6 +1751,20 @@
         "O14"
       ],
       "mutability": "new_branch"
+    },
+    {
+      "id": "OVR_THRESHOLD",
+      "scope": "bağımsız score explorer",
+      "type": "float",
+      "default": 0.5,
+      "domain": [
+        0,
+        1
+      ],
+      "affects_operation_ids": [
+        "O23"
+      ],
+      "mutability": "visual_probe_only"
     }
   ],
   "objects": [
