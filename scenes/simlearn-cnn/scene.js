@@ -13,7 +13,9 @@ import { createBackwardRun } from './state/backward-run.js';
 import { createOptimizerRun } from './state/optimizer-run.js';
 import { createTrainingRun } from './state/training-run.js';
 import { createImbalanceRun } from './state/imbalance-run.js';
-import { createLiveRun } from './state/live-run.js';
+import { createLiveRun,verifyTransferWeights } from './state/live-run.js';
+import { createTransferRun } from './state/transfer-run.js';
+import { buildTransferView } from './world/transfer-view.js';
 import { localLiveInputs } from './state/live-data.js';
 import { buildLiveView } from './world/live-view.js';
 import { createErrorRun } from './state/error-run.js';
@@ -106,6 +108,8 @@ const liveRun=createLiveRun({
   notify:()=>{if(mode==='live'&&!lifetime.signal.aborted)refresh();},
 });
 const live=buildLiveView(scene,design);
+const transferRun=createTransferRun();
+const transfer=buildTransferView(scene,design);
 
 function testRows(){
   return testSource==='live'?(liveRun.outputPort()??inferenceRun.outputPort()):inferenceRun.outputPort();
@@ -133,8 +137,8 @@ function liveTestInputs(){
 }
 const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
   backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun,imbalance:imbalanceRun,metrics:metricRun,
-  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun,errors:errorRun,live:liveRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference,errors,live};
+  validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun,errors:errorRun,live:liveRun,transfer:transferRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference,errors,live,transfer};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -187,7 +191,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible,inferenceVisible,errorVisible,liveVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible,metricVisible,validationVisible,checkpointVisible,calibrationVisible,inferenceVisible,errorVisible,liveVisible,transferVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -211,6 +215,7 @@ const session = {
     inference.detailAt(inferenceVisible);
     errors.detailAt(errorVisible);
     live.detailAt(liveVisible);
+    transfer.detailAt(transferVisible);
   },
   targets() {
     if (mode!=='convolution') return activeWorld().targets();
@@ -355,6 +360,17 @@ const session = {
     elapsed=0;
     refresh();
   },
+  configureTransfer(config) {
+    transferRun.configure(config);
+    elapsed=0;
+    refresh();
+  },
+  checkTransferWeights:()=>verifyTransferWeights(lifetime.signal),
+  startTransfer(source) {
+    session.switchMode('live');
+    return session.startLive({source,model:'transfer'});
+  },
+  phaseTwoLive:()=>liveRun.phaseTwo(),
   startLive(config) {
     elapsed=0;
     return liveRun.start(config);
@@ -477,6 +493,7 @@ calibration.paint(calibrationRun.frame());
 inference.paint(inferenceRun.frame());
 errors.paint(errorRun.frame());
 live.paint(liveRun.frame());
+transfer.paint(transferRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -497,7 +514,7 @@ export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || mode==='live'&&frame.error ||
     waiting || ['Q01','Q08'].includes(frame.snapshot.state)) return;
   const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
-    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94,errors:.94,live:.72}[mode];
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90,metrics:0.92,validation:0.95,checkpoint:0.93,calibration:.90,inference:.94,errors:.94,live:.72,transfer:.83}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -532,6 +549,7 @@ export function dispose() {
   inference.dispose();
   errors.dispose();
   live.dispose();
+  transfer.dispose();
   liveRun.dispose();
   rgbRun.dispose();
   imageFiles.clear();

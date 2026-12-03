@@ -4,7 +4,7 @@ import { deepSnapshot } from '../engine/validation.js';
 import { analyticLiveInputs } from './live-data.js';
 
 const freeze=Object.freeze;
-export const liveDefaults=freeze({source:'analytic'});
+export const liveDefaults=freeze({source:'analytic',model:'scratch'});
 
 async function client(action,args={},signal){
   const response=await fetch('/simlearn-api',{method:'POST',headers:{'content-type':'application/json'},
@@ -15,6 +15,8 @@ async function client(action,args={},signal){
   if(!response.ok||message.error||!Object.hasOwn(message,'result'))throw new Error(message.error??'PyTorch köprüsü yanıt vermedi.');
   return message.result;
 }
+
+export const verifyTransferWeights=signal=>client('transfer_health',{},signal);
 
 async function encoded(blob){
   const array=new Uint8Array(await blob.arrayBuffer());
@@ -31,7 +33,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
   function event(branch,type,state,snapshot=null,eventId='E03',opId='O29'){
     const index=branch.history.length;
     branch.latest=index;
-    branch.history.push(freeze({type,index,state,event_id:eventId,op_id:opId,scenario_id:'S09',
+    branch.history.push(freeze({type,index,state,event_id:eventId,op_id:opId,scenario_id:branch.config.model==='transfer'?'S11':'S09',
       branch_id:branch.id,snapshot_id:branch.id+'/'+index,provenance:branch.config.source,
       data:snapshot?deepSnapshot(snapshot):null}));
   }
@@ -75,7 +77,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
       const {files,...request}=inputs;
       branch.members=new Map(Object.values(request.members).flat().map(row=>[row.sample_id,row]));
       branch.run=crypto.randomUUID().replaceAll('-','');
-      await rpc('open',{...request,identity:branch.run},signal);
+      await rpc('open',{...request,identity:branch.run,modelKind:branch.config.model},signal);
       const entries=[...files];
       for(let i=0;i<entries.length;i++){
         signal.throwIfAborted();
@@ -115,11 +117,23 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
     if(!data||view!==active||cursor!==null||!validate(data,branch))return Promise.resolve(false);
     return execute(branch,signal=>rpc(action,{run:branch.run,expected:data.revision,...extra},signal),commit);
   }
+  function branchFrom(data,type,eventId,opId){
+    const previous=active;
+    active={...previous,id:'CPU-'+String(archive.length+1).padStart(3,'0'),history:[],latest:0,
+      controller:new AbortController(),data:deepSnapshot(data),busy:false};
+    previous.run=null;
+    previous.controller.abort();
+    archive.push(active);follow();event(active,type,'Q02',data,eventId,opId);notify();
+  }
   const boundary=data=>['boundary','selected'].includes(data.phase);
   function seal(){
     return command('seal',{},data=>{
       active.data=deepSnapshot(data);event(active,'sealed','Q06',data,'E07','O26');
     },(data,branch)=>boundary(data)&&!data.fingerprint&&!branch.candidate);
+  }
+  function phaseTwo(){
+    return command('phase_two',{},data=>branchFrom(data,'transfer-phase','E11','O20'),
+      (data,branch)=>branch.config.model==='transfer'&&data.transferPhase===1&&boundary(data)&&!data.fingerprint&&!branch.candidate);
   }
   function test(){
     return command('test',{fingerprint:active.data?.fingerprint},result=>{
@@ -146,14 +160,8 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
     return envelope??null;
   }
   function restore(envelope){
-    return command('restore',{envelope},data=>{
-      const previous=active;
-      active={...previous,id:'CPU-'+String(archive.length+1).padStart(3,'0'),history:[],latest:0,
-        controller:new AbortController(),data:deepSnapshot(data),busy:false};
-      previous.run=null;
-      previous.controller.abort();
-      archive.push(active);follow();event(active,'restore','Q02',data,'E14','O26');notify();
-    },(data,branch)=>!data.fingerprint&&!branch.candidate);
+    return command('restore',{envelope},data=>branchFrom(data,'restore','E14','O26'),
+      (data,branch)=>!data.fingerprint&&!branch.candidate);
   }
   function seek(index,id=view.id){
     const branch=archive.find(row=>row.id===id);
@@ -178,7 +186,7 @@ export function createLiveRun({notify=()=>{},getLocal=()=>null,rpc=client}={}){
     return freeze({...row,...active.report});
   }
   fork(liveDefaults);
-  return freeze({frame,start,seal,test,save,restore,follow,seek,step,select,outputPort,
+  return freeze({frame,start,seal,test,save,restore,phaseTwo,follow,seek,step,select,outputPort,
     reset:()=>start(active.config),branches:()=>archive.map(({id,latest})=>({id,latest})),
     dispose(){disposed=true;release(active);}});
 }

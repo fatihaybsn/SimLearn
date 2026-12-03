@@ -208,6 +208,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O26/O22 · E07/E08/E09/E14 · V04/V06 | Epoch sonu CPU resume, SHA ve tam sözleşme guard'ı, yeni geçmiş dalı. Kilitli test before/after digest ve O23/O25 tüketimi. [CPU testleri](tests/live/runtime.mjs) trace sayısal paritesi, aynı devam, form ve timeout/iptal/retry. |
 | G20 normal giriş · E01/E03/E11/E13/E15 | [Köprü](scripts/live-bridge.mjs) yerel aynı-origin JSON işlemleri. [3B eğitim alanı](scenes/simlearn-cnn/world/live-view.js) canlı hacim, pencere ve eğitim/val/test durumları. Servissiz normal Scenie açılışı desteklenir. |
 
+### G21 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C20/M20/M13 · S11 · O20 · L021/L022 | [Transfer planı](scenes/simlearn-cnn/state/transfer-run.js) stem/shortcut/projeksiyon/GAP ve 512→3 başlık. [Torchvision CPU yürütücüsü](backend/transfer.py) resmi SHA-256 ve 256→224 transformu. Model kodu eksik/yanlış ağırlıkta Q01 üretir. |
+| L023/L024 · O16/O17/O29/O30 · V04/V06 | Faz 1 1.539 head ve η=.001. Faz 2 ek 8.388.608 layer4 non-BN, η=.0001. Aynı head AdamW anları, sabit BN affine/running, erken backbone sabit ve gerçek layer4 gradyanı. [CPU testi](tests/live/transfer.py) Torchvision paritesi ve gerçek ortak eval/kilitli test yolunu doğrular. |
+| O26/O22 · E07/E08/E09/E11/E13 · S11 | [3B ResNet18 alanı](scenes/simlearn-cnn/world/transfer-view.js) faz ve residual bağlantıları, 64×64/224×224 reçeteleri. [Plan testi](tests/g21.test.mjs) dosyasız hesap ve immutable geçmiş. Analitik QA, G23 gerçek saha skorundan ayrı kökene sahiptir. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

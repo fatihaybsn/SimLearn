@@ -16,6 +16,8 @@ from PIL import Image
 
 from cnn import AUGMENT, DTYPE, RECIPE, SELECTION, ScratchCNN, digest, macro_f1, optimizer_for
 from preprocess import RECIPE_ID, augment, decode, fit_geometry, fit_statistics, generator, normalize
+from transfer import (RECIPE_ID as TRANSFER_RECIPE, STATISTICS as TRANSFER_STATS,
+                      WEIGHT_SHA256, TransferCNN, available_weights, image_tensor)
 
 SEED = RECIPE['seed']
 BATCH_SIZE = RECIPE['batch_size']
@@ -38,6 +40,12 @@ class Run:
         identity = args.get('identity')
         self.id = uuid.UUID(identity).hex if identity else uuid.uuid4().hex
         provenance = args.get('provenance')
+        self.model_kind = args.get('modelKind', 'scratch')
+        require(self.model_kind in ('scratch', 'transfer'), 'O20 · Model seçimi geçersiz.')
+        if self.model_kind == 'transfer':
+            availability = available_weights()
+            require(availability['available'], availability.get('error'))
+
         require(provenance in ('analytic', 'live') and valid_identifier(args.get('datasetVersion')) and
                 valid_identifier(args.get('splitVersion')), 'O04 · Yetkili ve sürümlü split gerekli.')
         members = args.get('members')
@@ -61,7 +69,9 @@ class Run:
                                            'slices': row.get('slices', {}), 'storage': f'{lane}-{index}'})
         self.rows = {row['sample_id']: row for rows in self.members.values() for row in rows}
         self.contract = {'datasetVersion': args['datasetVersion'], 'splitVersion': args['splitVersion'],
-                         'recipeId': RECIPE_ID, 'provenance': provenance, 'environment': ENV,
+                         'recipeId': TRANSFER_RECIPE if self.model_kind == 'transfer' else RECIPE_ID,
+                         'modelKind': self.model_kind, 'pretrained': WEIGHT_SHA256 if self.model_kind == 'transfer' else None,
+                         'provenance': provenance, 'environment': ENV,
                          'membership': digest(self.members), 'trainingRecipe': digest(RECIPE), 'classOrder': [0, 1, 2]}
         self.directory = tempfile.TemporaryDirectory(prefix='simlearn-frames-')
         self.folder = Path(self.directory.name)
@@ -92,17 +102,30 @@ class Run:
         shape = list(raw.shape)
         transformed, info = (raw, None) if epoch is None else augment(raw, SEED, epoch, row['sample_id'],
                                                                      AUGMENT['flip_probability'], AUGMENT['brightness_interval'])
-        resized, pad = fit_geometry(transformed)
+        if self.model_kind == 'transfer':
+            resized, pad = image_tensor(transformed), [0, 0, 0, 0]
+        else:
+            resized, pad = fit_geometry(transformed)
         return resized, {'sample_id': row['sample_id'], 'rawShape': shape, 'pad': pad, 'orientation': orientation,
-                         'augmentation': info, 'rgbProbe': resized[:, 32, 32].tolist()}
+                         'augmentation': info, 'rgbProbe': resized[:, resized.shape[1] // 2, resized.shape[2] // 2].tolist()}
+
+    def model(self, phase=1):
+        return TransferCNN(SEED, phase) if self.model_kind == 'transfer' else ScratchCNN(SEED)
+
+    def optimizer(self, model):
+        return model.optimizer() if self.model_kind == 'transfer' else optimizer_for(model)
+
+    def tensor(self, image):
+        return image if self.model_kind == 'transfer' else normalize(image, self.statistics, DTYPE)
 
     def ready(self):
         require(self.loaded == set(self.rows), 'O31 · Üç bölümün bağlı dosyaları eksik.')
         if self.active is not None:
             return self.snapshot()
-        self.statistics = fit_statistics(self.rgb(row)[0] for row in self.members['train'])
-        model = ScratchCNN(SEED)
-        self.active = {'model': model, 'optimizer': optimizer_for(model), 'epoch': 1, 'position': 0, 'globalStep': 0,
+        self.statistics = TRANSFER_STATS if self.model_kind == 'transfer' else fit_statistics(
+            self.rgb(row)[0] for row in self.members['train'])
+        model = self.model()
+        self.active = {'model': model, 'optimizer': self.optimizer(model), 'transferPhase': 1, 'phaseStart': 0, 'epoch': 1, 'position': 0, 'globalStep': 0,
                        'badEpochs': 0, 'best': None, 'logs': [], 'phase': 'train', 'trace': None, 'scheduler': None}
         return self.snapshot()
 
@@ -111,11 +134,12 @@ class Run:
         if state is None:
             return {'run': self.id, 'phase': 'intake', 'loaded': len(self.loaded), 'required': len(self.rows),
                     'contract': self.contract, 'revision': self.revision}
-        keys = ('epoch', 'position', 'globalStep', 'badEpochs', 'phase', 'trace', 'logs')
+        keys = ('epoch', 'position', 'globalStep', 'badEpochs', 'phase', 'trace', 'logs', 'transferPhase', 'phaseStart')
         return {**{key: state[key] for key in keys}, 'run': self.id, 'revision': self.revision,
                 'weightVersion': f"{self.id}/theta/{state['globalStep']}", 'statistics': self.statistics,
                 'best': {key: state['best'][key] for key in ('epoch', 'score', 'globalStep')} if state['best'] else None,
                 'contract': self.contract, 'splitCounts': {lane: len(rows) for lane, rows in self.members.items()},
+                'optimizerGroups': [{'name': group.get('name', 'scratch'), 'lr': group['lr']} for group in state['optimizer'].param_groups],
                 'batchSize': BATCH_SIZE, 'batchCount': (len(self.members['train']) + BATCH_SIZE - 1) // BATCH_SIZE,
                 'testLock': self.frozen is None, 'fingerprint': self.frozen['fingerprint'] if self.frozen else None,
                 'frozenWeightsVersion': self.frozen['weightsVersion'] if self.frozen else None}
@@ -125,7 +149,8 @@ class Run:
         return digest({'model': state['model'].state_dict(), 'optimizer': state['optimizer'].state_dict(),
                        'scheduler': state['scheduler'], 'epoch': state['epoch'], 'position': state['position'],
                        'globalStep': state['globalStep'], 'badEpochs': state['badEpochs'], 'best': state['best'],
-                       'logs': state['logs'], 'phase': state['phase'], 'contract': self.contract, 'stats': self.statistics})
+                       'logs': state['logs'], 'phase': state['phase'], 'transferPhase': state['transferPhase'],
+                       'phaseStart': state['phaseStart'], 'contract': self.contract, 'stats': self.statistics})
 
     def train(self, candidate):
         model, opt = candidate['model'], candidate['optimizer']
@@ -135,19 +160,19 @@ class Run:
         order = torch.randperm(len(train), generator=generator(SEED, f'sample-order/{epoch}')).tolist()
         rows = [train[i] for i in order[offset:offset + BATCH_SIZE]]
         prepared = [self.rgb(row, epoch) for row in rows]
-        tensor = torch.stack([normalize(image, self.statistics, DTYPE) for image, _ in prepared])
+        tensor = torch.stack([self.tensor(image) for image, _ in prepared])
         labels = torch.tensor([row['truth'] for row in rows], dtype=torch.long)
-        first = model.blocks[0][0].weight
-        before = float(first[0, 0, 0, 0].detach())
+        first = model.track_weight()
+        before = float(first.flatten()[0].detach())
         opt.zero_grad(set_to_none=True)
         logits, gap, layers = model(tensor, trace=True)
         loss = torch.nn.functional.cross_entropy(logits, labels)
         loss.backward()
-        gradient = float(first.grad[0, 0, 0, 0])
+        gradient = float(first.grad.flatten()[0])
         require(torch.isfinite(loss).item() and all(torch.isfinite(param.grad).all().item()
-                                                  for param in model.parameters()), 'O29 · Sonlu olmayan aday.')
+                                                  for param in model.parameters() if param.requires_grad), 'O29 · Sonlu olmayan aday.')
         opt.step()
-        after = float(first[0, 0, 0, 0].detach())
+        after = float(first.flatten()[0].detach())
         require(all(torch.isfinite(param).all().item() for param in model.parameters()), 'O29 · Sonlu olmayan ağırlık adayı.')
         candidate['globalStep'] += 1
         candidate['position'] += len(rows)
@@ -156,7 +181,8 @@ class Run:
                               'gap': gap[0, :6].detach().tolist(), 'loss': float(loss.detach()), 'gradient': gradient,
                               'target': int(labels[0]), 'weight': [before, after], 'lr': RECIPE['lr'],
                               'globalStep': candidate['globalStep'], 'optimizerStep': int(opt.state[first]['step']),
-                              'runningCount': int(model.blocks[0][1].num_batches_tracked)}
+                              'runningCount': model.running_count(),
+                              'trackedParameter': 'head.weight[0,0]' if self.model_kind == 'transfer' else 'conv1.weight[0,0,0,0]'}
         candidate['phase'] = 'validate' if candidate['position'] == len(train) else 'train'
 
     @torch.no_grad()
@@ -167,7 +193,7 @@ class Run:
         predictions, loss = [], 0
         for start in range(0, len(members), BATCH_SIZE):
             refs = members[start:start + BATCH_SIZE]
-            values = torch.stack([normalize(self.rgb(row)[0], self.statistics, DTYPE) for row in refs])
+            values = torch.stack([self.tensor(self.rgb(row)[0]) for row in refs])
             logits, _, _ = model(values)
             probability = torch.softmax(logits.to(torch.float64), dim=-1)
             log_probability = torch.log_softmax(logits.to(torch.float64), dim=-1)
@@ -251,7 +277,7 @@ class Run:
         require(self.frozen is not None and self.frozen['fingerprint'] == fingerprint, 'E08 · Test kilidi veya fingerprint geçersiz.')
         if self.report is None:
             before = self.state_digest()
-            model = ScratchCNN(SEED)
+            model = self.model()
             model.load_state_dict(self.frozen['weights'])
             rows, ce = self.infer(model, 'test')
             after = self.state_digest()
@@ -260,6 +286,26 @@ class Run:
                            'metrics': macro_f1(rows), 'audit': {'before': before, 'after': after, 'noGrad': True, 'updates': 0},
                            'provenance': self.contract['provenance'], 'bestEpoch': self.frozen['bestEpoch']}
         return self.report
+
+    def phase_two(self, expected):
+        require(self.model_kind == 'transfer' and self.at_boundary() and expected == self.revision and
+                self.frozen is None and self.active['transferPhase'] == 1 and self.active['epoch'] < MAX_EPOCHS,
+                'O20 · Faz 2 için tamamlanmış Faz 1 epoch sınırı gerekli.')
+        staged = copy.deepcopy(self.active)
+        model, optimizer = staged['model'], staged['optimizer']
+        moment = digest([optimizer.state[param] for param in model.backbone.fc.parameters()])
+        model.set_phase(2)
+        staged['optimizer'] = model.optimizer(optimizer)
+        require(moment == digest([staged['optimizer'].state[param] for param in model.backbone.fc.parameters()]),
+                'O20 · Başlık optimizer anları korunamadı.')
+        staged['transferPhase'] = 2
+        staged['phaseStart'] = staged['globalStep']
+        staged['phase'] = 'boundary'
+        staged['badEpochs'] = 0
+        self.active = staged
+        self.revision += 1
+        self.last_commit = None
+        return self.snapshot()
 
     def save(self, expected):
         require(expected == self.revision and self.at_boundary(), 'E14 · Resume kaydı epoch sınırında alınır.')
@@ -279,6 +325,9 @@ class Run:
         data = base64.b64decode(envelope['bytes'], validate=True)
         require(hashlib.sha256(data).hexdigest() == envelope.get('sha256'), 'E14 · Resume SHA-256 uyuşmuyor.')
         saved = torch.load(io.BytesIO(data), map_location='cpu', weights_only=True)
+        if self.model_kind == 'scratch' and 'modelKind' not in saved['contract']:
+            saved['contract'] = {**saved['contract'], 'modelKind': 'scratch', 'pretrained': None}
+            saved['state'] = {**saved['state'], 'transferPhase': 1, 'phaseStart': 0}
         require(saved['contract'] == self.contract and saved['statistics'] == self.statistics and saved['seed'] == SEED and
                 saved['rng'] == 'sha256-torch-v1', 'E14 · Dataset, split, reçete, RNG veya ortam uyumsuz.')
         state = saved['state']
@@ -290,19 +339,22 @@ class Run:
                 1 <= state['best']['epoch'] <= state['epoch'] and
                 state['best']['globalStep'] == state['best']['epoch'] * steps_per_epoch,
                 'E14 · Resume epoch/sampler sınırı uyumsuz.')
-        model = ScratchCNN(SEED)
-        opt = optimizer_for(model)
+        model = self.model(state['transferPhase'])
+        opt = self.optimizer(model)
         expected_groups = [{k: v for k, v in group.items() if k != 'params'} for group in opt.state_dict()['param_groups']]
         saved_groups = [{k: v for k, v in group.items() if k != 'params'} for group in state['optimizer']['param_groups']]
         require(expected_groups == saved_groups, 'E14 · AdamW reçetesi değişmiş.')
         model.load_state_dict(state['model'])
         opt.load_state_dict(state['optimizer'])
-        require(all(torch.isfinite(value).all().item() for value in model.state_dict().values()) and
-                len(opt.state) == len(list(model.parameters())) and all(
-                    int(opt.state[param]['step']) == state['globalStep'] and
-                    all(opt.state[param][name].shape == param.shape and torch.isfinite(opt.state[param][name]).all().item()
-                        for name in ('exp_avg', 'exp_avg_sq')) for param in model.parameters()),
-                'E14 · Optimizer imleci veya tensör durumu geçersiz.')
+        require(all(torch.isfinite(value).all().item() for value in model.state_dict().values()),
+                'E14 · Tensör durumu geçersiz.')
+        for group in opt.param_groups:
+            steps = state['globalStep'] - (state['phaseStart'] if group.get('name') == 'layer4_non_bn' else 0)
+            for param in group['params']:
+                item = opt.state.get(param, {})
+                require((steps == 0 and not item) or (int(item['step']) == steps and all(
+                    item[name].shape == param.shape and torch.isfinite(item[name]).all().item()
+                    for name in ('exp_avg', 'exp_avg_sq'))), 'E14 · Optimizer imleci veya tensör durumu geçersiz.')
         self.active = {**state, 'model': model, 'optimizer': opt}
         self.revision += 1
         self.last_commit = None
@@ -316,6 +368,8 @@ def dispatch(args):
     action = args.get('action')
     if action == 'health':
         return ENV
+    if action == 'transfer_health':
+        return available_weights()
     if action == 'open':
         run = Run(args)
         if run.id in runs:
@@ -338,6 +392,7 @@ def dispatch(args):
         'test': lambda: run.test(args['fingerprint']),
         'save': lambda: run.save(args['expected']),
         'restore': lambda: run.restore(args['envelope'], args['expected']),
+        'phase_two': lambda: run.phase_two(args['expected']),
     }
     require(action in calls, 'Bilinmeyen canlı işlem.')
     return calls[action]()

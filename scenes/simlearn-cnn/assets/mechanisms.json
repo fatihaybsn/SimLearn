@@ -2176,6 +2176,79 @@
         "V05",
         "V06"
       ]
+    },
+    {
+      "id": "M20",
+      "name": "Transfer öğrenme",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C20"
+      ],
+      "scenario_ids": [
+        "S11"
+      ],
+      "technical_ref": "technical.md#transfer",
+      "source_refs": [
+        "technical.md#r19",
+        "technical.md#r21"
+      ],
+      "inputs": [
+        "İzinli pretrained weights/manifest",
+        "hedef sınıf sırası",
+        "fine-tuning fazı"
+      ],
+      "outputs": [
+        "Güncel model planı ve başlık",
+        "trainable maskesi",
+        "LR grupları ve giriş reçetesi"
+      ],
+      "parameters": {
+        "backbone": "resnet18",
+        "weights": "IMAGENET1K_V1",
+        "head_features": 512,
+        "head_classes": 3
+      },
+      "formulas": {
+        "head_params": "512·3+3",
+        "phase_lr": "head=1e−3; unfrozen_layer4_non_bn=1e−4"
+      },
+      "algorithm_steps": [
+        "Ön eğitim sözleşmesini tanı.",
+        "Son başlığı hedef sınıflara göre kur.",
+        "Frozen backbone + trainable head uygula.",
+        "İkinci fazda layer4 BN dışı parametrelerini aç.",
+        "Optimizer gruplarını ve modlarını doğrula."
+      ],
+      "visual_steps": [
+        "Frozen/unfrozen katmanları ve aynı akışta LR farkı",
+        "64×64 ana reçete ile hazır ağırlık reçetesinin tensör şeklini karşılaştır"
+      ],
+      "engine_only": [
+        "Hazır ağırlığı yükleme hatasında canlı başlatma durur.",
+        "Frozen BN affine ve running durumunu ayrı sabitle.",
+        "Yeni optimizer grupları kaydedilir, başlığın mevcut optimizer durumu korunur."
+      ],
+      "intermediate_values": {
+        "S11": {
+          "trainable_head_params": 1539,
+          "frozen_bn_changes": false
+        }
+      },
+      "state_changes": [
+        "pretrained_checkpoint → transfer_candidate → partial_finetune_candidate"
+      ],
+      "guards": [
+        "Sabit eval preprocessing ve sürüm doğrulanmalı.",
+        "Checksum veya weights kimliği kayıtta olmalı."
+      ],
+      "operation_ids": [
+        "O20"
+      ],
+      "visualization_ids": [
+        "V04",
+        "V06"
+      ]
     }
   ]
 }

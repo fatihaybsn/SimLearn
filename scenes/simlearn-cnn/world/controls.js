@@ -13,6 +13,7 @@ import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './op
 import { attachTrainingPanel,trainingPanelMarkup,trainingReadout } from './training-controls.js';
 import { attachImbalancePanel,imbalancePanelMarkup,imbalanceReadout } from './imbalance-controls.js';
 import { attachMetricPanel,metricPanelMarkup,metricReadout } from './metric-controls.js';
+import { attachTransferPanel,transferPanelMarkup,transferReadout } from './transfer-controls.js';
 import { attachLivePanel,livePanelMarkup,liveReadout } from './live-controls.js';
 import { attachErrorPanel,errorPanelMarkup,errorReadout } from './error-controls.js';
 import { attachInferencePanel,inferencePanelMarkup,inferenceReadout } from './inference-controls.js';
@@ -97,7 +98,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="calibration">Kalibrasyon</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="inference">Kilitli test</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="errors">Hata dilimleri</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="live">Canlı CNN</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="live">Canlı CNN</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="transfer">ResNet18</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -137,6 +139,7 @@ export function attachControls(canvas, navigation, session, signal) {
     inferencePanelMarkup(),
     errorPanelMarkup(),
     livePanelMarkup(),
+    transferPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -189,6 +192,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderImbalance=attachImbalancePanel(imbalancePanel,session,signal);
   const metricPanel=find('.sl-metrics');
   const renderMetric=attachMetricPanel(metricPanel,session,signal);
+  const transferPanel=find('.sl-transfer');
+  const renderTransfer=attachTransferPanel(transferPanel,session,navigation,signal);
   const livePanel=find('.sl-live');
   const renderLive=attachLivePanel(livePanel,session,signal);
   const errorPanel=find('.sl-errors');
@@ -271,6 +276,7 @@ export function attachControls(canvas, navigation, session, signal) {
     const inference=frame.mode==='inference';
     const errors=frame.mode==='errors';
     const live=frame.mode==='live';
+    const transfer=frame.mode==='transfer';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
@@ -278,7 +284,7 @@ export function attachControls(canvas, navigation, session, signal) {
       find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
         neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
         loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon',
-        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme',calibration:'Kalibrasyon ve reddetme',inference:'Dondurulmuş çıkarım ve test',errors:'Hata dilimleri ve grup belirsizliği',live:'Canlı CNN eğitimi'}[frame.mode];
+        training:'Mini-batch ve eğitim',imbalance:'Sınıf dengesizliği',metrics:'Sınıflandırma metrikleri',validation:'Doğrulama ve seçim',checkpoint:'Checkpoint ve sürdürme',calibration:'Kalibrasyon ve reddetme',inference:'Dondurulmuş çıkarım ve test',errors:'Hata dilimleri ve grup belirsizliği',live:'Canlı CNN eğitimi',transfer:'ResNet18 transferi'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -298,6 +304,7 @@ export function attachControls(canvas, navigation, session, signal) {
       inferencePanel.hidden=!inference;
       errorPanel.hidden=!errors;
       livePanel.hidden=!live;
+      transferPanel.hidden=!transfer;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -442,6 +449,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderMetric(frame);
+      return;
+    }
+    if (transfer) {
+      const readout=transferReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderTransfer(frame);
       return;
     }
     if (live) {

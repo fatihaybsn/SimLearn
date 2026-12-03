@@ -40,6 +40,12 @@ class ScratchCNN(nn.Module):
         nn.init.xavier_normal_(self.head.weight, gain=1, generator=init)
         nn.init.zeros_(self.head.bias)
 
+    def track_weight(self):
+        return self.blocks[0][0].weight
+
+    def running_count(self):
+        return int(self.blocks[0][1].num_batches_tracked)
+
     def forward(self, tensor, trace=False):
         observed = []
         result = tensor
@@ -78,7 +84,11 @@ def digest(value):
     def visit(item):
         if torch.is_tensor(item):
             encoder.update(json.dumps([str(item.dtype), list(item.shape)], separators=(',', ':')).encode())
-            raw = bytes(item.detach().cpu().contiguous().reshape(-1).view(torch.uint8).tolist())
+            contiguous = item.detach().cpu().contiguous().reshape(-1).view(torch.uint8)
+            try:
+                raw = contiguous.numpy().tobytes()
+            except RuntimeError:
+                raw = bytes(contiguous.tolist())
             encoder.update(raw)
         elif isinstance(item, dict):
             for key in sorted(item, key=str):

@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { color } from './design.js';
 
-const planned = [['Transfer', -8, -26, 14, 10]];
-
 export function buildLayout(scene, d) {
   scene.background = new THREE.Color(color.paper);
   scene.fog = new THREE.Fog(color.paper, 126, 258);
@@ -24,13 +22,6 @@ export function buildLayout(scene, d) {
   marks.setAttribute('position', new THREE.Float32BufferAttribute(floorLines, 3));
   plan.add(new THREE.LineSegments(marks, new THREE.LineBasicMaterial({ color: 0xd7ccbd })));
 
-  for (const [name, x, z, width, depth] of planned) {
-    d.box(plan, [x, -0.78, z], [width, 0.12, depth], color.stone);
-    const [a, b] = [width / 2, depth / 2];
-    d.segmented(plan, [[x-a,-0.71,z-b],[x+a,-0.71,z-b],[x+a,-0.71,z+b],[x-a,-0.71,z+b],[x-a,-0.71,z-b]], color.rail, true);
-    d.inscription(plan, [x, -0.69, z - 0.7], width, 2.25, { text: name, font: '700 73px Arial' });
-    d.inscription(plan, [x, -0.69, z + 1.2], width, 1.6, { text: 'PLANLANAN', ink: '#65584c', font: '700 53px Arial' });
-  }
 
   d.segmented(plan,[[-39.8,-0.11,13.6],[-38.9,-0.24,13.6],[-38.6,-0.28,14.7]],color.result,true);
 

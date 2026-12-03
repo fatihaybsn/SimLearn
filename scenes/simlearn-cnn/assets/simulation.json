@@ -932,6 +932,38 @@
       "guard": [
         "Görsel kayıt bulunmazsa örnek adı, grup ve metadatayı göster."
       ]
+    },
+    {
+      "id": "O20",
+      "name": "Transfer fazını kur",
+      "mechanism_ids": [
+        "M20",
+        "M13"
+      ],
+      "reads": [
+        "task.class_map",
+        "plan.architecture_choice",
+        "weights.theta",
+        "weights.optimizer"
+      ],
+      "writes": [
+        "plan.layers",
+        "plan.trainable",
+        "plan.groups",
+        "plan.preprocess",
+        "weights.theta",
+        "weights.bn",
+        "weights.optimizer",
+        "weights.version"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Faz 1’de weights kimliğiyle backbone yükle ve başlık değiştir.",
+        "Faz 2’de layer4 non-BN aç, optimizer grubunu genişlet."
+      ],
+      "guard": [
+        "Görsel plan dosyasız çalışabilir, canlı faz weights ister."
+      ]
     }
   ],
   "connections": [
@@ -1510,6 +1542,33 @@
       "target_field": "eval.test_rows",
       "condition": "always",
       "description": "Hata dilimlerinin satır düzeyi desteği."
+    },
+    {
+      "id": "L022",
+      "from_operation": "O20",
+      "to_operation": "O28",
+      "source_field": "plan.layers",
+      "target_field": "plan.layers",
+      "condition": "transfer",
+      "description": "Transfer mimari planı."
+    },
+    {
+      "id": "L023",
+      "from_operation": "O20",
+      "to_operation": "O16",
+      "source_field": "plan.trainable",
+      "target_field": "plan.trainable",
+      "condition": "transfer",
+      "description": "Açılan katmanlara gradyan."
+    },
+    {
+      "id": "L024",
+      "from_operation": "O20",
+      "to_operation": "O17",
+      "source_field": "plan.groups",
+      "target_field": "plan.groups",
+      "condition": "transfer",
+      "description": "Grup başına optimizer LR."
     }
   ],
   "visualization_requirements": [

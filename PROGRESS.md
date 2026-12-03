@@ -27,9 +27,9 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G18 | O26 protokol fingerprint'i, O22 etiketsiz çıkarım, kilitli S10/S13 replay ve O23/O25 raporu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G19 | O24 hata kayıtları, kamera/ışık/grup dilimleri ve bootstrap. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G20 | PyTorch CPU scratch CNN, Scenie köprüsü, atomik çalışma ve kilitli test. Motor, CLI, CPU ve Chromium etkileşim kabulü geçti. |
-| Sırada | G21 | ResNet18 transfer planı, iki faz ve ağırlık guard'ı. |
-| Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
-| Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
+| Tamamlandı | G21 | ResNet18 resmi ağırlık, 3B plan, iki transfer fazı ve ortak CPU val/test. Motor, CLI, CPU referans ve Chromium etkileşim kabulü geçti. |
+| Engelli | G22 | G20 hazır. AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
+| Engelli | G23 | G21 ve resmi ağırlık doğrulaması hazır. AÇ01 hedef veri ve aynı protokolde G22 scratch koşusu gerekir. |
 
 [SimLearn · Hata dilimleri ve grup belirsizliği](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=errors), kilitli test ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
@@ -206,12 +206,19 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, 1366×768 ve 1920×1080. Analitik QA PNG alımı, O05 train fit, duraklatmada hazırlanan adımın aynı snapshot’ta kalması, ayrı O29 commit, katman ve pencere operandı, val, JSON indirme, E14, E07/E08/E09 ve O23 bağlandı. Servissiz giriş canlı eksikliği bildirdi ve analitik sahne açıldı. [CPU eğitim](tests/evidence/g20-train.png), [genel](tests/evidence/g20-genel.png), [val](tests/evidence/g20-validation.png) ve [test](tests/evidence/g20-test.png). 120 kare SwiftShader yakın 4,7 FPS (p95 502,7 ms), genel 6,6 FPS (p95 282,9 ms). GPU hedefi açık.
 - **Aşama sınırı** · QA girdileri analitik kökenlidir. Bağlı holdout yolu beklenen manifest ve yerel kareleri doğrular. Gerçek saha veri, cihaz ve test skoru kabulü G22'de AÇ01 sağlandığında yapılır.
 
+### G21 · Uygulama ve kabul kanıtı
+
+- **Plan ve motor** · `npm test` 120/120. C20/M20/O20, S11, L021–L024, V04/V06. Stem ve residual stage şekilleri 64×56×56 → 128×28×28 → 256×14×14 → 512×7×7. Resmi Torchvision CPU 0.23.0+cpu, 256→224 tensor transform paritesi birebir. Torchvision forward paritesi rtol 1e−6 ve atol 1e−7. SHA-256 `f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec`.
+- **Faz ve durum** · `python tests/live/transfer.py` 3/3. Resmi ağırlıkla analitik QA Faz 1 head 1.539, η .001. Faz 2 layer4 non-BN ek 8.388.608, η .0001. Head optimizer digest'i geçişte aynı kaldı. BN affine/buffer ve erken katmanlar iki fazda değişmedi. Layer4 Faz 2'de güncellendi. Ortak O29/O30/O19/O26/O22; kilitli test 0 update ve eşit digest. Eksik ve yanlış SHA-256 dosya reddi. Scratch CPU regresyonu ve Scenie doğrulaması geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V04/V06 ve E11/E13. Ağırlıksız 3B plan, residual/projeksiyon ve katman seçimi, ayrı plan fazı, resmi SHA, gerçek CPU Faz 1/Faz 2, aşama sonrası adayın görünmesi ve kilitli test. [1366×768 residual](tests/evidence/g21-residual.png), [genel](tests/evidence/g21-genel.png), [1920×1080 faz planı](tests/evidence/g21-fazlar.png) ve [CPU](tests/evidence/g21-cpu.png). 120 kare SwiftShader yakın 9,4 FPS (p95 189,8 ms), genel 9,4 FPS (p95 140,5 ms). GPU hedefi açık.
+- **Aşama sınırı** · Resmi ağırlık çalışma ortamında doğrulandı ve depoya eklenmedi. Analitik QA sayıları hedef saha performansı değildir. Gerçek scratch ve transfer kıyası AÇ01 ile aynı G22/G23 değerlendirme protokolüne bağlı.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G21. M20/O20 S11'e göre ResNet18 residual planını, resmi IMAGENET1K_V1 reçetesini, iki fazın head/layer4 LR gruplarını ve frozen BN/optimizer state geçişini Scenie ile doğrula. Gerçek saha karşılaştırması G23'e bağlı.
+- `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.
 
 ## Açık konular
 
-[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 girdilerini, çözüm aşamalarını ve tasarım kararlarını verir. Canlı görüntü ve ağırlık girdileri G22/G23 için bekliyor. Tamamlanma koşulları PLAN.md içinde.
+[PLAN.md Bölüm 5](PLAN.md#5-açık-teknik-girdiler-ve-uygulama-kararları) AÇ01–AÇ09 kayıtlarını ve kabul koşullarını verir. G22/G23 için AÇ01 gerçek saha verisi bekliyor. AÇ02 resmi ağırlık kimliği ve SHA-256 değeri G21'de kaydedildi.
 
 Her geliştirme aşamasından sonra bu kayda durum, uygulanan bileşen, kaynak/test kimlikleri, çalıştırılan komut ve sonuç, görsel kabul ve kalan engeller eklenir.

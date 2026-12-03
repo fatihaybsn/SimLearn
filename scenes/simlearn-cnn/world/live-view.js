@@ -27,13 +27,13 @@ export function buildLiveView(scene,d){
   const operand=label(detail,5.22,1.56,8.85,.64);
   const change=label(detail,5.22,2.57,8.9,.61);
   const substrate=label(detail,0,3.53,19.99,.54);
-  const layers=Array.from({length:3},(_,i)=>{
+  const layers=Array.from({length:4},(_,i)=>{
     const x=-8.27+i*3.33;
     const mesh=box(detail,x,.33,-1.85,2.77,1.37,2.51,olive);
     mesh.userData.selection=i;
-    box(overview,x,.2,-1.85,2.77,1.11,2.51,olive);
+    if(i<3)box(overview,x,.2,-1.85,2.77,1.11,2.51,olive);
     const name=label(detail,x,-1.85,2.67,.63,'',1.03);
-    lines.push(d.segmented(root,[[x+1.38,-.22,-1.85],[x+1.9,-.22,-1.85]],plum,true));
+    if(i<3)lines.push(d.segmented(root,[[x+1.38,-.22,-1.85],[x+1.9,-.22,-1.85]],plum,true));
     return {mesh,name};
   });
   const channels=Array.from({length:3},(_,i)=>{
@@ -50,7 +50,9 @@ export function buildLiveView(scene,d){
   function paint(frame){
     const {snapshot,config,report,error,prepared,busy,progress}=frame;
     const data=snapshot.data,trace=data?.trace,chosen=frame.selection??0,conv=trace?.layers?.[chosen];
-    scope.setText(config.source==='analytic'?'S09 · Analitik QA · PyTorch CPU':'S09 · Yerel veri · PyTorch CPU');
+    const transfer=config.model==='transfer';
+    scope.setText((transfer?'S11 · ResNet18 / Faz '+(data?.transferPhase??1):'S09 · Scratch CNN')+
+      (config.source==='analytic'?' · Analitik QA':' · Yerel veri'));
     status.setText(error?'Q01 · '+error:busy?'PyTorch CPU · işlem bekleniyor':prepared?'O29 · Aday hazır · Sonraki adımda commit':
       report?'E09 · Accuracy '+val(report.metrics.accuracy)+' · 0 test güncellemesi':
       data?'Epoch '+data.epoch+' · Step '+data.globalStep+' · '+(data.testLock?'Test kilitli':'Test erişimi açık'):'O31 · Görüntü ve split bekliyor');
@@ -66,11 +68,16 @@ export function buildLiveView(scene,d){
     targets=[];
     layers.forEach(({mesh,name},i)=>{
       const layer=trace?.layers?.[i];
+      mesh.visible=transfer||i<3;
+      mesh.position.x=transfer?-8.2+i*2.5:-8.27+i*3.33;
+      mesh.scale.x=transfer?2.23:2.77;
+      name.mesh.position.x=mesh.position.x;
+      name.mesh.scale.x=transfer?2.16:2.67;
       mesh.material=d.solid(layer?(i===chosen?amber:olive):color.rail);
-      name.setText(layer?layer.layer_id+' · '+layer.shape.slice(1).join('×'):'Blok '+(i+1),'#fff9ed');
+      name.setText(!mesh.visible?'':layer?layer.layer_id+' · '+layer.shape.slice(1).join('×'):'Blok '+(i+1),'#fff9ed');
       if(layer)targets.push(mesh);
     });
-    const first=trace?.layers?.[0];
+    const first=trace?.layers?.[0]?.inputs?trace.layers[0]:null;
     channels.forEach((cells,i)=>cells.forEach(({mesh,value},j)=>{
       const index=i*9+j;
       mesh.visible=!!first;

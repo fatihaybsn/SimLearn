@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const workdir=fileURLToPath(new URL('../',import.meta.url));
 const runtime=fileURLToPath(new URL('../backend/runtime.py',import.meta.url));
-const actions=new Set(['health','open','image','ready','status','prepare','commit','seal','test','save','restore','close']);
+const actions=new Set(['health','transfer_health','phase_two','open','image','ready','status','prepare','commit','seal','test','save','restore','close']);
 
 export function createRPC(executable,{timeout=45000}={}){
   const processHandle=spawn(executable,['-u',runtime],{cwd:workdir,stdio:['pipe','pipe','inherit'],
@@ -80,7 +80,7 @@ export function createGateway(rpc,sceniePort){
       const chunks=[];
       for await (const chunk of req){
         total+=chunk.length;
-        if(total>35*1024*1024){reply(res,413,{error:'Canlı isteğin boyutu 35 MiB sınırını aştı.'});return;}
+        if(total>256*1024*1024){reply(res,413,{error:'Canlı isteğin boyutu 256 MiB sınırını aştı.'});return;}
         chunks.push(chunk);
       }
       const args=JSON.parse(Buffer.concat(chunks).toString('utf8'));

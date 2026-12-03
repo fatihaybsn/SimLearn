@@ -13,6 +13,7 @@ import { OPTIMIZER_EYE, OPTIMIZER_TARGET } from './optimizer-view.js';
 import { TRAINING_EYE, TRAINING_TARGET } from './training-view.js';
 import { IMBALANCE_EYE, IMBALANCE_TARGET } from './imbalance-view.js';
 import { METRIC_EYE, METRIC_TARGET } from './metric-view.js';
+import { TRANSFER_EYE,TRANSFER_TARGET } from './transfer-view.js';
 import { LIVE_EYE,LIVE_TARGET } from './live-view.js';
 import { ERROR_EYE,ERROR_TARGET } from './error-view.js';
 import { INFERENCE_EYE,INFERENCE_TARGET } from './inference-view.js';
@@ -49,6 +50,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   const trainingTarget = new THREE.Vector3(...TRAINING_TARGET);
   const imbalanceTarget = new THREE.Vector3(...IMBALANCE_TARGET);
   const metricTarget = new THREE.Vector3(...METRIC_TARGET);
+  const transferTarget=new THREE.Vector3(...TRANSFER_TARGET);
   const liveTarget=new THREE.Vector3(...LIVE_TARGET);
   const errorTarget=new THREE.Vector3(...ERROR_TARGET);
   const inferenceTarget=new THREE.Vector3(...INFERENCE_TARGET);
@@ -75,7 +77,7 @@ export function bindNavigation(canvas, camera, session, signal) {
       bn:[BN_EYE,BN_TARGET],backbone:[BACKBONE_EYE,BACKBONE_TARGET],loss:[LOSS_EYE,LOSS_TARGET],backward:[BACKWARD_EYE,BACKWARD_TARGET],
       optimizer:[OPTIMIZER_EYE,OPTIMIZER_TARGET],training:[TRAINING_EYE,TRAINING_TARGET],imbalance:[IMBALANCE_EYE,IMBALANCE_TARGET],
       metrics:[METRIC_EYE,METRIC_TARGET],validation:[VALIDATION_EYE,VALIDATION_TARGET],checkpoint:[CHECKPOINT_EYE,CHECKPOINT_TARGET],calibration:[CALIBRATION_EYE,CALIBRATION_TARGET],
-      inference:[INFERENCE_EYE,INFERENCE_TARGET],errors:[ERROR_EYE,ERROR_TARGET],live:[LIVE_EYE,LIVE_TARGET]};
+      inference:[INFERENCE_EYE,INFERENCE_TARGET],errors:[ERROR_EYE,ERROR_TARGET],live:[LIVE_EYE,LIVE_TARGET],transfer:[TRANSFER_EYE,TRANSFER_TARGET]};
     const [eye,target]=mode==='detail'?views[session.mode()]:[overviewEye,OVERVIEW_TARGET];
     goal.set(...eye);
     pivot.set(...target);
@@ -236,6 +238,7 @@ export function bindNavigation(canvas, camera, session, signal) {
     const trainingVisible=camera.position.distanceToSquared(trainingTarget)<46**2;
     const imbalanceVisible=camera.position.distanceToSquared(imbalanceTarget)<46**2;
     const metricVisible=camera.position.distanceToSquared(metricTarget)<46**2;
+    const transferVisible=camera.position.distanceToSquared(transferTarget)<45**2;
     const liveVisible=camera.position.distanceToSquared(liveTarget)<45**2;
     const errorVisible=camera.position.distanceToSquared(errorTarget)<45**2;
     const inferenceVisible=camera.position.distanceToSquared(inferenceTarget)<43**2;
@@ -245,17 +248,17 @@ export function bindNavigation(canvas, camera, session, signal) {
     const mode=session.mode();
     const visible={intake:intakeVisible,convolution:convVisible,split:splitVisible,rgb:rgbVisible,neuron:neuronVisible,pooling:poolingVisible,
       bn:bnVisible,backbone:backboneVisible,loss:lossVisible,backward:backwardVisible,optimizer:optimizerVisible,training:trainingVisible,
-      imbalance:imbalanceVisible,metrics:metricVisible,validation:validationVisible,checkpoint:checkpointVisible,calibration:calibrationVisible,inference:inferenceVisible,errors:errorVisible,live:liveVisible}[mode];
+      imbalance:imbalanceVisible,metrics:metricVisible,validation:validationVisible,checkpoint:checkpointVisible,calibration:calibrationVisible,inference:inferenceVisible,errors:errorVisible,live:liveVisible,transfer:transferVisible}[mode];
     if (canvas.dataset.view !== (visible?'detail':'overview')) canvas.dataset.view = visible?'detail':'overview';
     // Focused tensor stations retain overview geometry at neighboring ports.
-    const neighbors=!['bn','backbone','loss','backward','optimizer','training','imbalance','metrics','validation','checkpoint','calibration','inference','errors','live'].includes(mode);
+    const neighbors=!['bn','backbone','loss','backward','optimizer','training','imbalance','metrics','validation','checkpoint','calibration','inference','errors','live','transfer'].includes(mode);
     session.visibility(convVisible&&neighbors,intakeVisible&&neighbors,splitVisible&&neighbors,
       rgbVisible&&neighbors,neuronVisible&&neighbors,poolingVisible&&neighbors,
       bnVisible&&(neighbors||mode==='bn'),backboneVisible&&(neighbors||mode==='backbone'),
       lossVisible&&(neighbors||mode==='loss'),backwardVisible&&(neighbors||mode==='backward'),optimizerVisible&&(neighbors||mode==='optimizer'),
       trainingVisible&&(neighbors||mode==='training'),imbalanceVisible&&(neighbors||mode==='imbalance'),
       metricVisible&&(neighbors||mode==='metrics'),validationVisible&&(neighbors||mode==='validation'),checkpointVisible&&(neighbors||mode==='checkpoint'),
-      calibrationVisible&&(neighbors||mode==='calibration'),inferenceVisible&&(neighbors||mode==='inference'),errorVisible&&(neighbors||mode==='errors'),liveVisible&&(neighbors||mode==='live'));
+      calibrationVisible&&(neighbors||mode==='calibration'),inferenceVisible&&(neighbors||mode==='inference'),errorVisible&&(neighbors||mode==='errors'),liveVisible&&(neighbors||mode==='live'),transferVisible&&(neighbors||mode==='transfer'));
   }
 
   return { update, overview:()=>pose('overview'), focus:()=>pose('detail'), reset };

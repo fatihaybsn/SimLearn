@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G20 tamamlandı. G21, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G21 tamamlandı. G22 ve G23 saha girdileri bekliyor.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -325,6 +325,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **3B, kontrol ve bağ** · Alternatif backbone, shortcut, freeze maskesi, iki LR grubu, BN modu ve 64×64/224×224 reçete. Seçili layer cevabı ve gradient canlı izden. O05/O28/O16/O17 ve ortak val/test yolu.
 - **Kabul** · 1.536+3=1.539 parametre, iki fazın maskesi ve LR geçişi, sabit BN affine/running, head optimizer state preservation ve Torchvision referans shape/transform. Ağırlıksız plan görünür, canlı komut Q01. Gerçek ağırlık ve veri G23'te doğrulanır.
 
+**G21 uygulama kaydı.** S11/O20 planı dosyasız açılır. Resmi ResNet18 `IMAGENET1K_V1` dosyası SHA-256 ile doğrulanınca CPU dalı aynı O29/O30/O19/O26/O22 yürütümünü kullanır. Resmi Torchvision tensor transform 256 kısa kenar ve 224 center crop verir. Faz 1 yalnız 1.539 head parametresini açar. Faz 2 ek 8.388.608 layer4 non-BN ağırlığını 1e−4 ile açar. Head 1e−3 ve AdamW anları korunur. Faz değişiminde yeni dal ve patience sayacı açılır, eski best karşılaştırması saklanır. BN affine ve running tamponları iki fazda sabittir. Yerel analitik CPU kabulü G21, saha kıyası G23 kapsamındadır.
+
 ### G22 · S09 canlı girdi kabulü ve uçtan uca doğrulama
 
 - **Kaynak ve ön koşul** · S09, M04–M19/M21/M26 ve M22–M25 ölçüm yolu, V01–V06. G20 ve onaylı gerçek veri/manifest. Transfer ağırlığından bağımsız.
@@ -344,7 +346,7 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 | Kimlik | Bulgu ve etki | Planlanan çözüm |
 |---|---|---|
 | AÇ01 | Paket görüntü dosyası, gerçek parça manifesti/etiketi, çekim izin bilgisi ve bağımsız gerçek test grupları taşımıyor. | G20 giriş ve analitik duman testi kurulabilir. G22/G23 gerçek kabulü Q01. Onaylı görüntü, etiket, fiziksel grup, kamera/ışık, izin/köken, split stratejisi ve holdout gerekir. S01/S13 adresleri temsili veri portudur. |
-| AÇ02 | IMAGENET1K_V1 ağırlığı pakette ve kontrol edilen standart Torch cache konumunda bulunmadı. Python 3.12.10 mevcut. PyTorch/Torchvision bu yorumlayıcıda kurulu değil. Donanım listesinde RTX 3050 Ti Laptop ve Iris Xe var, CUDA yürütümü ölçülmedi. | G20 izole CPU ortamı, G21/G23 R21 resmi ağırlık kaynağı, kullanım uygunluğu ve içerik hash. GPU profili koşullu. G21 dosyasız topoloji, G23 gerçek kabul. [Torchvision ResNet18](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html) |
+| AÇ02 | G21'de R21 resmi IMAGENET1K_V1 dosyası doğrulandı. SHA-256 `f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec`. | Yerel çalıştırmada `SIMLEARN_RESNET18_WEIGHTS` ile aynı dosyayı bağla. Torchvision 0.23.0+cpu referansı, iki faz ve analitik CPU test doğrulandı. Gerçek hedef veri ve G22 kıyas koşusu G23 için bekliyor. [Resmi model dosyası](https://download.pytorch.org/models/resnet18-f37072fd.pth) |
 | AÇ03 | S01 kota ataması önceden etiketli, P07/P12 ayrı sızıntı mini manifesti. Yakın kopya ve blur eşiği, ayrıntılı split optimizasyonu tanımlı değil. | G02/G03'te yakın kopya bağ girdisi, sürümlü kalite politikası ve deterministik grup ataması. Kota kaydını olduğu haliyle denetle. Gerçek atama birleşik gruplarda kota sapmasını azaltır ve holdout çözümsüzlüğünü gösterir. |
 | AÇ04 | S02 piksel beklentisi pre-resize probu. Resize koordinat/border semantiği kesinleştirilmemiş. S11 train augment reçetesi serbest. | G04: triangle-centers-v1 ve bağımsız 4→2 rasyonel oracle kaydedildi. G21: resmi eval transform ve etiket koruyan transfer train reçetesi. |
 | AÇ05 | M09/S04 padding 0, S06 padding 1. S05 train→eval sıralı. S07 BN/dropout/max pool kullanmayan mikro ağ. S02/S12 C04 bağlamı içerir ve O04 doğrudan yürütülmez. | Öncelik açık senaryo override'ı→aktif mimari→parametre varsayılanı. C04 bağlamı senaryo kaydında kalır. C22↔C25 val-fit ve post-test rapor portlarıyla gösterilir. |
