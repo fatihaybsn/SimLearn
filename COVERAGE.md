@@ -142,6 +142,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O29 · L044/L046–L051 · V03/V06 | [Ortak transaction](scenes/simlearn-cnn/engine/training.js) loss pay/payda, gradyan payı, önceki sürümü doğrulanan BN pending, optimizer ve global step'i tek commit'te yayımlar. [G12 testleri](tests/g12.test.mjs) iki mikro ve son açık pencere, .74, weighted, hata/retry ve duplicate koşullarını doğrular. Canlı süreç G20/G22. |
 | E01/E03/E11/E13/E15 | [3B eğitim alanı](scenes/simlearn-cnn/world/training-view.js) örnek/batch/mikro, dropout, temsili eğri ve ortak commit durumunu gösterir. S07 analitik commit, üretim train sonucunu temsil etmez. |
 
+### G13 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C21/M21 · S12 · O21/O14 · L056 | [Ağırlık motoru](scenes/simlearn-cnn/engine/imbalance.js) 350/210/140 → [2/3,10/9,5/3]. S12 weighted 2.2/(7/3)=.942857 ve [2/7,5/7]. Sıfır sınıf desteği ve farklı split reddedilir. |
+| O21/O15/O27 · L057/L016 · V03/V06 | [Politika dalı](scenes/simlearn-cnn/state/imbalance-run.js) train-only replacement destekler. Beklenen 233.333/sınıf ve gerçekleşen histogram, tekrar ve fiziksel grup desteği gösterilir. O15/O27 örnek, çekiliş ve split kimliğini korur. Replacement ile weighted CE üst üste açılmaz. |
+| Focal tanısı · E01/E03/E11/E13/E15 | [3B sahne](scenes/simlearn-cnn/world/imbalance-view.js) CE/Focal aynı p ekseni ve seçilen sınıf. [G13 testleri](tests/g13.test.mjs) seed, sıra, normalize beklenti, gerçek O27 tekrar, val/test hariç tutma, policy revizyonu ve γ=0 davranışını doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

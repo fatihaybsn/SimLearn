@@ -16,7 +16,8 @@ export function trainingReadout(frame) {
     switch(snapshot.type){
       case 'ready':
       case 'order':
-        return emit(order,'Epoch '+plan.epoch+' · seed '+plan.seed+' · '+plan.rng.algorithm+' · son batch '+plan.batches.at(-1).rows.length);
+        return emit(order,'Epoch '+plan.epoch+' · seed '+plan.rng.seed+' · '+plan.rng.algorithm+' · son batch '+plan.batches.at(-1).rows.length+
+          (plan.samplerSnapshot?' · L057 '+plan.samplerSnapshot:''));
       case 'batch':
         return emit('Batch '+i+' · N='+batch.rows.length+' · '+batch.rows[0].sample_id,'Son örnek '+batch.rows.at(-1).sample_id+' · '+plan.splitVersion);
       case 'micro':
@@ -83,6 +84,7 @@ export function trainingPanelMarkup(){
     '<label>Epoch<input type="number" name="epoch" min="1" step="1" required></label>'+
     '<label>Batch N<input type="number" name="batchSize" min="1" step="1" required></label>'+
     '<label>Biriktirme<input type="number" name="accumulation" min="1" step="1" required></label>'+
+    '<label>Sıra<select class="sl-select" name="sampler"><option value="natural">Doğal · Karıştır</option><option value="o21">L057 · Replacement</option></select></label>'+
     '<label>Drop-last<select class="sl-select" name="dropLast"><option value="false">Kapalı</option><option value="true">Açık</option></select></label>'+
     '<label>Yayımlanacak batch<input type="number" name="batchIndex" min="0" step="1" required></label>'+
     '<label>Model modu<select class="sl-select" name="mode"><option value="train">Train</option><option value="eval">Eval</option></select></label>'+
@@ -99,7 +101,7 @@ export function attachTrainingPanel(panel,session,signal){
   let branch;
   function fields(){
     const e=field('experiment').value,epoch=e==='epoch',drop=e==='dropout';
-    for(const [key,on] of Object.entries({source:epoch||drop,seed:epoch||drop,epoch,batchSize:epoch,accumulation:epoch,
+    for(const [key,on] of Object.entries({source:epoch||drop,seed:epoch||drop,epoch,batchSize:epoch,accumulation:epoch,sampler:epoch,
       dropLast:epoch,batchIndex:epoch,mode:drop,probability:drop,smoothing:drop,failFirst:e==='transaction'})){
       field(key).disabled=!on;field(key).closest('label').hidden=!on;
     }

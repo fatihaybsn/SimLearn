@@ -19,12 +19,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G10 | O16 ters geçiş, gradyan katkısı, sürümlü L039/L043, freeze ve clip. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G11 | O17 optimizer, LR planları ve L045 sonrası S07 ikinci ileri geçişi. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G12 | O15/O27 batch hattı, O18 düzenlileştirme ve O29 atomik transaction. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. |
-| Başlanmadı | G14–G21 | G13 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G14 | O23 sınıflandırma metrikleri ve OvR eşik taraması. |
+| Başlanmadı | G15–G21 | G14 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Mini-batch](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=training), optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Sınıf dengesizliği](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=imbalance), mini-batch, optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -143,9 +144,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright V03/V06 ve E01/E03/E11/E13/E15. Normal giriş, 3B batch seçimi, genel/yakın, hız, oynat/duraklat, geçmiş, O04→O15→O27, S09 train/eval maskesi, S10 temsili curve ve başarısız O29 adayından tek commit görüldü. S01 görüntüleri bağlı olmadığından O27, gerekli dosyayı açıkça bekledi. [1366×768 batch](tests/evidence/g12-batch.png), [dropout](tests/evidence/g12-dropout.png), [train/val eğrisi](tests/evidence/g12-egri.png), [genel](tests/evidence/g12-genel.png) ve [1920×1080 O29 commit](tests/evidence/g12-commit.png). SwiftShader 120 kare örneği 1366×768 yakın 5,7 FPS (p95 421,2 ms), genel 7,8 FPS (p95 289,1 ms). GPU hedefi açık.
 - **Aşama sınırı** · O29 işlem sözleşmesi ve analitik S07 commit'i hazır. Canlı mikro yürütme ve üretim görüntüsü AÇ01/G20/G22, resume tam durum dosyası G16 ve S10 val seçimi G15 kapsamındadır.
 
+### G13 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 86/86. C21/M21/O21 ve S12 için 350/210/140 → [2/3,10/9,5/3], CE=2.2/(7/3)=.942857142857 ve [2/7,5/7]. Seed 17 ile 700 replacement çekimi, beklenen [233.333,233.333,233.333], gerçekleşen [235,230,235] ve 274 tekrar. Fixture örnek adresleri analitik. O04 yolu fiziksel grup sayısı ve tekrar desteğini gerçek üyelikten alır.
+- **Portlar ve CLI** · L056 ağırlıklı CE ve L057→O15→O27 aynı train split sürümüne bağlıdır. O27, aynı fiziksel örneğin tekrarını ayrı çekiliş kimliğiyle taşıdı. Ters giriş sırası, sıfır sınıf desteği, seed farkı, val/test hariç tutma ve birlikte weighting/sampling guard'ı doğrulandı. Focal γ=0, α=1 CE ile eşleşti. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V03/V06 ve E01/E03/E11/E13/E15. S12 ağırlık/gradient factor, focal aynı p, L056→O14, O04 üyeliğiyle gerçek replacement histogramı, L057→O15 ve reset sonrası stale port. Sınıf seçimi, tek adım, 4× playback, kamera/zoom ve genel/yakın denetlendi. [1366×768 ağırlık](tests/evidence/g13-agirlik.png), [focal](tests/evidence/g13-focal.png), [genel](tests/evidence/g13-genel.png) ve [1920×1080 örnekleme](tests/evidence/g13-ornekleme.png). SwiftShader 120 kare 1366×768 yakın 5,8 FPS (p95 312 ms), genel 9,9 FPS (p95 172,5 ms). Donanım hızlandırmalı hedef açık.
+- **Aşama sınırı** · Focal tanı probudur. Val metrik kıyası G14/G15, doğal val üzerinde kalibrasyon G17 ve canlı train/test kabulü G22'de ele alınır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G13. S12 train desteği, weighted CE ve gradient faktörü, deterministik replacement sampler ve focal probunu kur. L056/L057 bağlantısını O15/O14'e taşı ve doğal val/test dağılımını koru.
+- `simlearn/remaining-stages` dalında sıradaki aşama G14. S13'ün aynı 100 temsili tahmin satırından O23 confusion, pay/payda, top-k, NLL ve iki OvR eşik probunu üret. PR/AP ve ROC/AUC için eşit skorları tek adımda grupla. G18 test açılışından bağımsız temsili kökeni koru.
 
 ## Açık konular
 

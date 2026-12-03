@@ -2,6 +2,7 @@ import scenarios from '../assets/scenarios.json' with {type:'json'};
 import { appendMicro, commitWindow, makeEpochPlan, mergeLossStats, openWindow, prepareCommit, regularizeHead,
   trainingState, TrainingInputError } from '../engine/training.js';
 import { OptimizerInputError } from '../engine/optimizer.js';
+import { ImbalanceInputError } from '../engine/imbalance.js';
 import { affine } from '../engine/neuron.js';
 import { crossEntropy } from '../engine/cross-entropy.js';
 import { dropoutBackward } from '../engine/backward.js';
@@ -21,7 +22,7 @@ optimizer.configure({experiment:'micro'});
 const referenceStep=optimizer.frame().result;
 
 export const trainingDefaults=freeze({experiment:'epoch',source:'fixture',seed:settings.seed,epoch:1,batchSize:settings.batch_size,
-  accumulation:settings.accumulation,dropLast:settings.drop_last,batchIndex:0,mode:'train',
+  accumulation:settings.accumulation,dropLast:settings.drop_last,batchIndex:0,sampler:'natural',mode:'train',
   probability:fixture.dropout.p,smoothing:.1,failFirst:false});
 
 const exampleLoss=freeze(fixture.batch_reduction.loss_means.map((mean,i)=>freeze({
@@ -66,7 +67,7 @@ function transaction(config,id) {
   return freeze({model,window,draft,committed,failure});
 }
 
-export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null){
+export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSampler=()=>null){
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
@@ -81,7 +82,9 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null){
       }
       if(config.experiment==='epoch'){
         const source=config.source==='linked'?getSplit():referenceSplit;
-        const plan=makeEpochPlan(source,config);
+        const sampler=config.sampler==='o21'?getSampler():null;
+        if(config.sampler==='o21'&&!sampler) throw new TrainingInputError('L057 · O21 replacement planı yayımlanmalı.');
+        const plan=makeEpochPlan(source,{...config,sampler});
         if(!plan.batches[config.batchIndex]) throw new TrainingInputError('Yayımlanacak batch numarası plan dışında.');
         result=freeze({plan,source,exampleLoss,total:mergeLossStats(exampleLoss)});
         steps.push(['O15','order'],['O15','batch'],['O15','micro'],['O29','reduce'],['O15','publish']);
@@ -100,7 +103,7 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null){
         steps.push(['O29','contribute'],...(result.failure?[['O17','retry']]:[]),['O17','draft'],['O29','commit'],['O29','publish']);
       }
     }catch(err){
-      if(!(err instanceof TrainingInputError||err instanceof OptimizerInputError)) throw err;
+      if(!(err instanceof TrainingInputError||err instanceof OptimizerInputError||err instanceof ImbalanceInputError)) throw err;
       error=err.message;
     }
     const history=(error?[[steps[0][0],'blocked']]:steps).map(([op_id,type,operand],index)=>freeze({
@@ -114,7 +117,8 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null){
   function stale(){
     const {config,result}=active;
     if(config.source!=='linked'||!result) return false;
-    if(config.experiment==='epoch') return getSplit()?.split?.split_version!==result.plan.splitVersion;
+    if(config.experiment==='epoch') return getSplit()?.split?.split_version!==result.plan.splitVersion||
+      !!result.plan.samplerSnapshot&&getSampler()?.snapshot_id!==result.plan.samplerSnapshot;
     if(config.experiment==='dropout') return getBackbone()?.snapshot_id!==result.source?.snapshot_id;
     return false;
   }
@@ -144,7 +148,8 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null){
     const snapshot=active.history[active.latest],plan=active.result?.plan;
     if(!plan||snapshot.state!=='Q08'||stale()) return null;
     const batch=plan.batches[active.config.batchIndex];
-    return freeze({...snapshot,id:'batch.sample_refs',planId:plan.id,splitVersion:plan.splitVersion,epoch:plan.epoch,seed:plan.seed,batch});
+    return freeze({...snapshot,id:'batch.sample_refs',planId:plan.id,splitVersion:plan.splitVersion,epoch:plan.epoch,seed:plan.seed,
+      samplerSnapshot:plan.samplerSnapshot,batch});
   }
   function regularizationPort(){
     const snapshot=active.history[active.latest],result=active.result;

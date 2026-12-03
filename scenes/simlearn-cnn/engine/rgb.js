@@ -252,7 +252,12 @@ export function chwTensor(image,stats,recipe) {
 }
 
 export function stackTensors(items,{targets=false}={}) {
-  if (!items.length || new Set(items.map(({id})=>id)).size!==items.length) throw new RGBInputError('Batch boş veya örnek kimliği yinelenmiş.');
+  const replacement=items.some(row=>row.drawId!=null);
+  const addresses=items.map(row=>replacement?row.drawId:row.id);
+  if (!items.length||items.some(({id})=>typeof id!=='string'||!id)||
+    addresses.some(id=>typeof id!=='string'||!id)||new Set(addresses).size!==items.length) {
+    throw new RGBInputError('Batch boş veya örnek/çekiliş kimliği yinelenmiş.');
+  }
   const shape=items[0].tensor.shape;
   if (shape.length!==3 || shape[0]!==3 || !shape.every(n=>Number.isInteger(n)&&n>0)) throw new RGBInputError('CHW şekli geçersiz.');
   const elements=shape.reduce((a,b)=>a*b,1);
@@ -261,7 +266,9 @@ export function stackTensors(items,{targets=false}={}) {
   if (targets && items.some(({truth})=>![0,1,2].includes(truth))) throw new RGBInputError('Yetkili sınıf hedefi batch ile hizalanamadı.');
   return frozen({
     X:frozen({shape:frozen([items.length,...shape]),values:frozen(items.flatMap(({tensor})=>tensor.values))}),
-    sample_refs:frozen(items.map(({id,groupId,revision})=>frozen({sample_id:id,group_id:groupId??null,revision}))),
+    sample_refs:frozen(items.map(({id,groupId,revision,drawId})=>frozen({sample_id:id,group_id:groupId??null,revision,
+      ...(replacement?{draw_id:drawId}:{}),
+    }))),
     targets:targets?frozen(items.map(({truth})=>truth)):null,
   });
 }

@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G12 tamamlandı. G13, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G13 tamamlandı. G14, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -84,6 +84,7 @@ flowchart LR
 | Geri yayılım `(11.4,0,19.2)` ve eğitim geri dönüşü | L039'dan gelen işaretli gradyan dense, GAP/Max, maske ve conv katkısı boyunca ters yönde akar. L043 gradyan yayınıdır. Optimizer commit yolu G11'de ağırlık deposuna ve sonraki forward'a açılır. |
 | Optimizer `(−7.3,0,20.5)` | L043 gradyanından θ, anlar, decay ve Δθ gözlenir. Commit sonrası L045 yeni ağırlığa döner. S07 yeniden forward ve CE aynı veriyle iki θ sürümünü gösterir. |
 | Mini-batch ve eğitim `(−14,0,−15.8)` | O15 train örnekleri batch/mikro pencereler halinde açılır. O18 GAP, mask ve head hacimleri. O29 aday θ/BN/optimizer durumunu tek sürümde yayımlar. |
+| Sınıf dengesizliği `(−48.6,0,−16.4)` | Doğal, beklenen ve gerçekleşen sınıf desteği 3B hacimlerle karşılaştırılır. L056 CE ağırlığı, L057 replacement sırası. Focal eğrisi aynı p ekseninde CE ile görünür. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -248,6 +249,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Train desteğinden ağırlık, weighted hard CE ve gradyan payı. Seed'li replacement sampler, beklenen/gerçekleşen dağılım, tekrar ve grup desteği. Focal/CE analitik karşılaştırması ve sıfır destek guard'ı.
 - **3B, kontrol ve bağ** · Sınıf destek hacminden loss katkısı ve sampler dalları. Örnek seçiminde pay/payda ve g ölçeği. L056/L057 ilgili moda açılır. Val metrikleri aday karşılaştırmasına girer.
 - **Kabul** · [2/3,10/9,5/3], CE .942857, gradyan [2/7,5/7], 700 çekimde beklenen sınıf başına 233.333. Aynı seed aynı sıra, tekrar destek hesabı ve eval sampler koruması.
+
+**G13 uygulama kaydı.** O21 aynı anda tek politika yayımlar. L056 aynı split sürümündeki train hard CE'de kullanılır. L057 yalnız O15'in O04 train üyelerini değiştirir. İki aşamalı eşit sınıf ve sınıf içi eşit örnek seçimi Pr(i)=1/(K n_y) verir. O27, tekrarları fiziksel örnek kimliği korunmuş benzersiz çekilişlerle taşır. S12'de örnek adresleri sınıf sayılarından analitik türetilir. Grup desteği yalnız yayımlanan O04 gerçek grup adresleriyle gösterilir.
 
 ### G14 · Sınıflandırma metrikleri ve eşik taraması
 

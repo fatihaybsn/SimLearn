@@ -647,6 +647,28 @@
         "Pencere içinde fwd.bn_pending, sadece aynı transaction’ın sonraki micro-batch’i için görülebilir.",
         "Optimizer başarıyla bitince tüm ağırlık, BN, epoch/step metrik durumunu tek doğrulanmış commit ile yayımla. Hata durumunda aktif window’dan güvenle yeniden başla."
       ]
+    },
+    {
+      "id": "O21",
+      "name": "Dengesizlik müdahalesi hesapla",
+      "mechanism_ids": [
+        "M21"
+      ],
+      "reads": [
+        "data.train_profile",
+        "task.class_map"
+      ],
+      "writes": [
+        "loss.weighted_policy",
+        "batch.sampler_config",
+        "loss.focal_trace"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Politika ve destek denetiminden ağırlık veya sampler çıkar.",
+        "Focal–CE davranış eğrisi oluştur."
+      ],
+      "guard": []
     }
   ],
   "connections": [
@@ -1081,6 +1103,24 @@
       "target_field": "batch.epoch_summary",
       "condition": "always",
       "description": "Epoch kapanışı ve sabit tam model."
+    },
+    {
+      "id": "L056",
+      "from_operation": "O21",
+      "to_operation": "O14",
+      "source_field": "loss.weighted_policy",
+      "target_field": "loss.weighted_policy",
+      "condition": "weighted_ce",
+      "description": "Ağırlıklı hard-target reduction."
+    },
+    {
+      "id": "L057",
+      "from_operation": "O21",
+      "to_operation": "O15",
+      "source_field": "batch.sampler_config",
+      "target_field": "batch.sampler_config",
+      "condition": "weighted_sampler",
+      "description": "Replacement sampler."
     }
   ],
   "visualization_requirements": [
@@ -1636,6 +1676,24 @@
         "O18",
         "O14",
         "O16"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "IMBALANCE",
+      "scope": "train",
+      "type": "enum",
+      "default": "unweighted",
+      "domain": [
+        "unweighted",
+        "weighted_ce",
+        "weighted_sampler",
+        "focal_compare"
+      ],
+      "affects_operation_ids": [
+        "O21",
+        "O15",
+        "O14"
       ],
       "mutability": "new_branch"
     }

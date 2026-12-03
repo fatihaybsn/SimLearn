@@ -1597,6 +1597,97 @@
         "V03",
         "V06"
       ]
+    },
+    {
+      "id": "M21",
+      "name": "Sınıf dengesizliği",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C21"
+      ],
+      "scenario_ids": [
+        "S09",
+        "S12"
+      ],
+      "technical_ref": "technical.md#imbalance",
+      "source_refs": [
+        "technical.md#r11",
+        "technical.md#r23",
+        "technical.md#r24"
+      ],
+      "inputs": [
+        "Train sınıf sayıları",
+        "örnek y ve unreduced loss",
+        "dengesizlik politikası"
+      ],
+      "outputs": [
+        "Sınıf ağırlıkları veya sampler planı",
+        "örnek katkısı",
+        "focal karşılaştırması"
+      ],
+      "parameters": {
+        "policies": [
+          "unweighted",
+          "weighted_ce",
+          "weighted_sampler",
+          "focal_compare"
+        ],
+        "replacement": true,
+        "focal_example_gamma": 2
+      },
+      "formulas": {
+        "weights": "w_k=N/(K n_k)",
+        "sampler": "P(sample i)∝1/n_yi",
+        "weighted_ce": "Σ w_y L_i/Σ w_y",
+        "focal": "−alpha(1−p_y)^gamma log p_y"
+      },
+      "algorithm_steps": [
+        "Doğal train sınıf adetlerini say.",
+        "Loss ağırlığı veya sampler seç.",
+        "Aynı örneklerde katkıyı veya 700 çekim beklentisini göster.",
+        "Focal için aynı p ekseninde hard CE ve focal loss’u kıyasla."
+      ],
+      "visual_steps": [
+        "[350,210,140] → beklenen batch dağılımı",
+        "Örnek kaybı ve gradyan ölçeği",
+        "Kolay ve zor örnekte focal davranışı"
+      ],
+      "engine_only": [
+        "Weighted-target grad ölçeği w_y/Σw_y.",
+        "Focal modu tanı çizimidir, ana eğitim motorunun gerekli adayı weighted CE veya sampler.",
+        "Sampler seed ve replacement bilgisi kaydedilir."
+      ],
+      "intermediate_values": {
+        "S12": {
+          "weights": [
+            0.6666666666666666,
+            1.1111111111111112,
+            1.6666666666666667
+          ],
+          "weighted_loss": 0.9428571428571428,
+          "grad_scales": [
+            0.2857142857142857,
+            0.7142857142857143
+          ]
+        }
+      },
+      "state_changes": [
+        "train_profile → loss_or_sampler_policy"
+      ],
+      "guards": [
+        "Her sınıf train’de en az bir örnekli.",
+        "Varsayılan deney aynı anda sampler ve ağırlıklı loss uygulamaz."
+      ],
+      "operation_ids": [
+        "O04",
+        "O14",
+        "O21"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
     }
   ]
 }

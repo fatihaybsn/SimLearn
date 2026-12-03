@@ -244,6 +244,20 @@
         "technical.md#r17",
         "technical.md#r27"
       ]
+    },
+    {
+      "id": "C21",
+      "name": "Sınıf dengesizliği",
+      "description": "Dengeli ağırlık, ağırlıklı CE, replacement sampler ve focal adayları.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Örnekleme kuramı ve tüm dengesizlik yöntemleri.",
+      "technical_ref": "technical.md#imbalance",
+      "source_refs": [
+        "technical.md#r11",
+        "technical.md#r23",
+        "technical.md#r24"
+      ]
     }
   ],
   "edges": [

@@ -113,7 +113,7 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
     return freeze({...fields,id:'fwd.gap',connection:'L034',mode:forward.mode,gap:forward.gap.dense,layers:forward.blocks,
       pending:forward.pending,head:forward.heads,sample_refs:forward.samples,targets:forward.targets,
       tensor_revision:forward.revision,source_snapshot_id:result.rgb.snapshot_id,
-      recipe_id:result.rgb.recipe_id,split_version:result.rgb.split_version});
+      recipe_id:result.rgb.recipe_id,split_version:result.rgb.split_version,sampler_snapshot:result.rgb.sampler_snapshot});
   }
   fork(backboneDefaults,'E01');
   function logitsPort() {

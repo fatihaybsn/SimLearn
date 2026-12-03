@@ -11,9 +11,9 @@ sourceHead.configure({...neuronDefaults,experiment:'head'});
 while (sourceHead.step()) {}
 const reference=freeze({...sourceHead.outputPort(),snapshot_id:'S07/reference/O07'});
 export const lossDefaults=freeze({source:'s07',target:'hard',epsilon:.1,reduction:'mean',mode:'train',
-  z0:1000,z1:1000,z2:999,truth:1});
+  z0:1000,z1:1000,z2:999,truth:1,weightSource:'s12'});
 
-export function createLossRun(getHead=()=>null,getBackbone=()=>null) {
+export function createLossRun(getHead=()=>null,getBackbone=()=>null,getWeights=()=>null) {
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
@@ -27,24 +27,31 @@ export function createLossRun(getHead=()=>null,getBackbone=()=>null) {
     try {
       if (!['s07','head','backbone','s12','probe'].includes(config.source)||
         !['hard','soft','none'].includes(config.target)||!['train','eval'].includes(config.mode)) throw new LossInputError('O14 deney ayarı geçersiz.');
+      const weighted=config.reduction==='weighted'&&(config.source==='s12'||config.target!=='none');
+      const policy=weighted&&config.weightSource==='o21'?getWeights():null;
+      if(weighted&&config.weightSource==='o21'&&!policy) throw new LossInputError('L056 · O21 ağırlıklı CE politikasını yayımlayın.');
+      const chosenWeights=weighted?(policy?.weights??classWeights):null;
       if (config.source==='s12') {
+        if(policy&&policy.source!=='s12') throw new LossInputError('L056 · S12 reduction probu S12 ağırlık kökeni ister.');
         const losses=freeze([...S12.unreduced_losses]);
         const targets=freeze([...S12.sample_targets]);
-        const useWeights=config.reduction==='weighted';
-        const total=reduceLosses(losses,{reduction:config.reduction,weights:useWeights?classWeights:null,hardTargets:targets});
-        result=freeze({total,losses,targets,rows:null,scenario:'S12',origin:'S12 · Analitik unreduced loss'});
+        const total=reduceLosses(losses,{reduction:config.reduction,weights:chosenWeights,hardTargets:targets});
+        result=freeze({total,losses,targets,rows:null,policy,scenario:'S12',origin:'S12 · Analitik unreduced loss'});
         steps.push('loss','reduce');
       } else {
         const port=config.source==='s07'?reference:config.source==='probe'?freeze({id:'fwd.logits',shape:freeze([1,3]),
           targets:freeze([config.truth]),values:freeze([config.z0,config.z1,config.z2]),scenario_id:'S07',snapshot_id:id+'/probe'}):linked(config);
         if (!port) throw new LossInputError('L038 · Seçilen O07 başlığı logitleri yayımlamalı.');
         if (port.shape?.[1]!==3) throw new LossInputError('O14 S06/S07 sınıf sırası üç logit bekler.');
+        if(weighted&&port.sampler_snapshot) throw new LossInputError('Replacement ve ağırlıklı loss ayrı deneylerde yürütülür.');
+        if(policy&&(!port.split_version||port.split_version!==policy.splitVersion||config.mode!=='train')) {
+          throw new LossInputError('L056 · O21 ve O07 aynı train split sürümüne ait olmalı.');
+        }
         if (config.target!=='none'&&!port.targets) throw new LossInputError('Bu logitlerin yetkili hedefi yok. Etiketsiz karar seçin.');
         const targets=config.target==='none'?null:freeze({kind:config.target,values:config.target==='soft'?
           freeze(port.targets.map(id=>smoothedTarget(id,3,config.epsilon))):port.targets});
-        const weights=config.reduction==='weighted'&&targets?classWeights:null;
-        const analysis=crossEntropy(port,{targets,weights,reduction:config.reduction,train:config.mode==='train'});
-        result=freeze({...analysis,port,scenario:port.scenario_id,origin:config.source==='probe'?'Bağımsız logit probu':
+        const analysis=crossEntropy(port,{targets,weights:chosenWeights,reduction:config.reduction,train:config.mode==='train'});
+        result=freeze({...analysis,port,policy,scenario:port.scenario_id,origin:config.source==='probe'?'Bağımsız logit probu':
           port.provenance??port.scenario_id+' · Analitik logit'});
         steps.push('logit','shift','softmax');
         if (targets) steps.push('target','loss','reduce');
@@ -64,7 +71,8 @@ export function createLossRun(getHead=()=>null,getBackbone=()=>null) {
   }
   function stale() {
     return !!active.result?.port&&['head','backbone'].includes(active.config.source)&&
-      linked(active.config)?.snapshot_id!==active.result.port.snapshot_id;
+      linked(active.config)?.snapshot_id!==active.result.port.snapshot_id||
+      !!active.result?.policy&&getWeights()?.snapshot_id!==active.result.policy.snapshot_id;
   }
   function step(expected) {
     if (stale()||active.latest+1===active.history.length||
@@ -89,7 +97,8 @@ export function createLossRun(getHead=()=>null,getBackbone=()=>null) {
   function frame() {
     const snapshot=current(),historical=cursor!==null||view!==active,invalid=!historical&&stale();
     return freeze({snapshot,result:view.result,config:view.config,selection,historical,inspecting:historical,stale:invalid,
-      error:invalid?'L038 · O07 logit sürümü değişti. Yeni dal açın.':view.error,
+      error:invalid?(view.result.policy?'L056/L038 · Ağırlık politikası veya logit sürümü değişti. Yeni dal açın.':
+        'L038 · O07 logit sürümü değişti. Yeni dal açın.'):view.error,
       totalSteps:view.history.length-1,latestIndex:view.latest,activeBranch:active.id});
   }
   function outputPort() {

@@ -12,6 +12,7 @@ import { createLossRun } from './state/loss-run.js';
 import { createBackwardRun } from './state/backward-run.js';
 import { createOptimizerRun } from './state/optimizer-run.js';
 import { createTrainingRun } from './state/training-run.js';
+import { createImbalanceRun } from './state/imbalance-run.js';
 import { decodeLocalRGB } from './state/local-rgb.js';
 import { RGBInputError } from './engine/rgb.js';
 import { registerSession, releaseSession } from './state/session.js';
@@ -29,6 +30,7 @@ import { buildLossView } from './world/loss-view.js';
 import { buildBackwardView } from './world/backward-view.js';
 import { buildOptimizerView } from './world/optimizer-view.js';
 import { buildTrainingView } from './world/training-view.js';
+import { buildImbalanceView } from './world/imbalance-view.js';
 
 export const scene = new THREE.Scene();
 const design = makeDesign();
@@ -39,6 +41,7 @@ const convRun = createWindowRun();
 const intakeRun = createIntakeRun();
 const split = buildSplitView(scene,design);
 const splitRun = createSplitRun(intakeRun.outputPort);
+const imbalanceRun=createImbalanceRun(splitRun.outputPort);
 const lifetime = new AbortController();
 const imageFiles=new Map();
 const imageFile=(snapshot,name)=>imageFiles.get(snapshot?.split('/')[0])?.get(name)??null;
@@ -59,17 +62,18 @@ const backbone=buildBackboneView(scene,design);
 const lossRun=createLossRun(()=> {
   const port=neuronRun.outputPort();
   return port?.id==='fwd.logits'?port:null;
-},backboneRun.logitsPort);
+},backboneRun.logitsPort,imbalanceRun.weightsPort);
 const loss=buildLossView(scene,design);
 const backwardRun=createBackwardRun(lossRun.gradientPort);
 const backward=buildBackwardView(scene,design);
 const optimizerRun=createOptimizerRun(backwardRun.outputPort);
 const optimizer=buildOptimizerView(scene,design);
-const trainingRun=createTrainingRun(splitRun.outputPort,backboneRun.outputPort);
+const trainingRun=createTrainingRun(splitRun.outputPort,backboneRun.outputPort,imbalanceRun.samplerPort);
 const training=buildTrainingView(scene,design);
+const imbalance=buildImbalanceView(scene,design);
 const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
-  backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training};
+  backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun,training:trainingRun,imbalance:imbalanceRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -120,7 +124,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible,trainingVisible,imbalanceVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -136,6 +140,7 @@ const session = {
     backward.detailAt(backwardVisible);
     optimizer.detailAt(optimizerVisible);
     training.detailAt(trainingVisible);
+    imbalance.detailAt(imbalanceVisible);
   },
   targets() {
     if (mode!=='convolution') return activeWorld().targets();
@@ -181,6 +186,7 @@ const session = {
     if (['rgb','split','intake','neuron','backbone','pooling','loss'].includes(mode)) backward.paint(backwardRun.frame());
     if (mode!=='optimizer') optimizer.paint(optimizerRun.frame());
     if (mode!=='training') training.paint(trainingRun.frame());
+    if (mode==='split') imbalance.paint(imbalanceRun.frame());
     if (mode==='convolution') bn.paint(bnRun.frame());
     if (mode==='convolution'||mode==='bn') neuron.paint(neuronRun.frame());
     if (mode==='convolution'||mode==='bn'||mode==='neuron') pooling.paint(poolRun.frame());
@@ -259,6 +265,13 @@ const session = {
     elapsed=0;
     refresh();
   },
+  configureImbalance(config) {
+    imbalanceRun.configure(config);
+    training.paint(trainingRun.frame());
+    loss.paint(lossRun.frame());
+    elapsed=0;
+    refresh();
+  },
   configureRGB(config) {
     const pending=rgbRun.configure(config);
     backbone.paint(backboneRun.frame());
@@ -273,6 +286,7 @@ const session = {
     backbone.paint(backboneRun.frame());
     loss.paint(lossRun.frame());
     backward.paint(backwardRun.frame());
+    imbalance.paint(imbalanceRun.frame());
     elapsed=0;
     refresh();
   },
@@ -296,6 +310,7 @@ loss.paint(lossRun.frame());
 backward.paint(backwardRun.frame());
 optimizer.paint(optimizerRun.frame());
 training.paint(trainingRun.frame());
+imbalance.paint(imbalanceRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -314,7 +329,7 @@ export function applyParams(values, change) {
 export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q08'].includes(frame.snapshot.state)) return;
   const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
-    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93}[mode];
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90,training:0.93,imbalance:0.90}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -341,6 +356,7 @@ export function dispose() {
   backward.dispose();
   optimizer.dispose();
   training.dispose();
+  imbalance.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

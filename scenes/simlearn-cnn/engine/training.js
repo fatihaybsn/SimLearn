@@ -1,5 +1,7 @@
 import { smoothedTarget } from './cross-entropy.js';
 import { commitUpdate, proposeUpdate } from './optimizer.js';
+import { sequence } from './rng.js';
+import { replacementSample } from './imbalance.js';
 
 const freeze=Object.freeze;
 const integer=(value,min=1)=>Number.isSafeInteger(value)&&value>=min;
@@ -9,18 +11,7 @@ function ensure(ok,message) {
   if(!ok) throw new TrainingInputError(message);
 }
 
-function sequence(seed,domain) {
-  let state=(seed^0x811c9dc5)>>>0,count=0;
-  for(const char of domain) state=Math.imul(state^char.codePointAt(0),0x01000193)>>>0;
-  return {next(){
-    state=(state+0x6d2b79f5)>>>0;count++;
-    let n=Math.imul(state^(state>>>15),state|1);
-    n^=n+Math.imul(n^(n>>>7),n|61);
-    return ((n^(n>>>14))>>>0)/4294967296;
-  },record:()=>freeze({algorithm:'mulberry32-v1',domain,seed,state,count})};
-}
-
-export function makeEpochPlan(port,{seed,epoch=1,batchSize,accumulation=1,dropLast=false,stop=false}={}) {
+export function makeEpochPlan(port,{seed,epoch=1,batchSize,accumulation=1,dropLast=false,stop=false,sampler=null}={}) {
   if(stop) return null;
   const split=port?.split,members=split?.members?.train;
   ensure(port?.op_id==='O04'&&split.disjoint_verified&&members?.length,'O15 · Sızıntı denetiminden geçmiş train manifesti gerekli.');
@@ -33,25 +24,33 @@ export function makeEpochPlan(port,{seed,epoch=1,batchSize,accumulation=1,dropLa
   }).sort((a,b)=>a.sample_id<b.sample_id?-1:a.sample_id>b.sample_id?1:0);
   ensure(new Set(refs.map(row=>row.sample_id)).size===refs.length,'Train planında yinelenen örnek.');
   const rng=sequence(seed,'epoch/'+epoch);
-  for(let i=refs.length-1;i>0;i--){
-    const j=Math.floor(rng.next()*(i+1));
-    [refs[i],refs[j]]=[refs[j],refs[i]];
+  let rows=refs,sampleTrace=null;
+  if(sampler){
+    ensure(sampler.id==='batch.sampler_config'&&sampler.splitVersion===split.split_version&&sampler.replacement,
+      'L057 · O21 sampler sürümü aynı O04 train split’e ait olmalı.');
+    sampleTrace=replacementSample(refs,{draws:sampler.draws,seed:sampler.seed,epoch,domain:'O21'});
+    rows=sampleTrace.ordered;
+  }else{
+    for(let i=refs.length-1;i>0;i--){
+      const j=Math.floor(rng.next()*(i+1));
+      [refs[i],refs[j]]=[refs[j],refs[i]];
+    }
   }
   const batches=[];
-  for(let start=0;start<refs.length;start+=batchSize){
-    const rows=freeze(refs.slice(start,start+batchSize));
-    if(rows.length===batchSize||!dropLast) batches.push(freeze({index:batches.length,rows}));
+  for(let start=0;start<rows.length;start+=batchSize){
+    const batchRows=freeze(rows.slice(start,start+batchSize));
+    if(batchRows.length===batchSize||!dropLast) batches.push(freeze({index:batches.length,rows:batchRows}));
   }
   ensure(batches.length>0,'Drop-last sonrasında çalıştırılacak train batch kalmadı.');
-  const id=[split.split_version,epoch,seed,batchSize,accumulation,Number(dropLast)].join('/');
+  const id=[split.split_version,epoch,seed,batchSize,accumulation,Number(dropLast),...(sampler?[sampler.snapshot_id]:[])].join('/');
   const windows=[];
   for(let start=0;start<batches.length;start+=accumulation){
     const micros=freeze(batches.slice(start,start+accumulation).map(row=>row.index));
     windows.push(freeze({id:id+'/window/'+windows.length,index:windows.length,micros}));
   }
-  return freeze({id,splitVersion:split.split_version,epoch,seed,batchSize,accumulation,dropLast,count:refs.length,
-    omitted:refs.length-batches.reduce((sum,row)=>sum+row.rows.length,0),
-    batches:freeze(batches),windows:freeze(windows),rng:rng.record()});
+  return freeze({id,splitVersion:split.split_version,epoch,seed,batchSize,accumulation,dropLast,count:rows.length,
+    omitted:rows.length-batches.reduce((sum,row)=>sum+row.rows.length,0),
+    batches:freeze(batches),windows:freeze(windows),rng:sampleTrace?.rng??rng.record(),samplerSnapshot:sampler?.snapshot_id??null});
 }
 
 export function verifyResume(plan,resume) {

@@ -15,7 +15,8 @@ export function lossReadout(frame) {
   const i=selection?.sample??0,k=selection?.klass??result.rows?.[i].hardTarget??0;
   const row=result.rows?.[i],total=result.total;
   const sample=(result.port?.sample_refs?.[i]?.sample_id??('n='+i))+' · '+classNames[k];
-  const source=result.port?.snapshot_id??'S12 · Kaynak satır kayıpları';
+  const source=(result.port?.snapshot_id??'S12 · Kaynak satır kayıpları')+
+    (result.policy?' · L056 '+result.policy.snapshot_id:'');
   const reduction=total?reductionNames[total.reduction]+' · '+(Array.isArray(total.value)?vector(total.value):
     val(total.numerator)+' / '+val(total.denominator)+' = '+val(total.value)):'';
   switch (snapshot.type) {
@@ -55,6 +56,7 @@ export function lossPanelMarkup() {
     '<label>Hedef<select class="sl-select" name="target"><option value="hard">Hard sınıf</option><option value="soft">Soft · Smoothing</option><option value="none">Etiketsiz karar</option></select></label>'+
     '<label>Smoothing ε<input name="epsilon" type="number" min="0" max="1" step="any" required></label>'+
     '<label>Reduction<select class="sl-select" name="reduction">'+options(reductionNames)+'</select></label>'+
+    '<label>Ağırlık kaynağı<select class="sl-select" name="weightSource"><option value="s12">S12 · Kaynak ağırlığı</option><option value="o21">L056 · Yayımlanan O21</option></select></label>'+
     '<label>Model modu<select class="sl-select" name="mode"><option value="train">Train · dlogit</option><option value="eval">Eval</option></select></label>'+
     classNames.map((name,i)=>'<label>'+name+' z<input name="z'+i+'" type="number" required step="any"></label>').join('')+
     '<label>Hard sınıf<select class="sl-select" name="truth">'+classNames.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
@@ -72,7 +74,8 @@ export function attachLossPanel(panel,session,signal) {
     const source=field('source').value,target=field('target').value;
     const probe=source==='probe', labeled=target!=='none', rows=source!=='s12';
     for (const [name,show] of Object.entries({target:rows,epsilon:rows&&target==='soft',reduction:!rows||labeled,
-      mode:rows&&labeled,z0:probe,z1:probe,z2:probe,truth:probe&&labeled})) {
+      weightSource:field('reduction').value==='weighted'&&(!rows||labeled),mode:rows&&labeled,
+      z0:probe,z1:probe,z2:probe,truth:probe&&labeled})) {
       field(name).disabled=!show;
       field(name).closest('label').hidden=!show;
     }

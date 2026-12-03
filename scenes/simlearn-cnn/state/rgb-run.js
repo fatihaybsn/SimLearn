@@ -84,11 +84,14 @@ async function localRun(config,port,resolve,activeBranch,plan) {
     }
     const byId=new Map(rows.map(ref=>[ref.sample_id,ref]));
     const ordered=plan.batch.rows;
+    const replacement=!!plan.samplerSnapshot;
+    const addresses=ordered.map(row=>replacement?row.draw_id:row.sample_id);
     batch=ordered.map(row=>byId.get(row.sample_id));
-    if(!batch.length||new Set(batch).size!==batch.length||
+    if(!batch.length||addresses.some(id=>!id)||new Set(addresses).size!==addresses.length||
       batch.some((ref,i)=>!ref||ref.truth!==ordered[i].truth||ref.group_id!==ordered[i].group_id)) {
       throw new RGBInputError('L016 · Batch örnek adresleri ve hedefleri O04 ile uyuşmuyor.');
     }
+    if(replacement) batch=batch.map((row,i)=>freeze({...row,draw_id:ordered[i].draw_id}));
     config=freeze({...config,epoch:plan.epoch,seed:plan.seed});
   }else{
     const start=config.start?rows.findIndex(({sample_id})=>sample_id===config.start):0;
@@ -120,7 +123,8 @@ async function localRun(config,port,resolve,activeBranch,plan) {
 }
 
 function finish(items,config,stats,recipe,lane,revision,targets) {
-  const batch=stackTensors(items.map(({ref,tensor})=>({id:ref.sample_id,groupId:ref.group_id,truth:ref.truth,revision,tensor})),{targets});
+  const batch=stackTensors(items.map(({ref,tensor})=>({id:ref.sample_id,groupId:ref.group_id,truth:ref.truth,revision,tensor,
+    drawId:ref.draw_id})),{targets});
   return freeze({items,stats,recipe,lane,revision,batch,config,origin:config.source==='local'?'Yerel dosya · train-fit':'S02 · Analitik RGB'});
 }
 
@@ -239,7 +243,8 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
     outputPort:()=>!stale()&&active.history[active.latest].type==='publish'?freeze({
       op_id:'O27',snapshot_id:active.history[active.latest].snapshot_id,provenance:active.result.origin,
       recipe_id:active.result.recipe.id,split_version:active.port?.split.split_version??null,
-      purpose:active.result.config.purpose,batch_plan_snapshot:active.plan?.snapshot_id??null,batch:active.result.batch,
+      purpose:active.result.config.purpose,batch_plan_snapshot:active.plan?.snapshot_id??null,
+      sampler_snapshot:active.plan?.samplerSnapshot??null,batch:active.result.batch,
     }):null,
   });
 }
