@@ -22,7 +22,7 @@ optimizer.configure({experiment:'micro'});
 const referenceStep=optimizer.frame().result;
 
 export const trainingDefaults=freeze({experiment:'epoch',source:'fixture',seed:settings.seed,epoch:1,batchSize:settings.batch_size,
-  accumulation:settings.accumulation,dropLast:settings.drop_last,batchIndex:0,sampler:'natural',mode:'train',
+  accumulation:settings.accumulation,dropLast:settings.drop_last,batchIndex:0,sampler:'natural',honorStop:false,mode:'train',
   probability:fixture.dropout.p,smoothing:.1,failFirst:false});
 
 const exampleLoss=freeze(fixture.batch_reduction.loss_means.map((mean,i)=>freeze({
@@ -67,7 +67,7 @@ function transaction(config,id) {
   return freeze({model,window,draft,committed,failure});
 }
 
-export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSampler=()=>null){
+export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSampler=()=>null,getStop=()=>null){
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
@@ -82,11 +82,16 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSamp
       }
       if(config.experiment==='epoch'){
         const source=config.source==='linked'?getSplit():referenceSplit;
+        const control=config.honorStop?getStop():null;
+        if(config.honorStop&&(!control||control.splitVersion!==source?.split?.split_version)) {
+          throw new TrainingInputError('L054 · Aynı split için O19 seçim sinyali bekleniyor.');
+        }
+        if(control?.stop)throw new TrainingInputError('L054 · O19 durdurdu. Yeni epoch açılmadı.');
         const sampler=config.sampler==='o21'?getSampler():null;
         if(config.sampler==='o21'&&!sampler) throw new TrainingInputError('L057 · O21 replacement planı yayımlanmalı.');
         const plan=makeEpochPlan(source,{...config,sampler});
         if(!plan.batches[config.batchIndex]) throw new TrainingInputError('Yayımlanacak batch numarası plan dışında.');
-        result=freeze({plan,source,exampleLoss,total:mergeLossStats(exampleLoss)});
+        result=freeze({plan,source,control,exampleLoss,total:mergeLossStats(exampleLoss)});
         steps.push(['O15','order'],['O15','batch'],['O15','micro'],['O29','reduce'],['O15','publish']);
       } else if(config.experiment==='dropout'){
         result=regularization(config,getBackbone);
@@ -118,7 +123,8 @@ export function createTrainingRun(getSplit=()=>null,getBackbone=()=>null,getSamp
     const {config,result}=active;
     if(config.source!=='linked'||!result) return false;
     if(config.experiment==='epoch') return getSplit()?.split?.split_version!==result.plan.splitVersion||
-      !!result.plan.samplerSnapshot&&getSampler()?.snapshot_id!==result.plan.samplerSnapshot;
+      !!result.plan.samplerSnapshot&&getSampler()?.snapshot_id!==result.plan.samplerSnapshot||
+      !!result.control&&getStop()?.snapshot_id!==result.control.snapshot_id;
     if(config.experiment==='dropout') return getBackbone()?.snapshot_id!==result.source?.snapshot_id;
     return false;
   }

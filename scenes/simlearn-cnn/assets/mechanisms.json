@@ -1787,6 +1787,87 @@
         "V05",
         "V06"
       ]
+    },
+    {
+      "id": "M19",
+      "name": "Doğrulama ve model seçimi",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C19"
+      ],
+      "scenario_ids": [
+        "S09",
+        "S10",
+        "S11",
+        "S14"
+      ],
+      "technical_ref": "technical.md#training",
+      "source_refs": [
+        "technical.md#r06",
+        "technical.md#r16",
+        "technical.md#r17",
+        "technical.md#r25"
+      ],
+      "inputs": [
+        "Epoch val metrik kaydı",
+        "anlık checkpoint",
+        "en iyi değer ve sayaç"
+      ],
+      "outputs": [
+        "En iyi checkpoint",
+        "early-stop ve seçim günlüğü"
+      ],
+      "parameters": {
+        "metric": "macro_f1",
+        "direction": "max",
+        "min_delta": 0.005,
+        "patience": 2
+      },
+      "formulas": {
+        "improved": "new_score > best_score + min_delta",
+        "stop": "bad_epochs ≥ patience"
+      },
+      "algorithm_steps": [
+        "Epoch sonu güncel modelle val eval geçişini tamamla.",
+        "Seçim metriğini kontrol et ve karşılaştır.",
+        "İyileşmede bağımsız snapshot ve sayaç reset.",
+        "Aksi durumda arttır, patience dolunca dur.",
+        "Kilit öncesinde seçilmiş ağırlığı geri yükle."
+      ],
+      "visual_steps": [
+        "Epoch tablosu, en iyi durum ve sayaç",
+        "Train/val CE ve val macro-F1 eğrileri",
+        "Çoğunluk referansı ve aday karşılaştırması"
+      ],
+      "engine_only": [
+        "Val seti tamamlanmadan karar verme.",
+        "İlk sonlu skor her zaman aday.",
+        "Epoch log fixture ise seçilen kimlik fixture checkpoint referansıdır."
+      ],
+      "intermediate_values": {
+        "S10": {
+          "best_epoch": 3,
+          "stop_epoch": 5,
+          "bad_epochs": 2
+        }
+      },
+      "state_changes": [
+        "epoch_closed → validating → selected veya epoch_open"
+      ],
+      "guards": [
+        "Test metriği veya test preview seçime girmez.",
+        "Seçilmiş snapshot mutable training weights’ten ayrıdır."
+      ],
+      "operation_ids": [
+        "O19",
+        "O26",
+        "O30"
+      ],
+      "visualization_ids": [
+        "V04",
+        "V06"
+      ]
     }
   ]
 }

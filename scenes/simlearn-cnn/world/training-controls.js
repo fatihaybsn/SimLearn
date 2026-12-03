@@ -85,6 +85,7 @@ export function trainingPanelMarkup(){
     '<label>Batch N<input type="number" name="batchSize" min="1" step="1" required></label>'+
     '<label>Biriktirme<input type="number" name="accumulation" min="1" step="1" required></label>'+
     '<label>Sıra<select class="sl-select" name="sampler"><option value="natural">Doğal · Karıştır</option><option value="o21">L057 · Replacement</option></select></label>'+
+    '<label>O19 sinyali<select class="sl-select" name="honorStop"><option value="false">Bağımsız epoch</option><option value="true">L054 · Seçimi izle</option></select></label>'+
     '<label>Drop-last<select class="sl-select" name="dropLast"><option value="false">Kapalı</option><option value="true">Açık</option></select></label>'+
     '<label>Yayımlanacak batch<input type="number" name="batchIndex" min="0" step="1" required></label>'+
     '<label>Model modu<select class="sl-select" name="mode"><option value="train">Train</option><option value="eval">Eval</option></select></label>'+
@@ -101,7 +102,7 @@ export function attachTrainingPanel(panel,session,signal){
   let branch;
   function fields(){
     const e=field('experiment').value,epoch=e==='epoch',drop=e==='dropout';
-    for(const [key,on] of Object.entries({source:epoch||drop,seed:epoch||drop,epoch,batchSize:epoch,accumulation:epoch,sampler:epoch,
+    for(const [key,on] of Object.entries({source:epoch||drop,seed:epoch||drop,epoch,batchSize:epoch,accumulation:epoch,sampler:epoch,honorStop:epoch,
       dropLast:epoch,batchIndex:epoch,mode:drop,probability:drop,smoothing:drop,failFirst:e==='transaction'})){
       field(key).disabled=!on;field(key).closest('label').hidden=!on;
     }

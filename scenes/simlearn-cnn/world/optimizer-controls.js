@@ -31,7 +31,8 @@ export function optimizerReadout(frame) {
   if(snapshot.type==='ready') return emit(experiments[config.experiment],
     result.next?'L043 '+result.gradient.snapshot_id+' · θ '+result.initial.version:'Kaynak reçetesi · O17');
   if(result.schedule) return emit(scheduleNames[config.scheduler]+' · '+row.unit+' '+(row.epoch??row.index)+' · η = '+val(row.lr??row.value),
-    row.kind==='plateau'?'S10 val CE '+val(row.value)+' · En iyi '+val(row.best)+' · Sayaç '+row.bad+' · '+row.version:row.phase+' · taban η '+val(row.base));
+    row.kind==='plateau'?(result.valSnapshot?'L055 '+result.valSnapshot+' · ':'S10 ')+'val CE '+val(row.value)+' · En iyi '+val(row.best)+
+      ' · Sayaç '+row.bad+' · '+row.version:row.phase+' · taban η '+val(row.base));
   if(result.quadratic) return emit('η='+val(info.curve.lr)+' · θ '+val(row.weight)+' → '+val(row.next),
     'L=θ²/2 · g=θ='+val(row.raw)+' · Lᵧₑₙᵢ='+val(row.next**2/2)+' · adım '+row.t);
   if(['forward','loss','publish'].includes(snapshot.type)&&result.next) {
@@ -60,6 +61,7 @@ export function optimizerPanelMarkup() {
     '<label>η<input type="number" name="lr" min="0" step="any" required></label>'+
     '<label>Weight decay λ<input type="number" name="weightDecay" min="0" step="any" required></label>'+
     '<label>Plan<select class="sl-select" name="scheduler">'+options(scheduleNames)+'</select></label>'+
+    '<label>Val kaydı<select class="sl-select" name="valSource"><option value="s10">S10 · Kaynak replay</option><option value="o19">L055 · Yayımlanan O19</option></select></label>'+
     '<label>Zaman birimi<select class="sl-select" name="unit"><option value="step">Optimizer adımı</option><option value="epoch">Epoch</option></select></label>'+
     '</div><button type="submit" class="sl-controls-button">Deney dalını uygula</button></form>'+
     '<div class="sl-select-grid"><label>İnceleme<select class="sl-select" name="probe"></select></label>'+
@@ -72,7 +74,8 @@ export function attachOptimizerPanel(panel,session,signal) {
   function fields(){
     const e=field('experiment').value;
     for(const [name,on] of Object.entries({source:e==='micro',method:e==='micro',weightDecay:e==='micro',
-      lr:e==='micro'||e==='schedule',scheduler:e==='schedule',unit:e==='schedule'&&field('scheduler').value!=='plateau'})){
+      lr:e==='micro'||e==='schedule',scheduler:e==='schedule',unit:e==='schedule'&&field('scheduler').value!=='plateau',
+      valSource:e==='schedule'&&field('scheduler').value==='plateau'})){
       field(name).disabled=!on;field(name).closest('label').hidden=!on;
     }
   }

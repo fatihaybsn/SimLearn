@@ -21,12 +21,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G12 | O15/O27 batch hattı, O18 düzenlileştirme ve O29 atomik transaction. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G13 | S12/O21 dengesizlik, ağırlıklı CE, replacement sampler ve focal probu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G14 | O23 S13 confusion, pay/payda, top-k/NLL ve bağımsız OvR. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G15 | O30 val yürütümü, O19 seçim ve early stop. |
-| Başlanmadı | G16–G21 | G15 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G15 | O30 dondurulmuş val yürütümü, O19 seçim ve early stop. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G16 | O26 eğitim checkpoint'i ve deterministik resume. |
+| Başlanmadı | G17–G21 | G16 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Sınıflandırma metrikleri](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=metrics), sınıf dengesizliği, mini-batch, optimizer, geri yayılım, karar ve kayıp, CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Doğrulama ve seçim](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=validation), metrikler ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -159,9 +160,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E13/E15. Matris ve pul→somun beş satır, hücre raycast'i, sınıf oranı, top-k ve seçili kayıt. OvR eşiği, PR/ROC, 4× oynatma, geçmişte orijinal matris, genel/yakın, kamera ve reset denetlendi. [1366×768 confusion](tests/evidence/g14-matris.png), [genel](tests/evidence/g14-genel.png) ve [1920×1080 PR/ROC](tests/evidence/g14-ovr.png). 120 kare SwiftShader örneği yakın 9,2 FPS (p95 193,1 ms), genel 10,0 FPS (p95 186,8 ms). GPU hedefi açık.
 - **Aşama sınırı** · O23 temsili girişle çalışır. G15 val yolu, G18 kilitli O22→O23 ve G19 L067 hücre/dilim incelemesi kendi aşamalarındadır.
 
+### G15 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 95/95. C19/M19, O30 tam selection üyeliğinde eval/no-grad CE ve macro-F1, çoğunluk baseline, ayrı kalibrasyon grubu, eksik/yetkisiz kayıt ve test kilidi. θ/BN/optimizer gösterimi ve bağımsız en iyi snapshot değişmedi. Tek değişkenli aday kıyası ile min_delta tie ve eksik epoch guard'ı sınandı.
+- **S10 ve portlar** · E10/Q04 temsili replay'de epoch 3, macro-F1 .78, `fixture-epoch-3`. Epoch 5'te sayaç 2, E06 ve Q05. L052 seçim, L053 ayrı kalibrasyon, L054 aynı split stop ve L055 val CE plateau akışı sınandı. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V04/V06, E01/E03/E06/E10/E11/E13/E15. 3B epoch raycast'i, seçili snapshot, kilit, 4× replay, geçmiş, kamera, eksik val portu ve O19→O17 plateau bağlantısı. [1366×768 epoch 3](tests/evidence/g15-secim.png), [genel](tests/evidence/g15-genel.png) ve [1920×1080 epoch 5 duruşu](tests/evidence/g15-dur.png). Tarayıcı hatası görülmedi. 120 kare SwiftShader yakın 6,4 FPS (p95 400,6 ms) ve genel 9,7 FPS (p95 203,1 ms). GPU hedefi açık.
+- **Aşama sınırı** · S10 skorları temsili replay'dir. O30 sayısal val motoru QA verisiyle yürütüldü. O26 kalıcı checkpoint ve G18 test kilidi açılışı ayrı aşamalardır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G15. O30 dondurulmuş val yürütmesi ve O23 ölçümü, O19 min_delta/patience ile bağımsız en iyi snapshot, S10 epoch 3 seçim ve epoch 5 duruşunu bağla. Test kilidi ve S13 temsili kökeni korunur.
+- `simlearn/remaining-stages` dalında sıradaki aşama G16. O26 epoch sonu checkpoint'ini ayrı inference şemasından ayır. S14 epoch 3/step 66 ile kesintisiz ve serileştirilip geri yüklenen koşuları epoch 4/step 67'de karşılaştır ve E14/uyumluluk guard'ını sınayıp yayınla.
 
 ## Açık konular
 

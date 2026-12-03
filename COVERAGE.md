@@ -158,6 +158,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O23 · L064/L067 · V06 | [S13 dalı](scenes/simlearn-cnn/state/metric-run.js) temsili kökeni, protokol ve ağırlık kimliğini taşır. Pul→somun beş satırın tam ID'si açılır. Eşik gezintisi matrisi değiştirmez. Canlı kilit G18, hata dilimi G19. |
 | E01/E03/E11/E13/E15 · OVR_THRESHOLD | [3B metrik sahnesi](scenes/simlearn-cnn/world/metric-view.js) gerçek/tahmin hücreleri ve ayrı PR/ROC eşik işaretçileri. [G14 testleri](tests/g14.test.mjs) iki eşik, AP .755556, AUC .666667, tie, tanımsız ve S01 test adreslerinin kimliğini doğrular. |
 
+### G15 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C19/M19 · O30/O23 · L051/L052/L053 | [Dondurulmuş eval](scenes/simlearn-cnn/engine/validation.js) tam val üyeliğiyle CE ve macro-F1, train çoğunluk referansı ve aynı örneklerde tek değişkenli aday kıyası. Kalibrasyon satırları seçimden ayrılır ve test erişimi kilitli kalır. |
+| S10 · O19 · L054/L055 · V04 | [Val dalı](scenes/simlearn-cnn/state/validation-run.js) E10/Q04 temsili replay, epoch 3 seçimi, epoch 5 E06 duruşu, sayaç 2, Q05 snapshot. L054 aynı split stop ve L055 yayınlanmış val CE günlükleri. |
+| E01/E03/E06/E10/E11/E13/E15 · V06 | [3B doğrulama alanı](scenes/simlearn-cnn/world/validation-view.js) train/val CE ve macro-F1, sayaç, snapshot ve kilit. [G15 testleri](tests/g15.test.mjs) tam val, readonly θ/BN/optimizer, tie/min_delta, ayrı calibration, stale ve test kilidini doğrular. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

@@ -14,7 +14,7 @@ const source=createBackwardRun();
 while(source.step()) {}
 const ground=freeze({...source.outputPort(),snapshot_id:'S07/reference/O16'});
 export const optimizerDefaults=freeze({experiment:'moments',source:'reference',method:'sgd',lr:data.lr,
-  weightDecay:S07.example_data.optimizer.weight_decay,scheduler:'linear_cosine',unit:'step'});
+  weightDecay:S07.example_data.optimizer.weight_decay,scheduler:'linear_cosine',unit:'step',valSource:'s10'});
 const options={momentum:data.momentum,beta1:data.betas[0],beta2:data.betas[1],epsilon:data.epsilon};
 
 function scalarUpdate(sequence,method,lr,weightDecay=0) {
@@ -30,10 +30,10 @@ function scalarUpdate(sequence,method,lr,weightDecay=0) {
   }));
 }
 
-function schedules(config) {
+function schedules(config,logs) {
   if (config.scheduler==='plateau') {
     let state=null;
-    return freeze(S10.example_data.epoch_records.map(row=>{
+    return freeze((logs??S10.example_data.epoch_records).map(row=>{
       state=plateauRate(state,{epoch:row.epoch,value:row.val_ce},{base:config.lr,patience:1,factor:.5});
       return state;
     }));
@@ -83,7 +83,7 @@ function microStep(gradient,config,id) {
   return freeze({gradient,initial,candidate,next,h,Z,activation,updated,loss,original,params:freeze(params)});
 }
 
-export function createOptimizerRun(getBackward=()=>null) {
+export function createOptimizerRun(getBackward=()=>null,getSelection=()=>null) {
   const archive=[];
   let active,view,cursor=null,selection=null;
   const current=()=>view.history[cursor??view.latest];
@@ -106,7 +106,11 @@ export function createOptimizerRun(getBackward=()=>null) {
           steps:scalarUpdate(Array.from({length:data.steps},()=>w=>w),'sgd',lr)})))});
         steps.push(...Array.from({length:data.steps},(_,i)=>['quadratic',i]));
       } else if (config.experiment==='schedule') {
-        result=freeze({schedule:schedules(config)});
+        const selection=config.scheduler==='plateau'&&config.valSource==='o19'?getSelection():null;
+        if(config.scheduler==='plateau'&&config.valSource==='o19'&&!selection?.logs?.length) {
+          throw new OptimizerInputError('L055 · O19 val ölçüm kaydı yayımlanmalı.');
+        }
+        result=freeze({schedule:schedules(config,selection?.logs),valSnapshot:selection?.snapshot_id??null});
         steps.push(...result.schedule.map((_,i)=>['schedule',i]));
       } else {
         result=microStep(config.source==='linked'?getBackward():ground,config,id);
@@ -125,7 +129,8 @@ export function createOptimizerRun(getBackward=()=>null) {
     active={id,result,config,error,history:rows,latest:0};archive.push(active);follow();
   }
   function stale() {return active.config.experiment==='micro'&&active.config.source==='linked'&&
-    !!active.result&&getBackward()?.snapshot_id!==active.result.gradient.snapshot_id;}
+    !!active.result&&getBackward()?.snapshot_id!==active.result.gradient.snapshot_id||
+    !!active.result?.valSnapshot&&getSelection()?.snapshot_id!==active.result.valSnapshot;}
   function step(expected) {
     if(stale()||active.latest+1===active.history.length||
       expected!=null&&expected!==active.history[active.latest].snapshot_id) return false;
@@ -151,7 +156,8 @@ export function createOptimizerRun(getBackward=()=>null) {
   function frame(){
     const snapshot=current(),historical=cursor!==null||view!==active,invalid=!historical&&stale();
     return freeze({snapshot,config:view.config,result:view.result,selection,historical,inspecting:historical,stale:invalid,
-      error:invalid?'L043 · Gradyan sürümü değişti. Yeni dal açın.':view.error,
+      error:invalid?(view.result.valSnapshot?'L055 · Val kaydı değişti. Yeni dal açın.':
+        'L043 · Gradyan sürümü değişti. Yeni dal açın.'):view.error,
       totalSteps:view.history.length-1,latestIndex:view.latest,activeBranch:active.id});
   }
   function outputPort(){

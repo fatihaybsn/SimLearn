@@ -53,7 +53,7 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
         if (config.weights==='linked'&&init?.op_id!=='O13') throw new BackboneInputError('L025 · Nöron ve aktivasyon alanında O13 ağırlıklarını yayımlayın.');
         const weights=init?.weights??initializeWeights(result.plan.weights,{seed:config.seed,version:id+'/O13'});
         const forward=forwardBackbone(result.plan,rgb.batch,weights,{...example.architecture.batchnorm,mode:config.mode,revision:id+'/O28'});
-        result=freeze({...result,rgb,init,forward});
+        result=freeze({...result,rgb,init,weights,forward});
         ops.push(['O28','input'],...result.plan.blocks.map((_,i)=>['O28','block',i]),
           ['O28','gap'],['O07','head']);
       }
@@ -122,7 +122,14 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
     return freeze({...port,id:'fwd.logits',op_id:'O07',shape:freeze([port.head.length,port.plan.dense.output]),
       values:freeze(port.head.flatMap(row=>row.logits))});
   }
-  return freeze({frame,step,seek,select,follow,outputPort,logitsPort,
+  function validationInputs(){
+    const port=outputPort();
+    if(port?.id!=='fwd.gap')return null;
+    const {result}=active;
+    return freeze({plan:result.plan,batch:result.rgb.batch,weights:result.weights,sourceId:port.snapshot_id,
+      splitVersion:result.rgb.split_version,recipeId:result.rgb.recipe_id,purpose:result.rgb.purpose});
+  }
+  return freeze({frame,step,seek,select,follow,outputPort,logitsPort,validationInputs,
     branches:()=>branches.map(({id,latest})=>({id,latest})),configure:values=>fork(values,'E11'),reset:()=>fork(active.config,'E15')});
 }
 

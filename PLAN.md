@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G14 tamamlandı. G15, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G15 tamamlandı. G16, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -86,6 +86,7 @@ flowchart LR
 | Mini-batch ve eğitim `(−14,0,−15.8)` | O15 train örnekleri batch/mikro pencereler halinde açılır. O18 GAP, mask ve head hacimleri. O29 aday θ/BN/optimizer durumunu tek sürümde yayımlar. |
 | Sınıf dengesizliği `(−48.6,0,−16.4)` | Doğal, beklenen ve gerçekleşen sınıf desteği 3B hacimlerle karşılaştırılır. L056 CE ağırlığı, L057 replacement sırası. Focal eğrisi aynı p ekseninde CE ile görünür. |
 | Metrikler `(57.8,0,−25.25)` | O23 confusion hücresinden S13 satırlarına ve sınıf pay/paydasına geçilir. Bağımsız OvR eşiği PR/ROC işaretçisini taşır. L067 hücre adresi G19 hata incelemesine gider. |
+| Doğrulama ve seçim `(37.9,0,−27.5)` | O30 val CE/Macro F1 ile O19 snapshot ve sayaç bağı. Ayrı kalibrasyon portu ve kapalı test geçidi aynı 3B alandadır. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -268,6 +269,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Tam epoch snapshot'ı, eval/no-grad val CE ve macro-F1, distinct calibration satırları, majority baseline ve tek değişkenli aday kıyası. score>best+min_delta, patience, immutable kopya ve plateau. S10 epoch log replay.
 - **3B, kontrol ve bağ** · Epoch zaman izi, val eğrisi, seçilen snapshot ve sayaç. Snapshot ve kayıtları O26/O25'e, stop ve metric sinyalini O15/O17'ye bağla. Kullanıcı epoch inceleyebilir, yeni val dalı açabilir.
 - **Kabul** · S10 epoch 3 seçimi, epoch 5 stop ve sayaç 2. Tie eski checkpoint'i tutar, eksik val commit etmez, snapshot sabit kalır, ayrı kalibrasyon grubu seçime girmez ve val durum özeti sabit.
+
+**G15 uygulama kaydı.** S10 Q04 replay'i temsili epoch kaydıdır. Seçim Q05'e çıkar ve test kilidi kapalı kalır. O30 bağlı val dalında tam yetkili örnek kümesini, θ/BN/optimizer kopyasını, sabit reçeteyi ve ayrı kalibrasyon gruplarını doğrular. O19 epoch'ları art arda okur, min_delta/patience kurallarıyla immutable en iyi adayı saklar. L054 yalnız aynı split'teki seçim sinyalini O15'e bağlar. L055 yayınlanan val CE günlükleriyle sürümlü plateau probunu besler.
 
 ### G16 · Checkpoint ve deterministik sürdürme
 

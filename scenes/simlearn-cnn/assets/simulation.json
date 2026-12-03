@@ -695,6 +695,86 @@
         "Eşik keşfi test politikasına yazmaz."
       ],
       "output_scope": "Val alt akışında eval.matrix/report/pr_roc geçici local slotlardır. Test alanına veya frozen policy’ye yazmaz."
+    },
+    {
+      "id": "O19",
+      "name": "Val metriğinden seçim ve early stop",
+      "mechanism_ids": [
+        "M19"
+      ],
+      "reads": [
+        "selection.val_rows",
+        "selection.logs",
+        "selection.best",
+        "selection.patience",
+        "selection.metric_protocol",
+        "weights.theta",
+        "weights.bn"
+      ],
+      "writes": [
+        "selection.logs",
+        "selection.best",
+        "selection.patience",
+        "selection.stop",
+        "selection.baseline"
+      ],
+      "schedule": "per_completed_epoch",
+      "steps": [
+        "Val ölçümlerini bağla, en iyi modeli ve patience sayaçlarını güncelle.",
+        "Aynı val denemesinde çoğunluk referansını raporla.",
+        "Stop veya epoch devam sinyali üret."
+      ],
+      "guard": [
+        "Fixture epoch kayıtları varsa canlı compute olarak raporlama."
+      ]
+    },
+    {
+      "id": "O30",
+      "name": "Doğrulamada dondurulmuş forward ve ölçüm",
+      "mechanism_ids": [
+        "M19",
+        "M22",
+        "M23"
+      ],
+      "reads": [
+        "data.split",
+        "plan.layers",
+        "plan.preprocess",
+        "weights.theta",
+        "weights.bn",
+        "weights.version",
+        "batch.epoch_summary",
+        "selection.metric_protocol"
+      ],
+      "writes": [
+        "selection.val_rows",
+        "selection.calibration_rows",
+        "selection.logs"
+      ],
+      "schedule": "per_completed_epoch",
+      "steps": [
+        "Epoch sınırında immutable forward görünümü al.",
+        "Val bölümünde eval/no-grad deterministik pass, örnek kayıtları, val CE ve macro-F1 hesapla.",
+        "Kalibrasyon ayrımı varsa onun kayıtları yalnız O25’e açılır."
+      ],
+      "guard": [
+        "Train buffer ve ağırlığına yazma.",
+        "Bağımsız kalibrasyon bölümü selection ölçülerine girmez."
+      ],
+      "suboperation_ids": [
+        "O31",
+        "O05",
+        "O27",
+        "O28",
+        "O18",
+        "O07",
+        "O14",
+        "O23"
+      ],
+      "branch_bindings": {
+        "validation": "O31→O05→O27→O28→O18→O07→O14→O23; eval local. Tam val skorunu selection.logs içinde epoch anahtarına yaz.",
+        "calibration": "Dedicated val calibration varsa ayrı rows; aynı split verilirse provenance kaydında açıkça belirtilir."
+      }
     }
   ],
   "connections": [
@@ -1165,6 +1245,42 @@
       "target_field": "eval.test_rows",
       "condition": "always",
       "description": "Örnek düzeyinde tahmin matrisi besler."
+    },
+    {
+      "id": "L052",
+      "from_operation": "O30",
+      "to_operation": "O19",
+      "source_field": "selection.val_rows",
+      "target_field": "selection.val_rows",
+      "condition": "always",
+      "description": "Validation score ve model seçimi."
+    },
+    {
+      "id": "L053",
+      "from_operation": "O30",
+      "to_operation": "O25",
+      "source_field": "selection.calibration_rows",
+      "target_field": "selection.calibration_rows",
+      "condition": "before_test_lock_release",
+      "description": "Yalnız val calibration logits ve etiket."
+    },
+    {
+      "id": "L054",
+      "from_operation": "O19",
+      "to_operation": "O15",
+      "source_field": "selection.stop",
+      "target_field": "control.stop",
+      "condition": "stop_is_false",
+      "description": "Devam durumunda yeni epoch; stop ise batch açılmaz."
+    },
+    {
+      "id": "L055",
+      "from_operation": "O19",
+      "to_operation": "O17",
+      "source_field": "selection.logs",
+      "target_field": "selection.logs",
+      "condition": "plateau_schedule",
+      "description": "Plateau scheduler seçili metriği okuyabilir."
     }
   ],
   "visualization_requirements": [
@@ -1255,6 +1371,18 @@
       "requirement": "Confusion matrix hücresi tahmin satırına ve varsa görüntüye bağlanır. Score/PR/ROC, reliability, coverage ve hata dilimleri metrik paydaları ve örnek/grup sayısıyla birlikte gösterilir.",
       "technical_ref": "technical.md#contract",
       "acceptance": "S13 pul→somun hücresi 5 kayıt açar; threshold ve confidence paneli kilitli test matrisini değiştirmez."
+    },
+    {
+      "id": "V04",
+      "mechanism_ids": [
+        "M19",
+        "M20",
+        "M22",
+        "M26"
+      ],
+      "requirement": "Epoch ve seçilmiş snapshot, freeze maskesi, BN modu, LR parametre grupları, val erişimi, test kilidi ve state digest görünür. Analitik, temsili replay ve canlı ekran durumları ayrıdır.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "S10 epoch 3 seçilir ve epoch 5’te durur; test boyunca weight, BN, optimizer ve scheduler mutasyonu sıfır."
     }
   ],
   "events": [
@@ -1765,6 +1893,31 @@
         "O23"
       ],
       "mutability": "visual_probe_only"
+    },
+    {
+      "id": "MIN_DELTA",
+      "scope": "validation",
+      "type": "float",
+      "default": 0.005,
+      "domain": [
+        0,
+        1
+      ],
+      "affects_operation_ids": [
+        "O19"
+      ],
+      "mutability": "before_protocol_freeze"
+    },
+    {
+      "id": "PATIENCE",
+      "scope": "validation",
+      "type": "positive_int",
+      "default": 2,
+      "domain": "≥1",
+      "affects_operation_ids": [
+        "O19"
+      ],
+      "mutability": "before_protocol_freeze"
     }
   ],
   "objects": [
