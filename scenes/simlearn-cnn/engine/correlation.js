@@ -59,33 +59,38 @@ export function createCorrelation({ X, K, bias = null, stride = [1, 1], padding 
     if (address.length !== 4 || address.some((v, i) => !Number.isInteger(v) || v < 0 || v >= shape[i])) {
       throw new RangeError('Çıkış adresi NCHW sınırları dışında.');
     }
+    return calculate(address,true,operandsOnly);
+  }
+
+  function calculate(address, trace, operandsOnly = false) {
     const [n, f, i, j] = address;
     const group = Math.floor(f / (Cout / groups));
-    const origin = Object.freeze([i * stride[0] - padding[0], j * stride[1] - padding[1]]);
-    const channels = [];
+    const top = i * stride[0] - padding[0], left = j * stride[1] - padding[1];
+    const channels = trace ? [] : null;
     let sum = 0;
     for (let local = 0; local < localChannels; local++) {
       const channel = group * localChannels + local;
-      const terms = [];
+      const terms = trace ? [] : null;
       let subtotal = 0;
       for (let u = 0; u < KH; u++) {
         for (let v = 0; v < KW; v++) {
-          const h = origin[0] + u * dilation[0];
-          const w = origin[1] + v * dilation[1];
+          const h = top + u * dilation[0];
+          const w = left + v * dilation[1];
           const padded = h < 0 || w < 0 || h >= H || w >= W;
           const x = padded ? 0 : inputAt(n, channel, h, w);
           const k = weightAt(f, local, u, v);
           const product = operandsOnly ? undefined : x * k;
           if (!operandsOnly) subtotal += product;
-          terms.push(Object.freeze({ h, w, u, v, x, k, product, subtotal: operandsOnly ? undefined : subtotal, padded }));
+          if (trace) terms.push(Object.freeze({ h, w, u, v, x, k, product, subtotal: operandsOnly ? undefined : subtotal, padded }));
         }
       }
       sum += subtotal;
-      channels.push(Object.freeze({ channel, local, subtotal, terms: Object.freeze(terms) }));
+      if (trace) channels.push(Object.freeze({ channel, local, subtotal, terms: Object.freeze(terms) }));
     }
     const b = biases?.[f] ?? 0;
+    if (!trace) return sum + b;
     return Object.freeze({
-      address: Object.freeze([...address]), origin, group,
+      address: Object.freeze([...address]), origin:Object.freeze([top,left]), group,
       channels: Object.freeze(channels), sum: operandsOnly ? undefined : sum, bias: b, hasBias: biases !== null, value: operandsOnly ? undefined : sum + b,
     });
   }
@@ -97,7 +102,7 @@ export function createCorrelation({ X, K, bias = null, stride = [1, 1], padding 
 
   function evaluate() {
     const values = new Float64Array(size);
-    for (let index = 0; index < size; index++) values[index] = window(addressAt(index)).value;
+    for (let index = 0; index < size; index++) values[index] = calculate(addressAt(index),false);
     return values;
   }
 

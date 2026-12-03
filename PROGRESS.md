@@ -14,12 +14,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G05 | S03/S04/S06/S07 için O07 affine ve logit, O08 aktivasyon ve eğim, O13 başlatma. Motor, CLI ve tarayıcı kabulü geçti. |
 | Tamamlandı | G06 | O10 max, average, GAP, yerel geri dağıtım ve O12 alıcı alan hesabı. S04/S06/S07, motor, CLI ve tarayıcı kabulleri geçti. |
 | Tamamlandı | G07 | O11 train/eval, GroupNorm, ayrı running adayı, 3B sahne ve L027→L028. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G08 | S06 O12 topoloji ve O28 backbone. G04–G07 bağımlılıkları hazır. |
-| Başlanmadı | G09–G21 | G08 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G08 | S06 O12 topoloji, O28 backbone, sürümlü O27/O13 ve GAP/cache. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G09 | O14 stabil CE, reduction ve S07 L038/L039. |
+| Başlanmadı | G10–G21 | G09 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · BatchNorm](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=bn), pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · CNN topolojisi](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=backbone), BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -101,9 +102,17 @@ Güncelleme · 03.12.2026
 - **Görsel kanıt** · [1366×768 train ve running](tests/evidence/g07-train.png), [1920×1080 sabit eval türevi](tests/evidence/g07-eval.png), [1366×768 genel görünüm](tests/evidence/g07-genel.png) ve [L027/L028 bağlı yayın](tests/evidence/g07-portlar.png). 120 kare örneklemesinde Debian Chromium / SwiftShader ile 1366×768 yakın 6,4 FPS (p95 294,4 ms), genel 10,0 FPS (p95 167,6 ms), 1920×1080 yakın 3,3 FPS (p95 538,1 ms). Bulut ortamında GPU aygıtı yoktu. Donanım hızlandırmalı 30–60 FPS hedefi bu ortamda doğrulanamadı.
 - **Aşama sınırı** · S05 eşli moddaki eval, train adayını sabit okur. Eval-only başlangıç buffer'ını kullanır. Açık türev probu tek çıktı hücresine dy uygular. O11 Q08, affine tensörü ve train buffer adayını ayrı yayımlar. Canlı BN commit sahibi G12/O29'dur.
 
+### G08 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 60/60. S06/C12/M12/O12 için [16,32,32], [32,16,16], [64,8,8], 23.891 parametre ve 11.206.848 conv/dense MAC. Standart/ayrılabilir 18.432/2.336 ağırlık, residual [1.3,−1.5], 1×1 projection ve uyumsuz şekil doğrulandı. İlk pooling G08 kıyasında 2. bloğa taşındı. 128×128 planın conv MAC'i dört katına çıktı. O09 tam tensör ve pencere reduction'ları aynı sıralamayı kullanıyor.
+- **O28 ve Scenie** · O27 N=2, merkez-tap bağımsız oracle ile 64×64 eval, GAP [2,64], üç logit ve BN digest sabit. S02 O27 ve O13 bağlı sürümleri, eksik/uyumsuz port, test kilidi, ayrılabilir O13, immutable train adayı, tekrar E03 ve seçim/geçmişte sıfır yayın mutasyonu sınandı. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+- **Tarayıcı** · Chromium 156 / Playwright, V02/V06 ve E01/E03/E11/E13/E15. Normal giriş, plan, residual, ertelenmiş downsampling, 3B raycast ve kanal seçimi, RF izi, yakın/genel, hız, Play/Pause, tek adım, geçmiş, restart ve kamera sınandı. O27/O13 yayımlanınca S02 kaynak karesiyle eval GAP [1,64] ve O07 logits [−1.6997341687,−0.2191645416,2.5198865674]. O27 reseti bağlı O28 çıkışını kapattı. Tarayıcı hatası görülmedi.
+- **Görsel kanıt** · [1366×768 topoloji](tests/evidence/g08-topoloji.png), [residual](tests/evidence/g08-residual.png), [1920×1080 ileri geçiş](tests/evidence/g08-forward.png) ve [genel](tests/evidence/g08-genel.png). Debian Chromium / SwiftShader 120 karede 1366×768 yakın 5,6 FPS (p95 338,7 ms), genel 11,4 FPS (p95 157,4 ms), 1920×1080 yakın 2,7 FPS (p95 645,2 ms). Bulut ortamında donanım hızlandırmalı hedef doğrulanamadı.
+- **Aşama sınırı** · L034 için GAP ve L040 için eğitim cache'i bağlı sürümü taşır. G08 analitik O07 başlığı GAP'i okur, G12 O18/O29 eğitim akışı daha sonra bağlanır. S09/S11 canlı girdileri AÇ01/AÇ02 kapsamındadır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G08. S06 planını ZIP'ten bağla, O12 shape/MAC/residual kıyasını ve O28'in O27 NCHW ile O13 ağırlığını kullanan ileri geçişini kur. G08 tamamlandığında motor, Scenie ve tarayıcı sonucunu kaydet ve çalışma dalına gönder. Sonraki aşama G09.
+- `simlearn/remaining-stages` dalında sıradaki aşama G09. O14 logsumexp/softmax, hard/soft hedef, reduction ve dlogit'i kaynak S07 ile doğrula. O07 yayımlanan logitleri L038 üzerinden bağla ve L039 cache çıkışını G10'a hazırla.
 
 ## Açık konular
 

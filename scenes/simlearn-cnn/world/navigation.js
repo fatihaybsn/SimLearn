@@ -6,6 +6,7 @@ import { RGB_EYE, RGB_TARGET } from './rgb-view.js';
 import { NEURON_EYE, NEURON_TARGET, NEURON_POSES } from './neuron-view.js';
 import { POOL_EYE, POOL_TARGET, POOL_POSES } from './pooling-view.js';
 import { BN_EYE, BN_TARGET } from './bn-view.js';
+import { BACKBONE_EYE, BACKBONE_TARGET } from './backbone-view.js';
 
 const overviewEye = [27, 100, 114];
 const detailEye = [1.3, 37, 37];
@@ -29,6 +30,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   const neuronTarget = new THREE.Vector3(...NEURON_TARGET);
   const poolingTarget = new THREE.Vector3(...POOL_TARGET);
   const bnTarget = new THREE.Vector3(...BN_TARGET);
+  const backboneTarget = new THREE.Vector3(...BACKBONE_TARGET);
   const direction = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -44,7 +46,7 @@ export function bindNavigation(canvas, camera, session, signal) {
     samples = [];
     previousFrame = 0;
     canvas.dataset.frameProfile = '';
-    const views={intake:[intakeEye,INTAKE_TARGET],convolution:[detailEye,DETAIL_TARGET],split:[splitEye,SPLIT_TARGET],rgb:[RGB_EYE,RGB_TARGET],neuron:NEURON_POSES[session.neuronExperiment()]??[NEURON_EYE,NEURON_TARGET],pooling:POOL_POSES[session.poolingExperiment()]??[POOL_EYE,POOL_TARGET],bn:[BN_EYE,BN_TARGET]};
+    const views={intake:[intakeEye,INTAKE_TARGET],convolution:[detailEye,DETAIL_TARGET],split:[splitEye,SPLIT_TARGET],rgb:[RGB_EYE,RGB_TARGET],neuron:NEURON_POSES[session.neuronExperiment()]??[NEURON_EYE,NEURON_TARGET],pooling:POOL_POSES[session.poolingExperiment()]??[POOL_EYE,POOL_TARGET],bn:[BN_EYE,BN_TARGET],backbone:[BACKBONE_EYE,BACKBONE_TARGET]};
     const [eye,target]=mode==='detail'?views[session.mode()]:[overviewEye,OVERVIEW_TARGET];
     goal.set(...eye);
     pivot.set(...target);
@@ -198,13 +200,15 @@ export function bindNavigation(canvas, camera, session, signal) {
     const neuronVisible=camera.position.distanceToSquared(neuronTarget)<61**2;
     const poolingVisible=camera.position.distanceToSquared(poolingTarget)<57**2;
     const bnVisible=camera.position.distanceToSquared(bnTarget)<48**2;
+    const backboneVisible=camera.position.distanceToSquared(backboneTarget)<51**2;
     const mode=session.mode();
-    const visible={intake:intakeVisible,convolution:convVisible,split:splitVisible,rgb:rgbVisible,neuron:neuronVisible,pooling:poolingVisible,bn:bnVisible}[mode];
+    const visible={intake:intakeVisible,convolution:convVisible,split:splitVisible,rgb:rgbVisible,neuron:neuronVisible,pooling:poolingVisible,bn:bnVisible,backbone:backboneVisible}[mode];
     if (canvas.dataset.view !== (visible?'detail':'overview')) canvas.dataset.view = visible?'detail':'overview';
-    // From O11, the neighboring stations retain their overview and port geometry.
-    const neighbors=mode!=='bn';
+    // Focused tensor stations retain overview geometry at neighboring ports.
+    const neighbors=mode!=='bn'&&mode!=='backbone';
     session.visibility(convVisible&&neighbors,intakeVisible&&neighbors,splitVisible&&neighbors,
-      rgbVisible&&neighbors,neuronVisible&&neighbors,poolingVisible&&neighbors,bnVisible);
+      rgbVisible&&neighbors,neuronVisible&&neighbors,poolingVisible&&neighbors,
+      bnVisible&&mode!=='backbone',backboneVisible&&mode!=='bn');
   }
 
   return { update, overview:()=>pose('overview'), focus:()=>pose('detail'), reset };

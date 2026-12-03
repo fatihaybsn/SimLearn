@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G07 tamamlandı. G08, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G08 tamamlandı. G09, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -78,6 +78,7 @@ flowchart LR
 | Girdi dönüşümü `(−31.2,0,0)` | Kaynak, train dönüşümü ve resize/pad yüzeyi üç ayrı RGB levhasıdır. Seçilen hedef pikselin ağırlıklı kaynak katkıları hacim sütunlarına açılır. CHW kanalları yükseklikte, NCHW örnekleri derinlikte ayrılır. Val kimlik yolu train dönüşümünü çevreler. O04 kilitli test sınırı sahneye de uygulanır. |
 | CNN hacmi `(0,0,0)` | Üç geniş blok merkezi yaklaşık X `−10,0,10`; kanallar Z boyunca açılır, katman ve örnek eksenleri ayrı. Seçilen pencere, filtre, kanal çarpımları, BN ve pooling çıkışı arasında mekânsal iz. GAP haritadan vektöre doğru yakınsar. Residual kestirim oku hacmin üstünden toplama düğümüne döner. Alternatif mimariler aynı giriş/çıkış portlarına bağlanan karşılaştırma dalıdır. |
 | Normalizasyon `(32,0,17)` | Girdi, normalize ve affine NCHW levhaları arası seçili hücre izi. Batch, running ve aday sütunları ilgili levhanın yanında. L027 konvolüsyondan gelir, L028 aktivasyona döner. |
+| CNN topolojisi `(−28.8,0,−28.4)` | O12 planı üç kanal hacmi, RF izi ve residual üst hattıyla okunur. L017 RGB ve L025 ağırlık hatları bağlı O28 dalında dolu görünür. Girdi şekli, θ, bağlar ve GAP yayın kimlikleri izde taşınır. |
 | Pooling ve alıcı alan `(12.4,0,−21.9)` | Aktivasyon pencereleri kazanan, ortalama katkıları ve gradyan yönleriyle açılır. S06 konumları şeffaf katmanlar üzerinden ayrı bir giriş düzlemine izlenir. L031 ve L033 sağ koridordan nöron ve konvolüsyon bölgelerine bağlanır. |
 | Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(34,0,−12)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. S07 başlığından CE bölgesine L038 çıkışı ayrılır. |
 | Eğitim geri dönüşü `(16,−6,12)` | Başlıktan çıkıp ters yönde katmanların altından ilerleyen gradyan hattı, katkıların birleştiği ağırlık konumlarına bağlanır. Optimizer commit yolu ağırlık/buffer deposuna ve sonraki forward'a yukarı döner. Mikro deneyler aynı teknik port geometrisini kullanır ve kendi snapshot'ını bağlar. |
@@ -200,6 +201,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Üç S06 bias'sız conv→BN→ReLU→MaxPool bloğu, GAP ve dense. Shape, learned parameter ve conv/dense MAC. 32→64 standard/depthwise+pointwise, residual identity/projection, çözünürlük ve erken downsample kıyası. Katman grafiği ve cache ile tam örnek forward.
 - **3B, kontrol ve bağ** · Üç katman hacmi, kanal patlatma, residual üst köprüsü, maliyet ve alıcı alan probu. Topoloji değişikliğinde ağırlık uyumu ve sonraki tensor denetimi. O27 girdi, O13 ağırlık, O28 GAP/cache.
 - **Kabul** · Shape [16,32,32], [32,16,16], [64,8,8], 23.891 parametre, 11.206.848 MAC, residual [1.3,−1.5], 18.432/2.336 ağırlık. Projection ve uyumsuz dal testi, seçimin gerçek revizyona bağı.
+
+**G08 uygulama kaydı.** Ana S06 planında bias'sız üç O09 → O11 → O08 → O10, son GAP ve O07 yürür. Topoloji kıyasında ilk MaxPool 2. bloğun konvolüsyonundan sonraya taşınabilir. Ayrılabilir seçenekte üçüncü konvolüsyon depthwise→pointwise olur, O11 ikilinin sonunda kalır ve O13 uyumlu yeni ağırlık şekillerini üretir. 1×1 residual projeksiyon probu kaynak vektörü stride [1,2] ve K=[1] ile kısaltır. Bunlar ayrı analitik dallardır. Double precision O28 ve cache, O27 örnek/split/reçete kimliği ve O13 ağırlık sürümüyle yayımlanır. L034, O18'in sonraki bağ noktasıdır. Canlı öğrenme commit'i ve kilitli test kendi aşamalarındadır.
 
 ### G09 · Logit, stabil CE ve reduction
 

@@ -398,6 +398,46 @@
       "guard": [
         "Bir train micro-batch içindeki ileri izde yeni buffer bir sonraki micro-batch için pending durumuna yazılır."
       ]
+    },
+    {
+      "id": "O28",
+      "name": "Backbone ileri yön yürütücüsü",
+      "mechanism_ids": [
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12"
+      ],
+      "reads": [
+        "batch.X",
+        "plan.layers",
+        "weights.theta",
+        "weights.bn",
+        "weights.version"
+      ],
+      "writes": [
+        "fwd.layers",
+        "fwd.gap",
+        "fwd.bn_pending",
+        "fwd.receptive_field"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Her blokta conv → BN → ReLU → pool.",
+        "Scratch stack’te son haritadan GAP al; transfer model planında ilgili residual katman ops akışını izle.",
+        "Ara çıktıları geçerli ağırlık sürümü ve alt katman kimliğiyle kayıtla."
+      ],
+      "guard": [
+        "Eval BN değişmez.",
+        "Transfer yürütücüsü resmi ağırlık planıyla aynı stride, shortcut ve pooling semantiğini kullanır."
+      ],
+      "suboperation_ids": [
+        "O09",
+        "O11",
+        "O08",
+        "O10"
+      ]
     }
   ],
   "connections": [
@@ -688,6 +728,42 @@
       "target_field": "fwd.conv",
       "condition": "main_blocks",
       "description": "Conv→BatchNorm."
+    },
+    {
+      "id": "L020",
+      "from_operation": "O12",
+      "to_operation": "O28",
+      "source_field": "plan.layers",
+      "target_field": "plan.layers",
+      "condition": "always",
+      "description": "Küçük CNN katman grafiği."
+    },
+    {
+      "id": "L026",
+      "from_operation": "O28",
+      "to_operation": "O09",
+      "source_field": "fwd.layers",
+      "target_field": "fwd.layers",
+      "condition": "next_layer_internal",
+      "description": "n−1 blok çıkışı n için; ilk blok batch.X."
+    },
+    {
+      "id": "L040",
+      "from_operation": "O28",
+      "to_operation": "O16",
+      "source_field": "fwd.layers",
+      "target_field": "fwd.layers",
+      "condition": "train",
+      "description": "Cached forward trace ve model katmanları."
+    },
+    {
+      "id": "L047",
+      "from_operation": "O28",
+      "to_operation": "O29",
+      "source_field": "fwd.bn_pending",
+      "target_field": "fwd.bn_pending",
+      "condition": "live_train",
+      "description": "Forward running stat durumunu aynı transaction’a bağla."
     }
   ],
   "visualization_requirements": [

@@ -218,7 +218,8 @@ export function createRGBRun(getPort=()=>null,resolve=()=>{throw new RGBInputErr
     branches:()=>branches.map(({id,latest})=>({id,latest})),
     outputPort:()=>!stale()&&active.history[active.latest].type==='publish'?freeze({
       op_id:'O27',snapshot_id:active.history[active.latest].snapshot_id,provenance:active.result.origin,
-      recipe_id:active.result.recipe.id,split_version:active.port?.split.split_version??null,batch:active.result.batch,
+      recipe_id:active.result.recipe.id,split_version:active.port?.split.split_version??null,
+      purpose:active.result.config.purpose,batch:active.result.batch,
     }):null,
   });
 }

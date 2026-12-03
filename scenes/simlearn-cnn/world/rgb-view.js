@@ -47,7 +47,7 @@ export function buildRGBView(scene,d) {
   label(root,[-3.23,-0.423,9.2],6.05,0.58,'L008 / L009 · O04 → RGB',{font:'700 74px Arial'});
   line(root,[[4.8,-0.30,5.81],[4.8,-0.30,7.75],[5.95,-0.31,7.75]],color.weight,true);
   box(root,[6.05,-0.306,7.75],[0.28,0.12,0.35],color.weight);
-  label(root,[3.08,-0.407,9.2],7.16,0.58,'L017 · batch.X → model (planlanan)',{font:'700 66px Arial'});
+  label(root,[3.08,-0.407,9.2],7.16,0.58,'L017 · batch.X → O28',{font:'700 66px Arial'});
 
   const detail=new THREE.Group();
   root.add(detail);

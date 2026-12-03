@@ -69,7 +69,7 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | C02/C04 · M02/M04 · O31 · L008/L009 | [Dosya çözümleme](scenes/simlearn-cnn/state/local-rgb.js) ve [dal sözleşmesi](scenes/simlearn-cnn/state/rgb-run.js) O04 üyeliğini, kaynak O03 snapshot'ını ve hash'i doğrular. RGB levhası EXIF öncesi ve sonrası adresi açar. JPEG/PNG EXIF 6 ve eksik/bozuk girdi sınırı doğrulandı. |
 | C05 · M05 · S02 · O05 · L012/L014/L015 | [RGB hesap motoru](scenes/simlearn-cnn/engine/rgb.js) train-only population fit, half-up, pad/trim, antialias, float ölçek ve CHW üretir. [3B RGB alanı](scenes/simlearn-cnn/world/rgb-view.js) gerçek filtre ağırlıklarını ve normalize kanalları açar. ZIP probu, CHW, 4→2 ağırlık oracle'ı, epsilon ve karma şekil reddi geçti. |
 | C06 · M06 · S02 · O06 · L011/L013 | Aynı ebeveynde flip, parlaklık ve güvenli kadraj izlendi. S02 x=24→135 ve RGB [128,64,255]→[141,70,255]. Val kimlik yolu, sıfır RNG, seed/epoch parametresi ve etiketi koruyamayan crop kapısı doğrulandı. |
-| M05/M15 · O27 · L017/L018 | Sürümlü `batch.X`, NCHW ve yetkili hedefler Q08'de yayımlanır. S02 N=1 ve yerel QA N=2 doğrulandı. RGB model tüketimi G08, O15 planlayıcısı L010/L016 G12 aşamasındadır. |
+| M05/M15 · O27 · L017/L018 | Sürümlü `batch.X`, NCHW ve yetkili hedefler Q08'de yayımlanır. S02 N=1 ve yerel QA N=2 doğrulandı. G08 O28 L017'yi tüketir. O15 planlayıcısı L010/L016 G12 aşamasındadır. |
 | V01/V06 · E01/E03/E11/E13/E15 · Q01/Q02/Q03/Q08 | [3B ve sayısal seçim](scenes/simlearn-cnn/world/rgb-controls.js), hız, geçmiş, odak, serbest kamera ve dal kapıları tarayıcıda. [Sekiz G04 testi](tests/g04.test.mjs) dahil toplam 37 Node testi ve Scenie CLI geçti. |
 | S09/S11 · L021 | Scratch giriş motoru yerel QA dosyalarıyla doğrulandı. S09 canlı eğitim G22, transfer reçetesi G21, S11 canlı koşusu G23 kapsamındadır. |
 
@@ -91,7 +91,7 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | C10 · M10 · S06 · O10/O12 | [Katman ve girdi izdüşümü](scenes/simlearn-cnn/world/pooling-view.js). r [3,4,8,10,18,22], j [1,2,2,4,4,8], son 8×8 katman ve 64×64 girdi. Köşe 225/484, iç hücre 484/484. Dilation 2 ve seyrek operandların sınırı sınandı. |
 | C10 · M10 · S04/S06 · Alternatifler | Aynı X/K/b ile stride-2 conv ve MaxPool çıkışları, 16/64 conv MAC. Flatten ile GAP için öznitelik 4096/64, Dense parametresi 12.291/195. |
 | V02/V06 · E01/E03/E11/E13/E15 | [Yedi G06 testi](tests/g06.test.mjs), Scenie CLI ve Chromium kabulleri. Çıkış penceresi, geçmiş ve kamera seçimleri sürümü korur. O08 değiştiğinde bağlı O10, O10 değiştiğinde bağlı O07 çıkışı geçersiz olur. |
-| S09/S11 · O28 · L034 | Genel NCHW operatörü ve son pooled→GAP sözleşmesi hazır. Ana ağ/transfer, canlı veri ve eğitim kabulü kendi aşamalarındadır. |
+| S09/S11 · O28 · L034 | Genel NCHW operatörü ve son pooled→GAP sözleşmesi G08 analitik backbone'da kullanılır. Transfer, canlı veri ve eğitim kabulü kendi aşamalarındadır. |
 
 ### G07 · Uygulama izi
 
@@ -100,6 +100,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | C11/M11 · S05 · O11 · V02 | [Normalizasyon motoru](scenes/simlearn-cnn/engine/batchnorm.js) ve [3B sahne](scenes/simlearn-cnn/world/bn-view.js). Girdi, normalize ve affine kanalları ortak NCHW adresinde seçilir. Batch, running ve aday değerleri ayrı görünür. Train `n=4`, μ=4, vᵦ=5, vᵤ=20/3, yeni running [.4,1.566667] ve eval y≈3.615838 kaynakla eşleşti. |
 | O11 · `fwd.bn_trace`, `fwd.bn_pending` · L027/L028 | [Dal ve portlar](scenes/simlearn-cnn/state/bn-run.js) S05 veya aktif O09 revizyonunu tüketir. Q08'de affine NCHW ve train buffer adayı ayrı adreslerde yayımlanır. Aynı bağlı tensor O08'e ulaşır, kaynak değişikliği iki portu da kapatır. G12 canlı commit sahibidir. |
 | M11 · V06 · E01/E03/E11/E13/E15 | [G07 testleri](tests/g07.test.mjs) küçük batch, geçersiz eksen/epsilon/momentum, GroupNorm örnek yalıtımı, sayısal train türevi, isteğe bağlı sabit eval giriş türevi, immutable running, tekrar komutu, geçmiş ve stale portları doğrular. |
+
+### G08 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C12/M12 · S06 · O12 · L020 · V02 | [Topoloji motoru](scenes/simlearn-cnn/engine/backbone.js) 3×64×64 girdiden [16,32,32]→[32,16,16]→[64,8,8], 23.891 parametre ve 11.206.848 MAC üretir. 32→64 için 18.432 ve 2.336 ağırlık, çözünürlük ve geciktirilmiş ilk pooling kıyasları aynı shape/MAC hesabını kullanır. Özdeş ve projeksiyonlu residual probu ayrı kol olarak görünür. |
+| O28 · L017/L025–L028/L031/L034/L040/L047 | [Yürütme ve dal](scenes/simlearn-cnn/state/backbone-run.js) O27 NCHW/örnek adresi ile O13 θ sürümünü bağlar. Conv/BN/ReLU/Max/GAP cache, 64→3 başlık, immutable train adayı ve eval okuma ayrımı. Yanlış ağırlık düzeni veya çözünürlük, eksik port ve test girdisi Q01. |
+| V02/V06 · E01/E03/E11/E13/E15 | [3B katman hacimleri](scenes/simlearn-cnn/world/backbone-view.js) kanal, NCHW hücresi, RF desteği, residual köprü, maliyet ve gerçek tensör revizyonunu açar. [Testler](tests/g08.test.mjs) ZIP oracle'ı, bağımsız merkez-tap ileri geçişi ve salt okunur seçimi kapsar. |
 
 ## Senaryolar ve dal sınırları
 
