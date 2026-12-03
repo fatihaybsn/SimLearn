@@ -191,6 +191,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O23/O25 · L064/L066 · V05 | [Metrik](scenes/simlearn-cnn/state/metric-run.js) ve [kalibrasyon](scenes/simlearn-cnn/state/calibration-run.js) salt okunur aynı paket raporunu tüketir. Test reddinde satır tam argmax ölçüsünde kalır. L065, O24 için yayımlanır ve G19'da tüketilir. |
 | O31/O05/O27/O28/O18/O07/O14 · E13 | [3B çıkarım](scenes/simlearn-cnn/world/inference-view.js) seçilmiş checkpoint, protokol kapısı ve kayıt→logit→etiket yolları. Yerel JPEG/PNG veya S02 analitik geometri ile etiketsiz tek kare. [G18 testleri](tests/g18.test.mjs) gerçek hesap ve kilit guard'larını doğrular. |
 
+### G19 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C24/M24 · CE038/CE039 · S13 · O24 · L065/L067 · V05 | [Dilim motoru](scenes/simlearn-cnn/engine/error-analysis.js) dondurulmuş O22 satırını O23 hücresiyle birleştirir. Pul→somun beş kimlik, kamera/ışık/arka plan/grup ve güven filtresi, kare+grup desteği ve incelenecek neden. |
+| O24 · V06 | [Grup bootstrap](scenes/simlearn-cnn/engine/error-analysis.js) seed 17 ile 1.000 tam grup replacement, doğrusal yüzdelik ve tanımsız tekrar sayımı. S13 accuracy [.69,.90]. [G19 testleri](tests/g19.test.mjs) grup çift katkısını, satırsız girdinin reddini ve test değişmezliğini doğrular. |
+| E01/E03/E11/E13/E15 · O01 | [3B hata istasyonu](scenes/simlearn-cnn/world/error-view.js) hücre kayıtları, metadata ve grup dağılımı. [Hata dalı](scenes/simlearn-cnn/state/error-run.js) ayrı yeni çekim taslağı yayımlar. Gerçek dosya varsa aynı split kimliğiyle gösterilir. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

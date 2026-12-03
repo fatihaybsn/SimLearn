@@ -2098,6 +2098,84 @@
         "V04",
         "V06"
       ]
+    },
+    {
+      "id": "M24",
+      "name": "Dilim ve hata analizi",
+      "scope_category": "A",
+      "depth_level": 2,
+      "concept_ids": [
+        "C24"
+      ],
+      "scenario_ids": [
+        "S13"
+      ],
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r06",
+        "technical.md#r23",
+        "technical.md#r29"
+      ],
+      "inputs": [
+        "Tahmin kayıtları",
+        "matris hücresi",
+        "kamera/ışık/grup dilimi"
+      ],
+      "outputs": [
+        "İnceleme kayıtları",
+        "dilim metrikleri",
+        "varsa grup bootstrap aralıkları"
+      ],
+      "parameters": {
+        "bootstrap_unit": "group_id",
+        "replicates": 1000,
+        "seed": 17,
+        "interval": [
+          0.025,
+          0.975
+        ]
+      },
+      "formulas": {
+        "slice_support": "count(samples), count(unique group_id)",
+        "bootstrap": "sample G group ids with replacement; take all rows; compute metric; percentile interval"
+      },
+      "algorithm_steps": [
+        "Görüntü ve tahmin ID’lerini matris hücresinden çek.",
+        "Dilim ve grup desteğini tekrar say.",
+        "Kayıt veya artefakt incelemesi için hata nedenini işaretle.",
+        "Varsa grup bootstrap ve eksik sınıf tekrarını raporla."
+      ],
+      "visual_steps": [
+        "Pul→somun beş kaydı",
+        "Işık ve kamera filtrelerinde gerçek/tahmin ve sayı",
+        "Yeniden örneklenen gruplar ve seçilen metrik dağılımı"
+      ],
+      "engine_only": [
+        "Bootstrap percentiles için doğrusal interpolasyon; bootstrap replicate sabit metric kuralını kullanır.",
+        "Tanımsız tekrarları say ve mevcut geçerli tekrar sayısını yaz.",
+        "Aynı grup iki kez örneklendiğinde bootstrap’ta katkısı iki kat."
+      ],
+      "intermediate_values": {
+        "S13": {
+          "pul_to_somun": 5,
+          "unique_groups": 10
+        }
+      },
+      "state_changes": [
+        "metric_report → error_analysis"
+      ],
+      "guards": [
+        "Matris tek başına grup belirsizliği üretemez.",
+        "Nedensel yorum için örnek ve çekim koşullarını birlikte incele."
+      ],
+      "operation_ids": [
+        "O24"
+      ],
+      "visualization_ids": [
+        "V05",
+        "V06"
+      ]
     }
   ]
 }

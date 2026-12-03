@@ -25,12 +25,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G16 | S14/O26 atomik checkpoint, E14 restore, L060 sampler planı ve ayrı çıkarım şeması. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G17 | O25 temperature fit, reliability/ECE, coverage ve L059 val politika taslağı. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G18 | O26 protokol fingerprint'i, O22 etiketsiz çıkarım, kilitli S10/S13 replay ve O23/O25 raporu. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G19 | O24 hata kayıtları, dilimler ve grup bootstrap. |
-| Başlanmadı | G20–G21 | G19 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G19 | O24 hata kayıtları, kamera/ışık/grup dilimleri ve bootstrap. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G20 | PyTorch CPU scratch CNN ve Scenie canlı köprüsü. |
+| Başlanmadı | G21 | G20 kabulünden sonra transfer katmanına geç. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · Dondurulmuş çıkarım ve test](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=inference), checkpoint ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Hata dilimleri ve grup belirsizliği](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=errors), kilitli test ve diğer mekanizmalarla aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -191,9 +192,16 @@ Güncelleme · 03.12.2026
 - **Tarayıcı** · Chromium 156 / Playwright, V04–V06 ve E07–E10/E13. Başlangıç kilidi, E07 açılışı, S13/S10 aynı fingerprint, karar öncesi etiket gizliliği, kimlik seçimi, 4× oynatma, kamera ve geçmiş. O23 hücresi ve O25 sabit politika bağlantısı açıldı. S02 kaynak geometrisinden üretilen yerel test PNG dosyası O31 ile okundu. [1366×768 kilit](tests/evidence/g18-kilit.png), [karar](tests/evidence/g18-karar.png), [genel](tests/evidence/g18-genel.png) ve [1920×1080 tek kare](tests/evidence/g18-tek-kare.png). 120 kare SwiftShader yakın 4,2 FPS (p95 420,5 ms), genel 6,6 FPS (p95 408,5 ms). GPU hedefi açık.
 - **Aşama sınırı** · S10/S13 temsili test tekrarında gerçek model ağırlığı ve dış kare yok. Tek kare modeli S06 seed 17 analitik başlatma kullanır. Yetkili gerçek saha verisiyle canlı skor doğrulaması G22 kapsamında bekliyor.
 
+### G19 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 117/117. C24/M24/CE038/CE039, L065/L067 ve O24. S13 pul→somun kaynak sırasındaki beş kayıt. Tam test 100 kare/10 grup ve 20 hata. Kamera B, 50 kare/9 grup ve iki pul→somun kaydı. Bilinmeyen metadata, güven sınırı ve boş dilim doğrulandı.
+- **Bootstrap** · Seed 17 ve 1.000 grup replacement ile accuracy aralığı [.69,.90], 1.000 geçerli, 0 tanımsız ve 150 eksik sınıflı tekrar. İlk çekilişte tekrar edilen gruplarla 100 kare ve .76 accuracy. Bağımsız sayım ve doğrusal yüzdelik eşleşti. Pul recall desteği yokken tanımsız tekrar sayımı, aynı grubun tüm karelerinin iki kez katkısı ve matris-only reddi sınandı.
+- **Tarayıcı** · Chromium 156 / Playwright, V05/V06 ve E01/E03/E11/E13/E15. Eksik L065/L067, seçilen örnek ve çekim koşulu, sıra 1 ve 1000, kamera B filtresi, yeni taslak, 4× hız, genel/yakın ve geçmiş. [1366×768 bootstrap](tests/evidence/g19-bootstrap.png), [genel](tests/evidence/g19-genel.png) ve [1920×1080 dilim](tests/evidence/g19-dilim.png). Yerleşim kontrolü sırasında 120 kare SwiftShader yakın 3,4 FPS (p95 792,8 ms), genel 8,1 FPS (p95 208,3 ms). GPU hedefi açık.
+- **Bağ ve sınır** · E11 ayrı çekim taslağı oluşturur ve yeni değerlendirme protokolünü gerektirir. Kilitli test fingerprint'i, matris ve tahminler değişmedi. Temsili kayıtlar için gerçek kare bağlı değildir. `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G19. O24'e L065 test satırı ve L067 matris hücresi kimliğini bağla. Pul→somun kayıtlarını, kamera/ışık/grup dilimlerini, sabit seed 17 ile 1.000 grup bootstrap tekrarını ve salt okunur önce/sonra fingerprint'i doğrula.
+- `simlearn/remaining-stages` dalında sıradaki aşama G20. S09 ve S06 için PyTorch CPU scratch motoru, aynı-origin yerel köprü, atomik hazırlık/commit, Scenie canlı izleri, train→val→checkpoint→kilitli test ve timeout/retry/iptal testlerini geliştir. Gerçek saha sonuçları G22'de onaylı veriye bağlı.
 
 ## Açık konular
 

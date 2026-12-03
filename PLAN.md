@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G18 tamamlandı. G19, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G19 tamamlandı. G20, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -306,6 +306,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Confusion hücresi→örnek/grup, kamera ve ışık dilimi, düşük destek ve incelenecek neden. 1.000 seed'li grup bootstrap, replacement, aynı grubun tüm kareleri, doğrusal yüzdelik ve geçersiz tekrar sayısı.
 - **3B, kontrol ve bağ** · Hücreden örnek rafı ve grup demetine zoom. Gerçek görüntü varsa açılır, fixture satırı metadata ile incelenir. Dilim desteği ve metrik. Sorunlu dilimden kaynak planına yeni veri/ölçüm dalı.
 - **Kabul** · Pul→somun 5 kayıt, 10 fiziksel grup, L065/L067 join, aynı seed bootstrap; tekrarlanan grup çift katkı; yalnız matristen aralık üretilmemesi. Sabit test fingerprint ve ölçüm.
+
+**G19 uygulama kaydı.** O24, L065 ve L067'yi aynı fingerprint, protokol ve hücre sırasıyla birleştirir. S13'te 100 kare, 10 grup ve pul→somun beş kayıt. Seed 17, Mulberry32 `S13/O24/group-bootstrap-v1`, 1.000 tam grup örneği. S13 accuracy %95 yüzdelik aralığı [.69,.90]. `o24-support-v1` görsel notu 20'nin altındaki fiziksel grup desteğini sınırlı işaretler. Neden kanıtlanana kadar `incelenecek`. Yeni çekim taslağı ayrı E11 dalı ve yeni ölçüm protokolü gereksinimi taşır.
 
 ### G20 · Canlı küçük CNN motoru ve Scenie entegrasyonu
 

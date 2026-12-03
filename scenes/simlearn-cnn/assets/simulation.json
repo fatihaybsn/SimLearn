@@ -906,6 +906,32 @@
         "protocol_fixture": "S10:/example_data/test_predictions_ref veya S13:/example_data/test_records",
         "digest_before_after": "trainable params, BN, optimizer, scheduler yoklama"
       }
+    },
+    {
+      "id": "O24",
+      "name": "Hata dilimini ve belirsizliği incele",
+      "mechanism_ids": [
+        "M24"
+      ],
+      "reads": [
+        "eval.test_rows",
+        "eval.matrix",
+        "eval.report"
+      ],
+      "writes": [
+        "eval.errors",
+        "eval.slices",
+        "eval.bootstrap"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Aktif matris hücresini örnekle ilişkilendir.",
+        "Metrik ve destek hesabını dilimde tekrarla.",
+        "Grup seviyesinde bootstrap isteğe bağlı."
+      ],
+      "guard": [
+        "Görsel kayıt bulunmazsa örnek adı, grup ve metadatayı göster."
+      ]
     }
   ],
   "connections": [

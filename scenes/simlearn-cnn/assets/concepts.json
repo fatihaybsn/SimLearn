@@ -326,6 +326,21 @@
         "technical.md#r23",
         "technical.md#r25"
       ]
+    },
+    {
+      "id": "C24",
+      "name": "Dilim ve hata analizi",
+      "description": "Kamera/ışık/grup desteği, yanlış örnek inceleme ve grup bootstrap.",
+      "scope_category": "A",
+      "depth_level": 2,
+      "stop_boundary": "İleri istatistiksel çıkarım.",
+      "technical_ref": "technical.md#metrics",
+      "source_refs": [
+        "technical.md#r04",
+        "technical.md#r06",
+        "technical.md#r23",
+        "technical.md#r29"
+      ]
     }
   ],
   "edges": [
@@ -384,6 +399,20 @@
       "target_id": "C06",
       "relation": "constrains",
       "description": "Artırma yalnızca parçalama sonrası train akışında."
+    },
+    {
+      "id": "CE038",
+      "source_id": "C23",
+      "target_id": "C24",
+      "relation": "data_flow",
+      "description": "Matris hücresi örnek kayıtlarına geri bağlanır."
+    },
+    {
+      "id": "CE039",
+      "source_id": "C24",
+      "target_id": "C02",
+      "relation": "feedback",
+      "description": "Yeni çalışmada eksik dilimler hedeflenir."
     }
   ]
 }

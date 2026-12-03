@@ -61,8 +61,15 @@ export function createMetricRun(getTestRows=()=>null){
       report:result.report,records:result.records,fingerprint:result.fingerprint,protocol_id:result.records[0].protocol_id,
       weight_version:result.records[0].weights_version});
   }
+  function cellPort(){
+    const snapshot=current();
+    if(view.config.experiment!=='frozen'||snapshot.state!=='Q08'||!view.result?.fingerprint)return null;
+    const {truth,predicted,ids,record}=metricProbe(frame());
+    return freeze({...snapshot,id:'eval.matrix',connection:'L067',truth,predicted,sampleIds:ids,
+      selectedSample:record?.sample_id??null,protocolId:view.result.records[0].protocol_id,fingerprint:view.result.fingerprint});
+  }
   fork(metricDefaults,'E01');
-  return freeze({frame,step,seek,select,follow,outputPort,
+  return freeze({frame,step,seek,select,follow,outputPort,cellPort,
     configure:values=>fork(values,'E11'),reset:()=>fork(active.config,'E15'),
     branches:()=>archive.map(({id,latest})=>({id,latest}))});
 }
