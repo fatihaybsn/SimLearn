@@ -202,6 +202,19 @@
         "technical.md#r11",
         "technical.md#r16"
       ]
+    },
+    {
+      "id": "C17",
+      "name": "Optimizer ve learning rate",
+      "description": "SGD, Momentum, Adam, AdamW, momentler, weight decay ve LR scheduler.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Yakınsama garantileri ve optimizer literatürü.",
+      "technical_ref": "technical.md#backprop",
+      "source_refs": [
+        "technical.md#r17",
+        "technical.md#r18"
+      ]
     }
   ],
   "edges": [

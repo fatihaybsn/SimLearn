@@ -739,6 +739,135 @@
       "assumptions": [
         "Örnekleme beklentisi gerçek çekim histogramıyla birlikte gösterilir."
       ]
+    },
+    {
+      "id": "S08",
+      "name": "Optimizer anları ve LR karşılaştırması",
+      "mode": "analytic",
+      "concept_ids": [
+        "C17"
+      ],
+      "mechanism_ids": [
+        "M17"
+      ],
+      "technical_ref": "technical.md#backprop",
+      "initial_conditions": {
+        "identical_initial_state": true,
+        "moments_at_start": 0
+      },
+      "example_data": {
+        "initial_weight": 1,
+        "gradient_sequence": [
+          0.4,
+          0.2
+        ],
+        "lr": 0.1,
+        "momentum": 0.9,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "epsilon": 1e-08,
+        "adamw_decay": 0.1,
+        "quadratic_lrs": [
+          0.1,
+          0.9,
+          2.1
+        ],
+        "steps": 3
+      },
+      "operations": [
+        "O17"
+      ],
+      "assumptions": [
+        "Sabit gradyan karşılaştırması model performans kıyası değildir."
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "En iyi checkpoint ve kilitli çıkarım",
+      "mode": "protocol_fixture",
+      "concept_ids": [
+        "C19",
+        "C22",
+        "C23",
+        "C25",
+        "C26"
+      ],
+      "mechanism_ids": [
+        "M19",
+        "M22",
+        "M23",
+        "M25",
+        "M26"
+      ],
+      "technical_ref": "technical.md#inference",
+      "initial_conditions": {
+        "test_lock": true,
+        "max_epochs_in_fixture": 5,
+        "selection_metric": "macro_f1",
+        "min_delta": 0.005,
+        "patience": 2
+      },
+      "example_data": {
+        "epoch_records": [
+          {
+            "epoch": 1,
+            "train_ce": 0.94,
+            "val_ce": 0.88,
+            "val_macro_f1": 0.62
+          },
+          {
+            "epoch": 2,
+            "train_ce": 0.71,
+            "val_ce": 0.71,
+            "val_macro_f1": 0.72
+          },
+          {
+            "epoch": 3,
+            "train_ce": 0.51,
+            "val_ce": 0.59,
+            "val_macro_f1": 0.78
+          },
+          {
+            "epoch": 4,
+            "train_ce": 0.38,
+            "val_ce": 0.63,
+            "val_macro_f1": 0.76
+          },
+          {
+            "epoch": 5,
+            "train_ce": 0.29,
+            "val_ce": 0.71,
+            "val_macro_f1": 0.75
+          }
+        ],
+        "bundle": {
+          "T": 1,
+          "reject_threshold": null,
+          "class_order": [
+            0,
+            1,
+            2
+          ],
+          "protocol_id": "parts-fixture-test-v1",
+          "weights_version": "fixture-epoch-3"
+        },
+        "test_predictions_ref": {
+          "scenario_id": "S13",
+          "path": "/example_data/test_records"
+        }
+      },
+      "operations": [
+        "O19",
+        "O26",
+        "O22",
+        "O23",
+        "O25"
+      ],
+      "assumptions": [
+        "Epoch ve test çıktıları ayrı sentetik fixture’lardır. Checkpoint nesnesi replay modunda fixture referansıdır."
+      ]
     }
   ]
 }

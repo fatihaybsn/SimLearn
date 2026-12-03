@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G10 tamamlandı. G11, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G11 tamamlandı. G12, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -82,6 +82,7 @@ flowchart LR
 | Pooling ve alıcı alan `(12.4,0,−21.9)` | Aktivasyon pencereleri kazanan, ortalama katkıları ve gradyan yönleriyle açılır. S06 konumları şeffaf katmanlar üzerinden ayrı bir giriş düzlemine izlenir. L031 ve L033 sağ koridordan nöron ve konvolüsyon bölgelerine bağlanır. |
 | Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(33.3,0,−14.7)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. L038 başlık logitlerini aynı sınıf sırasındaki O14 hacimlerine taşır. L039 ters geçiş bağlantısıdır. |
 | Geri yayılım `(11.4,0,19.2)` ve eğitim geri dönüşü | L039'dan gelen işaretli gradyan dense, GAP/Max, maske ve conv katkısı boyunca ters yönde akar. L043 gradyan yayınıdır. Optimizer commit yolu G11'de ağırlık deposuna ve sonraki forward'a açılır. |
+| Optimizer `(−7.3,0,20.5)` | L043 gradyanından θ, anlar, decay ve Δθ gözlenir. Commit sonrası L045 yeni ağırlığa döner. S07 yeniden forward ve CE aynı veriyle iki θ sürümünü gösterir. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
 
@@ -228,6 +229,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · SGD, Momentum, Adam, AdamW, bias correction, coupled L2/decoupled decay, parametre grupları, analitik atomik commit. Fixed-gradient ve kuadratik LR probu. Warm-up, cosine ve val plateau zaman birimi.
 - **3B, kontrol ve bağ** · w, g, m/v, düzeltilmiş an, decay, delta ve yeni w birlikte. LR/yöntem ayrı dal. Commit ağırlık deposundan O09'a L045 ve canlı O29 taslak portuna bağlanır.
 - **Kabul** · S08 tüm optimizer ve LR izleri, scheduler birimi, aynı commit reddi. S07 yeni ağırlıklar ve ikinci forward 1e−9, loss 1.613432646→1.041775708, iki iz seçilebilir.
+
+**G11 uygulama kaydı.** Optimizer taslağı önceki immutable θ ile L043 gradyan adresini bağlar. Tek commit yeni θ, optimizer anları ve adımı birlikte karşılar. Tekrar veya eski ağırlık reddedilir. S08 kaynak karşılaştırmaları sabit g ve kuadratik prob ile yürür. Linear warm-up/cosine birimi açık tutulur. Plateau `absolute-min-v1` S10 val CE kaydında mutlak min_delta, epoch başına bir ölçüm ve `bad > patience` kullanır. Prob varsayılanı patience 1, factor .5. Canlıdaki O29 ortak commit'i G12 açar.
 
 ### G12 · Mini-batch, düzenlileştirme ve transaction
 

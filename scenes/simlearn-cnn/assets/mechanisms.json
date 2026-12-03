@@ -1324,6 +1324,94 @@
         "V03",
         "V06"
       ]
+    },
+    {
+      "id": "M17",
+      "name": "Optimizer ve learning rate",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C17"
+      ],
+      "scenario_ids": [
+        "S07",
+        "S08",
+        "S09",
+        "S11",
+        "S14"
+      ],
+      "technical_ref": "technical.md#backprop",
+      "source_refs": [
+        "technical.md#r17",
+        "technical.md#r18"
+      ],
+      "inputs": [
+        "Parametre gradyanı",
+        "w/optimizer durumu",
+        "LR, decay ve schedule ayarı"
+      ],
+      "outputs": [
+        "Yeni ağırlık sürümü",
+        "optimizer tamponları, step ve LR izi"
+      ],
+      "parameters": {
+        "optimizers": [
+          "SGD",
+          "Momentum",
+          "Adam",
+          "AdamW"
+        ],
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "epsilon": 1e-08,
+        "main_lr": 0.001,
+        "max_active_lr": null
+      },
+      "formulas": {
+        "sgd": "θ←θ−ηg",
+        "momentum": "v←μv+g; θ←θ−ηv",
+        "adam": "m←β1 m+(1−β1)g; v←β2 v+(1−β2)g²; θ←θ−η(m/(1−β1^t))/(sqrt(v/(1−β2^t))+eps)",
+        "adamw": "θ←(1−ηλ)θ−η m_hat/(sqrt(v_hat)+eps)",
+        "cosine": "η_min+0.5(η_max−η_min)(1+cos(π·clamp(step,0,T)/T))"
+      },
+      "algorithm_steps": [
+        "Yöntem için önceki tamponu oku.",
+        "Momentum/Adam anlarını ve düzeltmeyi izle.",
+        "Decay’i seçilen parametre grubuna uygula.",
+        "Tüm parametre güncellemelerini tek commit ile yayımla.",
+        "Schedule etkinse sonraki uygun adım LR’sini yaz."
+      ],
+      "visual_steps": [
+        "w eski, g, m/v ve düzeltilmiş m/v, decay, delta, w yeni",
+        "Dört yöntemin ve üç LR’nin aynı başlangıç izi"
+      ],
+      "engine_only": [
+        "Adam coupled L2 seçilirse momentlerden önce g←g+λθ.",
+        "Warm-up: başlangıçtan hedef LR’ye L güncellemede doğrusal geçiş.",
+        "Plateau: val ölçüsünde patience dolduğunda LR×factor; alt sınırı uygula.",
+        "Step ve epoch scheduler birimleri karıştırılmaz."
+      ],
+      "intermediate_values": {
+        "S07": "K[0,0,0,0]: 1 → .9635898412",
+        "S08": "optimizer ve LR izleri /expected_results"
+      },
+      "state_changes": [
+        "gradients_ready → update_committed"
+      ],
+      "guards": [
+        "Aynı gradyan sürümünü ikinci kez commit etme.",
+        "Eval/test ve freeze parametrelerine update yok."
+      ],
+      "operation_ids": [
+        "O17",
+        "O29"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
     }
   ]
 }

@@ -9,6 +9,7 @@ import { attachBNPanel,bnPanelMarkup,bnReadout } from './bn-controls.js';
 import { attachBackbonePanel,backbonePanelMarkup,backboneReadout } from './backbone-controls.js';
 import { attachLossPanel,lossPanelMarkup,lossReadout } from './loss-controls.js';
 import { attachBackwardPanel,backwardPanelMarkup,backwardReadout } from './backward-controls.js';
+import { attachOptimizerPanel,optimizerPanelMarkup,optimizerReadout } from './optimizer-controls.js';
 
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
@@ -77,7 +78,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="pooling">Pooling ve alan</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="backbone">CNN topolojisi</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="loss">Karar ve kayıp</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="backward">Geri yayılım</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="backward">Geri yayılım</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="optimizer">Optimizer ve LR</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -107,6 +109,7 @@ export function attachControls(canvas, navigation, session, signal) {
     backbonePanelMarkup(),
     lossPanelMarkup(),
     backwardPanelMarkup(),
+    optimizerPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -151,6 +154,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderLoss=attachLossPanel(lossPanel,session,signal);
   const backwardPanel=find('.sl-backward');
   const renderBackward=attachBackwardPanel(backwardPanel,session,signal);
+  const optimizerPanel=find('.sl-optimizer');
+  const renderOptimizer=attachOptimizerPanel(optimizerPanel,session,signal);
   const windowPanel=form.closest('details');
   const preset = find('.sl-preset');
   const fields = Object.fromEntries(technicalKeys.map((key) => [key,form.elements.namedItem(key)]));
@@ -211,11 +216,14 @@ export function attachControls(canvas, navigation, session, signal) {
     const backbone=frame.mode==='backbone';
     const loss=frame.mode==='loss';
     const backward=frame.mode==='backward';
+    const optimizer=frame.mode==='optimizer';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
-      find('h1').textContent=intake?'Veri kökeni ve kalite':splitting?'Gruplu bölme ve sızıntı':rgb?'RGB giriş izi':neuron?'Nöron ve aktivasyon':pooling?'Pooling ve alıcı alan':bn?'BatchNorm ve running durum':backbone?'CNN topolojisi ve backbone':loss?'Karar ve kayıp':backward?'Geri yayılım':'Konvolüsyon';
+      find('h1').textContent={intake:'Veri kökeni ve kalite',split:'Gruplu bölme ve sızıntı',rgb:'RGB giriş izi',
+        neuron:'Nöron ve aktivasyon',pooling:'Pooling ve alıcı alan',bn:'BatchNorm ve running durum',backbone:'CNN topolojisi ve backbone',
+        loss:'Karar ve kayıp',backward:'Geri yayılım',optimizer:'Optimizer ve öğrenme oranı',convolution:'Konvolüsyon'}[frame.mode];
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -225,6 +233,7 @@ export function attachControls(canvas, navigation, session, signal) {
       backbonePanel.hidden=!backbone;
       lossPanel.hidden=!loss;
       backwardPanel.hidden=!backward;
+      optimizerPanel.hidden=!optimizer;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -251,6 +260,7 @@ export function attachControls(canvas, navigation, session, signal) {
     root.dataset.committed=intake?(snapshot.state==='Q08'?String(frame.data.product.accepted.length):'0'):
       splitting?(snapshot.state==='Q08'&&frame.result?.output?'1':'0'):
       rgb?(snapshot.state==='Q08'&&!frame.stale?String(frame.result.items.length):'0'):
+      optimizer&&frame.result?.next?(!frame.stale&&['commit','forward','loss','publish'].includes(snapshot.type)?'1':'0'):
       convolution?String(snapshot.committed):(snapshot.state==='Q08'&&!frame.stale?'1':'0');
     phase.textContent=snapshot.index+'/'+totalSteps;
     if (intake) {
@@ -332,6 +342,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderBackward(frame);
+      return;
+    }
+    if (optimizer) {
+      const readout=optimizerReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderOptimizer(frame);
       return;
     }
     caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +

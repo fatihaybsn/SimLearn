@@ -122,8 +122,16 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | Kaynak bağı | Çalışan bileşen ve kabul |
 |---|---|
 | C16/M16 · S07 · O16 · V03 | [Ters geçiş motoru](scenes/simlearn-cnn/engine/backward.js) tüm dLogits/dh/dZ/dK/db/dX/dW/dc tensörlerini üretir. [3B ters hat](scenes/simlearn-cnn/world/backward-view.js) dK[0,0,0,0] dört pencere katkısını, işareti ve dX scatter-add izini gösterir. |
-| L039–L044 · O16 | [Sürümlü ters dal](scenes/simlearn-cnn/state/backward-run.js) L039 ve L041 ortak forward sürümünü doğrular. O28 train cache BN ve Max yolunu açar. L043 gradyan tensörleri G11'e hazır. Canlı dropout bağlantısı ve batch penceresinde O17/O29 yayını G12 aşamasındadır. |
+| L039–L044 · O16 | [Sürümlü ters dal](scenes/simlearn-cnn/state/backward-run.js) L039 ve L041 ortak forward sürümünü doğrular. O28 train cache BN ve Max yolunu açar. L043 gradyan tensörleri G11 O17'ye bağlanır. Canlı dropout bağlantısı ve batch penceresinde O17/O29 yayını G12 aşamasındadır. |
 | E01/E03/E11/E13/E15 · V06 | [G10 testleri](tests/g10.test.mjs) merkezi farkı, padding ve max tie, residual/dropout yerel türevini, freeze/clip, eski sürümü ve yayın/inceleme ayrımını doğrular. |
+
+### G11 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C17/M17 · S08 · O17 | [Optimizer motoru](scenes/simlearn-cnn/engine/optimizer.js) SGD, Momentum, Adam, AdamW ve coupled/decoupled decay izini açar. İki S08 sabit gradyan adımı ve üç kuadratik LR yolu ZIP oracle'ıyla eşleşti. |
+| S07 · L043/L045/L046 · V03 | [Optimizer dalı](scenes/simlearn-cnn/state/optimizer-run.js) aynı O16 sürümünü tüketir. Q08'e giden commit K/b/W/c güncellemelerini L045'te atomik yayımlar. Aynı girdide loss 1.613432646→1.041775708, sınıf 0→1. L046 O29 ortak canlı commit'i G12'de açılır. |
+| OPTIMIZER/LEARNING_RATE/SCHEDULER/WEIGHT_DECAY · V06 · E01/E03/E11/E13/E15 | [3B optimizer sahnesi](scenes/simlearn-cnn/world/optimizer-view.js) eski/yeni θ, Δ, LR ve anları gösterir. S10 val CE ile sürümlü plateau probu ve warm-up/cosine birimi, eski sürüm ve duplicate [testlerde](tests/g11.test.mjs) doğrulanır. |
 
 ## Senaryolar ve dal sınırları
 

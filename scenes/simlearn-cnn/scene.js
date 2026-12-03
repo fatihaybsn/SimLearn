@@ -10,6 +10,7 @@ import { createBNRun } from './state/bn-run.js';
 import { createBackboneRun } from './state/backbone-run.js';
 import { createLossRun } from './state/loss-run.js';
 import { createBackwardRun } from './state/backward-run.js';
+import { createOptimizerRun } from './state/optimizer-run.js';
 import { decodeLocalRGB } from './state/local-rgb.js';
 import { RGBInputError } from './engine/rgb.js';
 import { registerSession, releaseSession } from './state/session.js';
@@ -25,6 +26,7 @@ import { buildBNView } from './world/bn-view.js';
 import { buildBackboneView } from './world/backbone-view.js';
 import { buildLossView } from './world/loss-view.js';
 import { buildBackwardView } from './world/backward-view.js';
+import { buildOptimizerView } from './world/optimizer-view.js';
 
 export const scene = new THREE.Scene();
 const design = makeDesign();
@@ -59,8 +61,11 @@ const lossRun=createLossRun(()=> {
 const loss=buildLossView(scene,design);
 const backwardRun=createBackwardRun(lossRun.gradientPort);
 const backward=buildBackwardView(scene,design);
-const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,backbone:backboneRun,loss:lossRun,backward:backwardRun};
-const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward};
+const optimizerRun=createOptimizerRun(backwardRun.outputPort);
+const optimizer=buildOptimizerView(scene,design);
+const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuron:neuronRun,pooling:poolRun,bn:bnRun,
+  backbone:backboneRun,loss:lossRun,backward:backwardRun,optimizer:optimizerRun};
+const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
 let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
 let elapsed = 0;
@@ -85,25 +90,9 @@ function refresh({ render = true } = {}) {
   if (mode==='intake') {
     view.visibleGroups=filteredGroups(frame.data);
     if (render) intake.paint(frame,view.visibleGroups);
-  } else if (mode==='split') {
-    if (render) split.paint(frame);
-  } else if (mode==='rgb') {
-    if (render) rgb.paint(frame);
-  } else if (mode==='neuron') {
-    if (render) neuron.paint(frame);
-  } else if (mode==='pooling') {
-    if (render) pooling.paint(frame);
-  } else if (mode==='bn') {
-    if (render) bn.paint(frame);
-  } else if (mode==='backbone') {
-    if (render) backbone.paint(frame);
-  } else if (mode==='loss') {
-    if (render) loss.paint(frame);
-  } else if (mode==='backward') {
-    if (render) backward.paint(frame);
   } else if (render) {
-    convolution.paint(frame);
-    convolution.detail(convNear);
+    activeWorld().paint(frame);
+    if (mode==='convolution') convolution.detail(convNear);
   }
   observer?.(view);
 }
@@ -127,7 +116,7 @@ const session = {
       activeWorld().animate(1);
     }
   },
-  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible) {
+  visibility(convVisible,intakeVisible,splitVisible,rgbVisible,neuronVisible,poolingVisible,bnVisible,backboneVisible,lossVisible,backwardVisible,optimizerVisible) {
     if (convVisible!==convNear) {
       convNear=convVisible;
       convolution.detail(convNear);
@@ -141,17 +130,10 @@ const session = {
     backbone.detailAt(backboneVisible);
     loss.detailAt(lossVisible);
     backward.detailAt(backwardVisible);
+    optimizer.detailAt(optimizerVisible);
   },
   targets() {
-    if (mode==='intake') return intake.targets();
-    if (mode==='split') return split.targets();
-    if (mode==='rgb') return rgb.targets();
-    if (mode==='neuron') return neuron.targets();
-    if (mode==='pooling') return pooling.targets();
-    if (mode==='bn') return bn.targets();
-    if (mode==='backbone') return backbone.targets();
-    if (mode==='loss') return loss.targets();
-    if (mode==='backward') return backward.targets();
+    if (mode!=='convolution') return activeWorld().targets();
     return convNear && frame.engine?convolution.hitTargets:[];
   },
   pickHit(hit) {
@@ -192,6 +174,7 @@ const session = {
     if (['rgb','split','intake','neuron'].includes(mode)) backbone.paint(backboneRun.frame());
     if (['rgb','split','intake','neuron','backbone','pooling'].includes(mode)) loss.paint(lossRun.frame());
     if (['rgb','split','intake','neuron','backbone','pooling','loss'].includes(mode)) backward.paint(backwardRun.frame());
+    if (mode!=='optimizer') optimizer.paint(optimizerRun.frame());
     if (mode==='convolution') bn.paint(bnRun.frame());
     if (mode==='convolution'||mode==='bn') neuron.paint(neuronRun.frame());
     if (mode==='convolution'||mode==='bn'||mode==='neuron') pooling.paint(poolRun.frame());
@@ -254,6 +237,12 @@ const session = {
   },
   configureBackward(config) {
     backwardRun.configure(config);
+    optimizer.paint(optimizerRun.frame());
+    elapsed=0;
+    refresh();
+  },
+  configureOptimizer(config) {
+    optimizerRun.configure(config);
     elapsed=0;
     refresh();
   },
@@ -292,6 +281,7 @@ bn.paint(bnRun.frame());
 backbone.paint(backboneRun.frame());
 loss.paint(lossRun.frame());
 backward.paint(backwardRun.frame());
+optimizer.paint(optimizerRun.frame());
 convolution.paint(convRun.frame());
 convolution.detail(false);
 
@@ -309,7 +299,8 @@ export function applyParams(values, change) {
 
 export function update(_time,dt) {
   if (!(dt>0) || mode==='convolution'&&!frame.engine || frame.historical || frame.stale || ['Q01','Q08'].includes(frame.snapshot.state)) return;
-  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90}[mode];
+  const interval={intake:0.62,convolution:0.23,split:0.85,rgb:0.98,neuron:frame.config.experiment==='conv'?0.54:0.92,
+    pooling:0.88,bn:0.88,backbone:1,loss:0.88,backward:0.90,optimizer:0.90}[mode];
   elapsed+=dt*rate;
   while (elapsed>=interval) {
     elapsed-=interval;
@@ -334,6 +325,7 @@ export function dispose() {
   backbone.dispose();
   loss.dispose();
   backward.dispose();
+  optimizer.dispose();
   rgbRun.dispose();
   imageFiles.clear();
   releaseSession(session);

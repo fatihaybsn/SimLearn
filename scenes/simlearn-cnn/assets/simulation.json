@@ -506,6 +506,45 @@
         "İz ve ağırlık sürümü aynı.",
         "Açık accumulation penceresinde gradyanı optimizer’a hazır işaretleme. Düşük hassasiyet seçilirse clipping öncesi grad unscale dahil edilir."
       ]
+    },
+    {
+      "id": "O17",
+      "name": "Optimizer adımını hesapla",
+      "mechanism_ids": [
+        "M17"
+      ],
+      "reads": [
+        "bwd.grads",
+        "weights.theta",
+        "weights.optimizer",
+        "weights.config",
+        "plan.groups",
+        "batch.active_window",
+        "selection.logs"
+      ],
+      "writes": [
+        "weights.pending",
+        "bwd.update_trace",
+        "bwd.lr_trace",
+        "weights.theta",
+        "weights.optimizer",
+        "weights.version"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Yöntem ve grup bazında güncelleme farkını üret.",
+        "Tüm yeni ağırlıkları ve buffer önerisini pending’ye koy.",
+        "Analitik S07/S08’de pending’yi atomik olarak yayımla."
+      ],
+      "guard": [
+        "Ana koşuda O29 commit eder.",
+        "Eval veya işlenmiş gradyan sürümü reddedilir."
+      ],
+      "write_scope": {
+        "weights.theta": "analytic_only",
+        "weights.optimizer": "analytic_only",
+        "weights.version": "analytic_only"
+      }
     }
   ],
   "connections": [
@@ -877,6 +916,24 @@
       "target_field": "batch.active_window",
       "condition": "train_window_complete",
       "description": "Optimizer güncellemesi için pencere hazır."
+    },
+    {
+      "id": "L045",
+      "from_operation": "O17",
+      "to_operation": "O09",
+      "source_field": "weights.theta",
+      "target_field": "weights.theta",
+      "condition": "micro_after_update",
+      "description": "Güncelleme sonrası aynı girdi ile yeni forward."
+    },
+    {
+      "id": "L046",
+      "from_operation": "O17",
+      "to_operation": "O29",
+      "source_field": "weights.pending",
+      "target_field": "weights.pending",
+      "condition": "live_train",
+      "description": "Yeni ağırlık ve optimizer buffer taslağı."
     }
   ],
   "visualization_requirements": [
@@ -1318,6 +1375,65 @@
       "affects_operation_ids": [
         "O11",
         "O28"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "OPTIMIZER",
+      "scope": "train",
+      "type": "enum",
+      "default": "AdamW",
+      "domain": [
+        "SGD",
+        "Momentum",
+        "Adam",
+        "AdamW"
+      ],
+      "affects_operation_ids": [
+        "O13",
+        "O17",
+        "O29"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "LEARNING_RATE",
+      "scope": "train group",
+      "type": "positive_float",
+      "default": 0.001,
+      "domain": "finite >0; S07=.1",
+      "affects_operation_ids": [
+        "O17",
+        "O29"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "WEIGHT_DECAY",
+      "scope": "train group",
+      "type": "nonnegative_float",
+      "default": 0.01,
+      "domain": "finite ≥0; yapısal bias ve BN hariç ana reçete",
+      "affects_operation_ids": [
+        "O17",
+        "O29"
+      ],
+      "mutability": "new_branch"
+    },
+    {
+      "id": "SCHEDULER",
+      "scope": "train",
+      "type": "enum",
+      "default": "none",
+      "domain": [
+        "none",
+        "linear_warmup",
+        "cosine",
+        "plateau"
+      ],
+      "affects_operation_ids": [
+        "O17",
+        "O19"
       ],
       "mutability": "new_branch"
     }
