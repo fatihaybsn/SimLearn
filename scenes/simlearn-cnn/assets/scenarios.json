@@ -693,6 +693,52 @@
       "assumptions": [
         "Aynı katmanın running değerleri train çıkışı sonrası eval için kullanılır."
       ]
+    },
+    {
+      "id": "S12",
+      "name": "Azınlık sınıfı katkısı ve örnekleme",
+      "mode": "analytic",
+      "concept_ids": [
+        "C04",
+        "C14",
+        "C15",
+        "C21"
+      ],
+      "mechanism_ids": [
+        "M14",
+        "M15",
+        "M21"
+      ],
+      "technical_ref": "technical.md#imbalance",
+      "initial_conditions": {
+        "split": "train",
+        "sampler_and_weighted_loss_compared_separately": true
+      },
+      "example_data": {
+        "class_counts": [
+          350,
+          210,
+          140
+        ],
+        "sample_targets": [
+          0,
+          2
+        ],
+        "unreduced_losses": [
+          0.3,
+          1.2
+        ],
+        "sampler_draws": 700,
+        "seed": 17
+      },
+      "operations": [
+        "O21",
+        "O15",
+        "O14"
+      ],
+      "assumptions": [
+        "Örnekleme beklentisi gerçek çekim histogramıyla birlikte gösterilir."
+      ]
     }
   ]
 }

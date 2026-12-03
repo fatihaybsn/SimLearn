@@ -177,6 +177,18 @@
         "technical.md#r19",
         "technical.md#r20"
       ]
+    },
+    {
+      "id": "C14",
+      "name": "Logit, softmax ve loss",
+      "description": "Stabil softmax/CE, hard ve soft hedef, reduction ve argmax.",
+      "scope_category": "A",
+      "depth_level": 3,
+      "stop_boundary": "Olasılık ve bilgi kuramı türetmeleri.",
+      "technical_ref": "technical.md#loss",
+      "source_refs": [
+        "technical.md#r11"
+      ]
     }
   ],
   "edges": [

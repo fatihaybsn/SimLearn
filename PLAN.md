@@ -1,6 +1,6 @@
 # SimLearn · CNN simülasyonu geliştirme planı
 
-03.12.2026 · Planlama ve G01–G08 tamamlandı. G09, `simlearn/remaining-stages` dalında sıradaki aşama.
+03.12.2026 · Planlama ve G01–G09 tamamlandı. G10, `simlearn/remaining-stages` dalında sıradaki aşama.
 
 ## 1. Sistem ve araştırma sözleşmesi
 
@@ -80,7 +80,7 @@ flowchart LR
 | Normalizasyon `(32,0,17)` | Girdi, normalize ve affine NCHW levhaları arası seçili hücre izi. Batch, running ve aday sütunları ilgili levhanın yanında. L027 konvolüsyondan gelir, L028 aktivasyona döner. |
 | CNN topolojisi `(−28.8,0,−28.4)` | O12 planı üç kanal hacmi, RF izi ve residual üst hattıyla okunur. L017 RGB ve L025 ağırlık hatları bağlı O28 dalında dolu görünür. Girdi şekli, θ, bağlar ve GAP yayın kimlikleri izde taşınır. |
 | Pooling ve alıcı alan `(12.4,0,−21.9)` | Aktivasyon pencereleri kazanan, ortalama katkıları ve gradyan yönleriyle açılır. S06 konumları şeffaf katmanlar üzerinden ayrı bir giriş düzlemine izlenir. L031 ve L033 sağ koridordan nöron ve konvolüsyon bölgelerine bağlanır. |
-| Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(34,0,−12)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. S07 başlığından CE bölgesine L038 çıkışı ayrılır. |
+| Nöron / aktivasyon / ağırlık `(37.9,0,1.5)`, karar ve kayıp `(33.3,0,−14.7)` | O07 çıktı satırlarında işaretli katkı hacimleri, O08 eğri ve kanal maskesi, O13 gerçek dağılım sütunları. L029 komşu konvolüsyondan gelir. L038 başlık logitlerini aynı sınıf sırasındaki O14 hacimlerine taşır. L039 ters geçiş bağlantısıdır. |
 | Eğitim geri dönüşü `(16,−6,12)` | Başlıktan çıkıp ters yönde katmanların altından ilerleyen gradyan hattı, katkıların birleştiği ağırlık konumlarına bağlanır. Optimizer commit yolu ağırlık/buffer deposuna ve sonraki forward'a yukarı döner. Mikro deneyler aynı teknik port geometrisini kullanır ve kendi snapshot'ını bağlar. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
@@ -210,6 +210,8 @@ Zaman, kamera veya saha holdout'u önce test tarafını ayırır. Kesik saat dil
 - **Hesap ve gözlem** · Hard/soft hedef, stabil logsumexp/softmax, argmax tie, per-row CE, pay/payda ve dlogit. None/sum/mean ve weighted hard mean. Geçersiz hedef, çift softmax ve ağırlık+smoothing guard. Etiketsiz karar alt yolu.
 - **3B, kontrol ve bağ** · Logit, olasılık ve hedef vektörü aynı sınıf adresinde. Örnek seçimiyle katkı ve batch reduction. Mikro S07 O07→O14 ve gradyan için L039.
 - **Kabul** · S07 öncesi p_y≈.199202647, L≈1.613432646, dlogit vektörü, sınıf 0, büyük logitte sonlu CE, eşit logitte küçük ID.
+
+**G09 uygulama kaydı.** O14 aynı L038 revizyonundan ham logit, stabil log-olasılık, karar, hedef ve loss üretir. Ağırlıklı hard mean paydası sınıf ağırlıklarının toplamıdır. `none` per-row loss ve birim üst gradyanlı satır türevi verir. S12, kaynak unreduced değerlerinden reduction alır. Etiketsiz dal karar yayımlar. L039 yalnız etiketli train dalı Q08'de açıktır. Vektör büyüklükleri görselde yuvarlanır, motor Float64 değerleri korur.
 
 ### G10 · Ters geçiş ve katkıların toplanması
 

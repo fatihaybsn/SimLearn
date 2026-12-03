@@ -15,12 +15,13 @@ Güncelleme · 03.12.2026
 | Tamamlandı | G06 | O10 max, average, GAP, yerel geri dağıtım ve O12 alıcı alan hesabı. S04/S06/S07, motor, CLI ve tarayıcı kabulleri geçti. |
 | Tamamlandı | G07 | O11 train/eval, GroupNorm, ayrı running adayı, 3B sahne ve L027→L028. Motor, CLI ve Chromium etkileşim kabulü geçti. |
 | Tamamlandı | G08 | S06 O12 topoloji, O28 backbone, sürümlü O27/O13 ve GAP/cache. Motor, CLI ve Chromium etkileşim kabulü geçti. |
-| Sırada | G09 | O14 stabil CE, reduction ve S07 L038/L039. |
-| Başlanmadı | G10–G21 | G09 kabulünden sonra bağımlılık sırasıyla ilerle. |
+| Tamamlandı | G09 | O14 stabil CE, reduction, etiketsiz karar ve sürümlü S07 L038/L039. Motor, CLI ve Chromium etkileşim kabulü geçti. |
+| Sırada | G10 | O16 ters geçiş ve gradyan katkısı. G07–G09 bağımlılıkları hazır. |
+| Başlanmadı | G11–G21 | G10 kabulünden sonra bağımlılık sırasıyla ilerle. |
 | Engelli | G22 | G20 geliştirmesi ve AÇ01 onaylı gerçek parça görüntüleri, etiket, metadata ve bağımsız gruplar gerekir. |
 | Engelli | G23 | G21 ile G22, AÇ01 gerçek hedef veri ve AÇ02 resmi IMAGENET1K_V1 ağırlığı gerekir. |
 
-[SimLearn · CNN topolojisi](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=backbone), BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
+[SimLearn · Karar ve kayıp](http://127.0.0.1:3471/?scene=simlearn-cnn&mode=loss), CNN topolojisi, BatchNorm, pooling, nöron, aktivasyon, RGB giriş izi, gruplu bölme, veri kökeni ve konvolüsyon aynı Scenie sahnesindedir. Proje dizininden `npm start` ile açılır.
 
 ## Kararlar
 
@@ -110,9 +111,17 @@ Güncelleme · 03.12.2026
 - **Görsel kanıt** · [1366×768 topoloji](tests/evidence/g08-topoloji.png), [residual](tests/evidence/g08-residual.png), [1920×1080 ileri geçiş](tests/evidence/g08-forward.png) ve [genel](tests/evidence/g08-genel.png). Debian Chromium / SwiftShader 120 karede 1366×768 yakın 5,6 FPS (p95 338,7 ms), genel 11,4 FPS (p95 157,4 ms), 1920×1080 yakın 2,7 FPS (p95 645,2 ms). Bulut ortamında donanım hızlandırmalı hedef doğrulanamadı.
 - **Aşama sınırı** · L034 için GAP ve L040 için eğitim cache'i bağlı sürümü taşır. G08 analitik O07 başlığı GAP'i okur, G12 O18/O29 eğitim akışı daha sonra bağlanır. S09/S11 canlı girdileri AÇ01/AÇ02 kapsamındadır.
 
+### G09 · Uygulama ve kabul kanıtı
+
+- **Motor** · `npm test` 66/66. C14/M14/O14 S07 ZIP oracle'ı, p_y=.199202646965, CE=1.613432645943, sınıf 0 ve [.437826464913,−.800797353035,.362970888122]. Hard/soft/weighted CE için merkezi fark, none/sum/mean, max-shift, underflow altında CE=2.000, eşit sınıfta ID 0, etiketsiz karar ve yanlış şekil/hedef/softmax türü guard'ı sınandı. S12 kaynak unreduced [.3,1.2] ile weighted .942857142857 ve ölçekler [2/7,5/7].
+- **Scenie ve bağlantı** · `npm run validate -- scenes/simlearn-cnn` ve dört sahnelik `npm run validate` geçti. L038 yayımlanan O07 logitlerini tüketir. G08 S02 forward başlığı yetkili hedef sunmadığında etiketsiz karar doğrulandı. Q08 L039 yalnız etiketli train dalında, O07 ağırlık ve snapshot kimliğine bağlı yayımlanır. Sürüm değişikliği ve tekrar komutu denetlendi.
+- **Tarayıcı** · Chromium 156 / Playwright V03/V06 ve E01/E03/E11/E13/E15. Normal giriş, tek adım, 3B raycast ile sınıf seçimi, soft hedef ve ağırlık guard'ı, büyük logit tie, S12 reduction, 4× oynatma, duraklatma, geçmiş/kamera ve bağlı O07 reseti denetlendi. [1366×768 S07 gradyanı](tests/evidence/g09-gradyan.png), [S12 reduction](tests/evidence/g09-reduction.png), [genel](tests/evidence/g09-genel.png) ve [1920×1080 L038/L039](tests/evidence/g09-port.png).
+- **Kare örneklemesi** · Debian Chromium / SwiftShader, 120 kare ile 1366×768 yakın 5,6 FPS (p95 392,6 ms), genel 6,4 FPS (p95 393,7 ms). Eşzamanlı tarayıcı kontrolleri sırasında 1920×1080 yakın ölçümü 1,6 FPS (p95 1.216,8 ms). Bulut ortamında GPU aygıtı yoktu. Donanım hızlandırmalı performans hedefi açık.
+- **Aşama sınırı** · L039 ters geçiş girdisidir. O16 G10, optimizer ve güncel ağırlıkla ikinci ileri geçiş G11, canlı kabul G22/G23 aşamalarındadır.
+
 ### Devam noktası
 
-- `simlearn/remaining-stages` dalında sıradaki aşama G09. O14 logsumexp/softmax, hard/soft hedef, reduction ve dlogit'i kaynak S07 ile doğrula. O07 yayımlanan logitleri L038 üzerinden bağla ve L039 cache çıkışını G10'a hazırla.
+- `simlearn/remaining-stages` dalında sıradaki aşama G10. O16'ya L039 train dlogits, L041 affine izi ve uygun L040 cache bağla. S07 dW/dc/dh/dZ/dK/db/dX, 3B ters yön/katkı izi, freeze ve sürüm guard'ını tamamla. O17 optimizer G11'de açılır.
 
 ## Açık konular
 

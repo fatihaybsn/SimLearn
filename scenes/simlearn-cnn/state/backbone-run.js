@@ -116,7 +116,13 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
       recipe_id:result.rgb.recipe_id,split_version:result.rgb.split_version});
   }
   fork(backboneDefaults,'E01');
-  return freeze({frame,step,seek,select,follow,outputPort,
+  function logitsPort() {
+    const port=outputPort();
+    if (port?.id!=='fwd.gap') return null;
+    return freeze({...port,id:'fwd.logits',op_id:'O07',shape:freeze([port.head.length,port.plan.dense.output]),
+      values:freeze(port.head.flatMap(row=>row.logits))});
+  }
+  return freeze({frame,step,seek,select,follow,outputPort,logitsPort,
     branches:()=>branches.map(({id,latest})=>({id,latest})),configure:values=>fork(values,'E11'),reset:()=>fork(active.config,'E15')});
 }
 

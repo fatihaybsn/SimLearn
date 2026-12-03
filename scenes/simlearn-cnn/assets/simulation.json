@@ -438,6 +438,39 @@
         "O08",
         "O10"
       ]
+    },
+    {
+      "id": "O14",
+      "name": "Stabil CE, olasılık ve logit gradyanı",
+      "mechanism_ids": [
+        "M14",
+        "M21"
+      ],
+      "reads": [
+        "fwd.logits",
+        "fwd.targets",
+        "batch.targets",
+        "loss.weighted_policy"
+      ],
+      "writes": [
+        "loss.probabilities",
+        "loss.sample_loss",
+        "loss.num_denom",
+        "loss.dlogits",
+        "loss.predictions"
+      ],
+      "schedule": "per_invocation",
+      "steps": [
+        "Hedef politikasından hard/soft hedef seç.",
+        "Stabil loss ve reduction notunu yay.",
+        "Train ise önceki forward sürümüne bağlı dlogit üret."
+      ],
+      "guard": [
+        "Canlı inference tek karede label gönderilmediğinde yalnız karar alanları istenir; test metriği etiketle ayrı eşleştirilir."
+      ],
+      "variant_inputs": {
+        "S12": "İzlenebilir CE reduction paneli, örnek unreduced loss’larını ve hard targetları doğrudan kullanır; olasılık/logit beklenmez."
+      }
     }
   ],
   "connections": [
@@ -764,6 +797,24 @@
       "target_field": "fwd.bn_pending",
       "condition": "live_train",
       "description": "Forward running stat durumunu aynı transaction’a bağla."
+    },
+    {
+      "id": "L037",
+      "from_operation": "O27",
+      "to_operation": "O14",
+      "source_field": "batch.targets",
+      "target_field": "batch.targets",
+      "condition": "when_labeled_loss_requested",
+      "description": "Varsayılan hard target ile CE."
+    },
+    {
+      "id": "L039",
+      "from_operation": "O14",
+      "to_operation": "O16",
+      "source_field": "loss.dlogits",
+      "target_field": "loss.dlogits",
+      "condition": "train",
+      "description": "Aynı forward version için zincir başlangıcı."
     }
   ],
   "visualization_requirements": [
@@ -829,6 +880,20 @@
       "requirement": "Orijinal görüntü, grup, etiket/review kararı, split, augment ve tensör aynı sample_id yolunda seçilebilir. Bir splitteki örnekler ve çakışan bileşenler renk yanında metin veya desenle de kodlanır.",
       "technical_ref": "technical.md#contract",
       "acceptance": "S01 kopya bağlantısı iki grubu karşı bölmelerde tutmaya çalışırsa akış durur; S02 RGB ve shape izleri seçilebilir."
+    },
+    {
+      "id": "V03",
+      "mechanism_ids": [
+        "M14",
+        "M15",
+        "M16",
+        "M17",
+        "M18",
+        "M21"
+      ],
+      "requirement": "Aynı örneğin forward, CE, backward ve commit zaman çizgisi. Negatif ve pozitif gradyan işareti ile büyüklüğü, katkıların toplandığı yer ve eski/yeni ağırlık sürümleri. Mikro örnekte aynı input ile adım sonrası gerçek yeniden hesap.",
+      "technical_ref": "technical.md#contract",
+      "acceptance": "S07 loss yaklaşık 1.613432646 → 1.041775708; ağırlık önce/sonra ve iki forward sürümü erişilebilir."
     }
   ],
   "events": [

@@ -7,6 +7,7 @@ import { attachNeuronPanel,neuronPanelMarkup,neuronReadout } from './neuron-cont
 import { attachPoolingPanel,poolingPanelMarkup,poolingReadout } from './pooling-controls.js';
 import { attachBNPanel,bnPanelMarkup,bnReadout } from './bn-controls.js';
 import { attachBackbonePanel,backbonePanelMarkup,backboneReadout } from './backbone-controls.js';
+import { attachLossPanel,lossPanelMarkup,lossReadout } from './loss-controls.js';
 
 export function attachControls(canvas, navigation, session, signal) {
   const root = document.createElement('section');
@@ -73,7 +74,8 @@ export function attachControls(canvas, navigation, session, signal) {
     '<button class="sl-controls-button" type="button" data-mode-button="bn">BatchNorm</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="neuron">Nöron ve aktivasyon</button>',
     '<button class="sl-controls-button" type="button" data-mode-button="pooling">Pooling ve alan</button>',
-    '<button class="sl-controls-button" type="button" data-mode-button="backbone">CNN topolojisi</button></div></header>',
+    '<button class="sl-controls-button" type="button" data-mode-button="backbone">CNN topolojisi</button>',
+    '<button class="sl-controls-button" type="button" data-mode-button="loss">Karar ve kayıp</button></div></header>',
     '<details class="sl-window"><summary>Pencere ayarları</summary><form class="sl-parameters">',
     '<label>Deney<select class="sl-select sl-preset" name="preset">',
     ...Object.entries(presetNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>'),
@@ -101,6 +103,7 @@ export function attachControls(canvas, navigation, session, signal) {
     poolingPanelMarkup(),
     bnPanelMarkup(),
     backbonePanelMarkup(),
+    lossPanelMarkup(),
     '<div class="sl-deck">',
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
@@ -141,6 +144,8 @@ export function attachControls(canvas, navigation, session, signal) {
   const renderBN=attachBNPanel(bnPanel,session,signal);
   const backbonePanel=find('.sl-backbone');
   const renderBackbone=attachBackbonePanel(backbonePanel,session,signal);
+  const lossPanel=find('.sl-loss');
+  const renderLoss=attachLossPanel(lossPanel,session,signal);
   const windowPanel=form.closest('details');
   const preset = find('.sl-preset');
   const fields = Object.fromEntries(technicalKeys.map((key) => [key,form.elements.namedItem(key)]));
@@ -199,11 +204,12 @@ export function attachControls(canvas, navigation, session, signal) {
     const pooling=frame.mode==='pooling';
     const bn=frame.mode==='bn';
     const backbone=frame.mode==='backbone';
+    const loss=frame.mode==='loss';
     const convolution=frame.mode==='convolution';
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
-      find('h1').textContent=intake?'Veri kökeni ve kalite':splitting?'Gruplu bölme ve sızıntı':rgb?'RGB giriş izi':neuron?'Nöron ve aktivasyon':pooling?'Pooling ve alıcı alan':bn?'BatchNorm ve running durum':backbone?'CNN topolojisi ve backbone':'Konvolüsyon';
+      find('h1').textContent=intake?'Veri kökeni ve kalite':splitting?'Gruplu bölme ve sızıntı':rgb?'RGB giriş izi':neuron?'Nöron ve aktivasyon':pooling?'Pooling ve alıcı alan':bn?'BatchNorm ve running durum':backbone?'CNN topolojisi ve backbone':loss?'Karar ve kayıp':'Konvolüsyon';
       intakePanel.hidden=!intake;
       splitPanel.hidden=!splitting;
       rgbPanel.hidden=!rgb;
@@ -211,6 +217,7 @@ export function attachControls(canvas, navigation, session, signal) {
       poolingPanel.hidden=!pooling;
       bnPanel.hidden=!bn;
       backbonePanel.hidden=!backbone;
+      lossPanel.hidden=!loss;
       windowPanel.hidden=!convolution;
       if (windowPanel.hidden) windowPanel.open=false;
       for (const button of root.querySelectorAll('[data-mode-button]')) {
@@ -300,6 +307,15 @@ export function attachControls(canvas, navigation, session, signal) {
       meta.dataset.fault=String(readout.fault);
       meta.textContent=readout.meta;
       renderBackbone(frame);
+      return;
+    }
+    if (loss) {
+      const readout=lossReadout(frame);
+      caption.textContent=readout.caption;
+      formula.textContent=readout.text;
+      meta.dataset.fault=String(readout.fault);
+      meta.textContent=readout.meta;
+      renderLoss(frame);
       return;
     }
     caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +

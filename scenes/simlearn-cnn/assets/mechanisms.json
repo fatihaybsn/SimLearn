@@ -1170,6 +1170,85 @@
         "V02",
         "V06"
       ]
+    },
+    {
+      "id": "M14",
+      "name": "Logit, softmax ve loss",
+      "scope_category": "A",
+      "depth_level": 3,
+      "concept_ids": [
+        "C14"
+      ],
+      "scenario_ids": [
+        "S07",
+        "S09",
+        "S11",
+        "S12"
+      ],
+      "technical_ref": "technical.md#loss",
+      "source_refs": [
+        "technical.md#r11"
+      ],
+      "inputs": [
+        "Z logits [N,K]",
+        "hard/soft hedef",
+        "class weights ve reduction"
+      ],
+      "outputs": [
+        "Olasılık, tahmin ve örnek loss",
+        "batch loss payı ve paydası",
+        "logit gradyanı"
+      ],
+      "parameters": {
+        "tie_break": "lowest_class_id",
+        "reduction": [
+          "unweighted_mean",
+          "weighted_hard_target_mean",
+          "sum",
+          "none"
+        ]
+      },
+      "formulas": {
+        "stable_softmax": "m=max(z); exp(z−m)/Σ exp(z−m)",
+        "hard_ce": "logsumexp(z)−z[y]",
+        "soft_ce": "−Σ t_k log p_k",
+        "weighted_mean": "Σ w_y L_i/Σ w_y",
+        "dlogits": "(p−t)·sample_reduction_factor"
+      },
+      "algorithm_steps": [
+        "Logit ve hedefi hizala.",
+        "Stabil logsumexp ile kaybı hesapla.",
+        "Olasılık ve argmax çıkar.",
+        "İstenen reduction pay ve paydasını kaydet."
+      ],
+      "visual_steps": [
+        "Logit → olasılık → gerçek sınıf CE",
+        "Hard ve smoothing hedef vektörü",
+        "Loss ve argmax doğruluğunun farklı sinyali"
+      ],
+      "engine_only": [
+        "Kayıp için softmaxı yeniden logits gibi kullanma.",
+        "Sum gradient ölçeği 1; unweighted mean 1/N; weighted hard mean w_y/Σw_y.",
+        "Soft-target satırları negatif olamaz ve toplamı 1 olmalıdır."
+      ],
+      "intermediate_values": {
+        "S07": "logit [.45,−.3375,.2625] → p_y≈.199203 → L≈1.613433",
+        "S12": "weighted mean ≈.942857"
+      },
+      "state_changes": [
+        "logits_ready → loss_ready"
+      ],
+      "guards": [
+        "K ve sınıf sırası sabit.",
+        "Ürün bu reçetede class weights ve smoothing’i birleştirmez."
+      ],
+      "operation_ids": [
+        "O14"
+      ],
+      "visualization_ids": [
+        "V03",
+        "V06"
+      ]
     }
   ]
 }

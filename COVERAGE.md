@@ -109,6 +109,14 @@ Her satır bir kavramı, ilişkili mekanizmayı, derinliği, kaynak referansın�
 | O28 · L017/L025–L028/L031/L034/L040/L047 | [Yürütme ve dal](scenes/simlearn-cnn/state/backbone-run.js) O27 NCHW/örnek adresi ile O13 θ sürümünü bağlar. Conv/BN/ReLU/Max/GAP cache, 64→3 başlık, immutable train adayı ve eval okuma ayrımı. Yanlış ağırlık düzeni veya çözünürlük, eksik port ve test girdisi Q01. |
 | V02/V06 · E01/E03/E11/E13/E15 | [3B katman hacimleri](scenes/simlearn-cnn/world/backbone-view.js) kanal, NCHW hücresi, RF desteği, residual köprü, maliyet ve gerçek tensör revizyonunu açar. [Testler](tests/g08.test.mjs) ZIP oracle'ı, bağımsız merkez-tap ileri geçişi ve salt okunur seçimi kapsar. |
 
+### G09 · Uygulama izi
+
+| Kaynak bağı | Çalışan bileşen ve kabul |
+|---|---|
+| C14/M14 · S07 · O14 · L038 · V03 | [Stabil CE](scenes/simlearn-cnn/engine/cross-entropy.js) ve [3B logit/hedef/olasılık sahnesi](scenes/simlearn-cnn/world/loss-view.js). S07 p_y=.199202646965, CE=1.613432645943, sınıf 0 ve kaynak dlogits. Büyük logit, underflow, düşük-ID tie, hard/soft hedef ve yanlış giriş türü sınandı. |
+| S12 · O14 reduction | S12 iki unreduced kayıp ve kaynak sınıf adetleriyle .942857142857, pay/payda ve satır ölçekleri üretildi. Dengesizlik örnekleyicisi ve focal kayıp G13 kapsamındadır. |
+| L037/L038/L039 · V06 · E01/E03/E11/E13/E15 | [Kayıp dalı](scenes/simlearn-cnn/state/loss-run.js) yayımlanan O07 ve varsa yetkili hedefi tüketir. Eval ve etiketsiz dal dlogits yayımlamaz. Q08 train çıkışı O07 sürümüne bağlıdır. [G09 testleri](tests/g09.test.mjs) sonlu fark, eski sürüm, S02 etiketsiz O28 kararı ve geçmişi denetler. |
+
 ## Senaryolar ve dal sınırları
 
 S09 ve S11 zorunlu senaryo sözleşmeleridir. Canlı kabul girdiye bağlıdır. O işlem sırası, tekrar eden adım konumları ve JSON pointer eşlemeleri kaynak dizisinden alınır.

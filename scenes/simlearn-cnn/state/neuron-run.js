@@ -182,7 +182,8 @@ export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null
     if (snapshot.state!=='Q08'||stale()) return null;
     const address={snapshot_id:snapshot.snapshot_id,scenario_id:snapshot.scenario_id,source_snapshot_id:snapshot.source_snapshot_id};
     if (config.experiment==='init') return freeze({...address,op_id:'O13',weight_version:result.weights.version,weights:result.weights});
-    if (config.experiment==='head') return freeze({...address,op_id:'O07',weight_version:result.dense.weightVersion,
+    if (config.experiment==='head') return freeze({...address,id:'fwd.logits',op_id:'O07',weight_version:result.dense.weightVersion,
+      shape:freeze([1,result.dense.logits.length]),values:result.dense.logits,targets:freeze([S07.example_data.target]),
       logits:result.dense.logits,affine_trace:result.dense});
     if (result.map) return freeze({...address,op_id:'O08',id:'fwd.activation',connection:connections.L031.id,
       tensor_revision:snapshot.snapshot_id,source_tensor_revision:result.port.tensor_revision,
