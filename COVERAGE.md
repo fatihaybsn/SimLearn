@@ -517,3 +517,15 @@ Explore ve genel görünümdeki 3B işaretler aynı sahnenin 21 bölümüne eri�
 | V06 · Ortak sahne | Genel görünümde 21 bölüm etiketi, yakında etkin istasyon ayrıntısı. Kamera, geçmiş, hız ve teknik parametre ayrı komutlar. | Farklı donanımlarda kare hızı ölçümü açık. |
 
 Arşiv eşitliği ve ilişkilerin arayüze erişimi [kaynak ve denetim testleri](tests/final-audit.test.mjs) ile programa bağlıdır. Görünüm ve normal giriş denetimi [Chromium testi](tests/browser/system.mjs) üzerinden tekrar çalıştırılabilir.
+
+## Bölümler arasında süreç sürekliliği
+
+| Kaynak bağı | 3B görünüm ve durum | Kabul |
+|---|---|---|
+| S01 · O03/O04/O15 · L004/L005/L007/L016 · V01/V06 | Köken → fiziksel grup split’i → train planı → yerel RGB kapısı. | Aynı manifestten üretilen plan izlenir. Analitik kotada yerel kare kapısı kapalı kalır. |
+| S02/S06 · O05/O27/O28/O07/O14 · L017/L027/L028/L031/L038 · V02/V06 | NCHW arayüzü ve aynı örnek kimliği. Katman adımında önceki ve sonraki tensör yüzeyleri, gerçek filtre çarpımı ve MaxPool kazananı. | Her katmanın girdisi öncekinin aynı tensör nesnesi. BN → ReLU → pooling sırası, üç blok, GAP, logit, etiketsiz karar ve kaynak geçersizliği sınanır. |
+| S07 · L029/L031/L033/L038/L039/L043/L045 · V03/V06 | Konvolüsyon → ReLU → GAP → logit → CE → backward → optimizer → yeni ileri geçiş. | Geri geçiş aynı aktivasyon/GAP cache’ini okur. Yeni θ ile aynı girdide CE 1,6134 → 1,0418. |
+| S10/S13 · L058/L061–L065/L067 · V04/V05 | Epoch seçimi → protokol dondurma → kilitli test → matris hücresi → aynı raporun hata kayıtları. | E07/E08 olmadan sonraki aktarım kapalıdır. Metrik ve hata dilimi aynı test parmak izine bağlanır. |
+| S11/S14 ve alternatif incelemeler | ResNet18, canlı CPU, bağımsız resume ve kalibrasyon kendi girişlerinden açılır. | Saha kıyası için G22/G23 koşulları sürer. |
+
+[Kaynak ve durum testleri](tests/flow.test.mjs) · [Tarayıcı akış testi](tests/browser/flow.mjs)

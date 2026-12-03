@@ -76,7 +76,7 @@ export function neuronPanelMarkup() {
   return '<details class="sl-window sl-intake sl-neuron" hidden><summary>Nöron ve başlatma ayarları</summary><div class="sl-intake-body">'+
     '<form class="sl-neuron-form sl-split-form"><div class="sl-select-grid">'+
     '<label>Deney<select class="sl-select" name="experiment">'+list(experiments)+'</select></label>'+
-    '<label>Başlık girdisi<select class="sl-select" name="headSource"><option value="fixture">S07 referans hesabı</option><option value="pool">O10 · Yayımlanan S07 GAP</option></select></label>'+
+    '<label>Başlık girdisi<select class="sl-select" name="headSource"><option value="fixture">S07 referans hesabı</option><option value="pool">O10 · Yayımlanan S07 GAP probu</option><option value="flow">O10 · Eğitim rotasının S07 GAP çıktısı</option></select></label>'+
     '<label>Aktivasyon<select class="sl-select" name="kind">'+list(kinds)+'</select></label>'+
     '<label>z kaynağı<select class="sl-select" name="sample"><option value="affine">Nöron çıkışı</option><option value="custom">Bağımsız z</option></select></label>'+
     '<label>z<input type="number" name="z" step="any" required></label>'+

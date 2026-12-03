@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { defaults, technicalKeys } from './state/contract.js';
 import { createWindowRun } from './state/window-run.js';
 import { createIntakeRun } from './state/intake-run.js';
-import { createSplitRun } from './state/split-run.js';
-import { createRGBRun, eligible } from './state/rgb-run.js';
-import { createNeuronRun } from './state/neuron-run.js';
-import { createPoolingRun } from './state/pooling-run.js';
+import { splitDefaults, createSplitRun } from './state/split-run.js';
+import { rgbDefaults, createRGBRun, eligible, pixelEvidence } from './state/rgb-run.js';
+import { neuronDefaults, createNeuronRun, microConvolution } from './state/neuron-run.js';
+import { poolingDefaults, createPoolingRun } from './state/pooling-run.js';
 import { createBNRun } from './state/bn-run.js';
-import { createBackboneRun } from './state/backbone-run.js';
-import { createLossRun } from './state/loss-run.js';
-import { createBackwardRun } from './state/backward-run.js';
-import { createOptimizerRun } from './state/optimizer-run.js';
-import { createTrainingRun } from './state/training-run.js';
+import { backboneDefaults, createBackboneRun } from './state/backbone-run.js';
+import { lossDefaults, createLossRun } from './state/loss-run.js';
+import { backwardDefaults, createBackwardRun } from './state/backward-run.js';
+import { optimizerDefaults, createOptimizerRun } from './state/optimizer-run.js';
+import { trainingDefaults, createTrainingRun } from './state/training-run.js';
 import { createImbalanceRun } from './state/imbalance-run.js';
 import { createLiveRun,verifyTransferWeights } from './state/live-run.js';
 import { createTransferRun } from './state/transfer-run.js';
@@ -36,7 +36,8 @@ import { RGBInputError } from './engine/rgb.js';
 import { registerSession, releaseSession } from './state/session.js';
 import { makeDesign } from './world/design.js';
 import { buildLayout } from './world/layout.js';
-import { buildOverviewLabels } from './world/navigation.js';
+import { buildOverviewLabels, stationGroup, stationOffset } from './world/navigation.js';
+import { flows, flowIdentity } from './state/flow.js';
 import { buildCorrelationView } from './world/correlation-view.js';
 import { buildIntakeView } from './world/intake-view.js';
 import { buildSplitView } from './world/split-view.js';
@@ -56,67 +57,72 @@ import { buildValidationView } from './world/validation-view.js';
 export const scene = new THREE.Scene();
 const design = makeDesign();
 const { stage } = buildLayout(scene, design);
+stage.position.set(...stationOffset('convolution'));
 const overviewLabels=buildOverviewLabels(scene);
 const convolution = buildCorrelationView(stage, design);
-const intake = buildIntakeView(scene,design);
+const intake = buildIntakeView(stationGroup(scene,'intake'),design);
 const convRun = createWindowRun();
+const microConv=createWindowRun({microEngine:microConvolution()});
+const microActivation=createNeuronRun(microConv.outputPort,undefined,undefined,undefined,'S07-ACT');
+const microPool=createPoolingRun(microActivation.activationPort,'S07-POOL');
+const variants={microConv,microActivation,microPool};
 const intakeRun = createIntakeRun();
-const split = buildSplitView(scene,design);
+const split = buildSplitView(stationGroup(scene,'split'),design);
 const splitRun = createSplitRun(intakeRun.outputPort);
 const imbalanceRun=createImbalanceRun(splitRun.outputPort);
 const lifetime = new AbortController();
 const imageFiles=new Map();
 const imageFile=(snapshot,name)=>imageFiles.get(snapshot?.split('/')[0])?.get(name)??null;
-const rgb=buildRGBView(scene,design);
+const rgb=buildRGBView(stationGroup(scene,'rgb'),design);
 const rgbRun=createRGBRun(splitRun.outputPort,(split,ref)=>{
   const file=imageFile(split.source_snapshot_id,ref.rgb_source_id);
   if (!file) throw new RGBInputError(ref.sample_id+' · Kaynak kare dosyası bağlı değil.');
   return decodeLocalRGB(file,ref);
 },()=>trainingRun.batchPort());
 const bnRun=createBNRun(convRun.outputPort);
-const neuronRun=createNeuronRun(convRun.outputPort,bnRun.outputPort,()=>poolRun.outputPort());
+const neuronRun=createNeuronRun(convRun.outputPort,bnRun.outputPort,()=>poolRun.outputPort(),microPool.outputPort);
 const poolRun=createPoolingRun(neuronRun.activationPort);
-const neuron=buildNeuronView(scene,design);
-const pooling=buildPoolingView(scene,design);
-const bn=buildBNView(scene,design);
+const neuron=buildNeuronView(stationGroup(scene,'neuron'),design);
+const pooling=buildPoolingView(stationGroup(scene,'pooling'),design);
+const bn=buildBNView(stationGroup(scene,'bn'),design);
 const backboneRun=createBackboneRun(rgbRun.outputPort,neuronRun.outputPort);
-const backbone=buildBackboneView(scene,design);
+const backbone=buildBackboneView(stationGroup(scene,'backbone'),design);
 const lossRun=createLossRun(()=> {
   const port=neuronRun.outputPort();
   return port?.id==='fwd.logits'?port:null;
 },backboneRun.logitsPort,imbalanceRun.weightsPort);
-const loss=buildLossView(scene,design);
+const loss=buildLossView(stationGroup(scene,'loss'),design);
 const backwardRun=createBackwardRun(lossRun.gradientPort);
-const backward=buildBackwardView(scene,design);
+const backward=buildBackwardView(stationGroup(scene,'backward'),design);
 const optimizerRun=createOptimizerRun(backwardRun.outputPort,()=>validationRun.outputPort());
-const optimizer=buildOptimizerView(scene,design);
+const optimizer=buildOptimizerView(stationGroup(scene,'optimizer'),design);
 const trainingRun=createTrainingRun(splitRun.outputPort,backboneRun.outputPort,imbalanceRun.samplerPort,()=>validationRun.stopPort());
-const training=buildTrainingView(scene,design);
-const imbalance=buildImbalanceView(scene,design);
+const training=buildTrainingView(stationGroup(scene,'training'),design);
+const imbalance=buildImbalanceView(stationGroup(scene,'imbalance'),design);
 const reports=createTestReports();
 const testRows=reports.read;
 const metricRun=createMetricRun(testRows);
-const metrics=buildMetricView(scene,design);
+const metrics=buildMetricView(stationGroup(scene,'metrics'),design);
 const validationRun=createValidationRun(backboneRun.validationInputs,splitRun.outputPort);
-const validation=buildValidationView(scene,design);
+const validation=buildValidationView(stationGroup(scene,'validation'),design);
 const calibrationRun=createCalibrationRun(validationRun.outputPort,testRows);
-const calibration=buildCalibrationView(scene,design);
+const calibration=buildCalibrationView(stationGroup(scene,'calibration'),design);
 const checkpointRun=createCheckpointRun(validationRun.outputPort);
-const checkpoint=buildCheckpointView(scene,design);
+const checkpoint=buildCheckpointView(stationGroup(scene,'checkpoint'),design);
 const inferenceRun=createInferenceRun({
   getSelection:validationRun.outputPort,getLive:liveTestInputs,publishReport:reports.publish,
 });
-const inference=buildInferenceView(scene,design);
+const inference=buildInferenceView(stationGroup(scene,'inference'),design);
 const errorRun=createErrorRun(testRows,metricRun.cellPort);
-const errors=buildErrorView(scene,design);
+const errors=buildErrorView(stationGroup(scene,'errors'),design);
 const liveRun=createLiveRun({
   getLocal:()=>localLiveInputs(splitRun.outputPort(),imageFile),
   notify:()=>{if(mode==='live'&&!lifetime.signal.aborted)refresh();},
   publishReport:reports.publish,
 });
-const live=buildLiveView(scene,design);
+const live=buildLiveView(stationGroup(scene,'live'),design);
 const transferRun=createTransferRun();
-const transfer=buildTransferView(scene,design);
+const transfer=buildTransferView(stationGroup(scene,'transfer'),design);
 
 function liveTestInputs(){
   const split=splitRun.outputPort()?.split,rgbPort=rgbRun.outputPort();
@@ -143,14 +149,76 @@ const runs={intake:intakeRun,convolution:convRun,split:splitRun,rgb:rgbRun,neuro
   validation:validationRun,checkpoint:checkpointRun,calibration:calibrationRun,inference:inferenceRun,errors:errorRun,live:liveRun,transfer:transferRun};
 const worlds={intake,convolution,split,rgb,neuron,pooling,bn,backbone,loss,backward,optimizer,training,imbalance,metrics,validation,checkpoint,calibration,inference,errors,live,transfer};
 const preferredMode=new URLSearchParams(globalThis.location?.search).get('mode');
-let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'convolution';
+let mode=Object.hasOwn(runs,preferredMode)?preferredMode:'intake';
 let elapsed = 0;
 let rate = 1;
 let visibleStation=null;
 let frame;
 let observer;
+let journey;
+const published={
+  intake:intakeRun.outputPort,split:splitRun.outputPort,training:trainingRun.batchPort,
+  rgb:rgbRun.outputPort,backbone:backboneRun.logitsPort,loss:lossRun.outputPort,
+  pooling:poolRun.outputPort,neuron:neuronRun.outputPort,backward:backwardRun.outputPort,
+  optimizer:optimizerRun.outputPort,validation:validationRun.outputPort,inference:inferenceRun.outputPort,
+  metrics:metricRun.cellPort,errors:errorRun.outputPort,
+};
+
+function journeyView(){
+  const spec=journey&&flows[journey.id];
+  const step=flowStage();
+  if(step?.mode!==mode||journey.branch!==frame.activeBranch)return null;
+  const next=spec.steps[journey.index+1];
+  const ready=!frame.historical&&!frame.error&&['Q08','Q05'].includes(frame.snapshot.state)&&!!journeyPort();
+  const split=next?.requiresFiles?splitRun.outputPort()?.split:null;
+  const needsFiles=!!next?.requiresFiles&&(!split?.members.train.length||
+    split.members.train.some(row=>!imageFile(split.source_snapshot_id,row.rgb_source_id)));
+  return {id:journey.id,index:journey.index,count:spec.steps.length,step,next,ready,needsFiles,
+    input:journey.input,selection:frame.selection??null};
+}
+
+function journeyPort(){
+  const alternate=variants[flowStage()?.variant];
+  return alternate?alternate.outputPort():published[mode]?.();
+}
+
+function enterJourney(id,index,input,selection=null){
+  const {mode:destination,variant}=flows[id].steps[index];
+  journey={id,index,input};
+  const options={
+    split:{...splitDefaults,source:'intake'},
+    training:{...trainingDefaults,source:'linked'},
+    rgb:id==='data'?{...rgbDefaults,source:'local',batchSource:'o15',policy:'seeded'}:rgbDefaults,
+    backbone:{...backboneDefaults,experiment:'forward',weights:'scratch',mode:id==='data'?'train':'eval'},
+    loss:{...lossDefaults,source:id==='train'?'head':'backbone',target:id==='image'?'none':'hard',mode:id==='image'?'eval':'train'},
+    pooling:{...poolingDefaults,source:'linked',kind:'gap'},
+    neuron:variant==='microActivation'?{...neuronDefaults,experiment:'conv'}:
+      {...neuronDefaults,experiment:'head',headSource:'flow'},
+    backward:{...backwardDefaults,source:'linked'},
+    optimizer:{...optimizerDefaults,experiment:'micro',source:'linked'},
+    validation:{source:'s10'},inference:{source:'s10'},metrics:{experiment:'frozen'},errors:{},
+  }[destination];
+  const run=variants[variant]??runs[destination];
+  if(destination==='split'){
+    options.strategy=intakeRun.frame().data.manifest?'group_holdout':'fixture_quota';
+    if(options.strategy==='group_holdout')options.weights=[70,20,10];
+  }
+  const pending=options?run.configure(options):variant==='microConv'?run.reset():run.follow();
+  journey.branch=run.frame().activeBranch;
+  if(destination==='backbone'&&selection?.surface==='output'){
+    // Follow the receptive field containing the selected processed input coordinate.
+    run.select({n:selection.n??0,block:0,h:Math.floor(selection.y/2),w:Math.floor(selection.x/2)});
+  }
+  session.switchMode(destination,true);
+  refresh();
+  pending?.then?.(()=>{if(journey?.id===id&&journey.index===index&&mode===destination&&!lifetime.signal.aborted)refresh();});
+}
 let filters = { classId:'all',field:'camera',value:'all' };
-const activeRun=()=>runs[mode];
+const flowStage=()=>journey&&flows[journey.id].steps[journey.index];
+const activeRun=()=>{
+  const stage=flowStage();
+  return (stage?.mode===mode?variants[stage.variant]:null)??runs[mode];
+};
 const activeWorld=()=>worlds[mode];
 
 function filteredGroups(data) {
@@ -162,7 +230,7 @@ function filteredGroups(data) {
 
 function refresh({ render = true } = {}) {
   frame = activeRun().frame();
-  const view={ ...frame,mode,filters };
+  const view={ ...frame,mode,filters,journey:journeyView() };
   if (mode==='intake') {
     view.visibleGroups=filteredGroups(frame.data);
     if (render) intake.paint(frame,view.visibleGroups);
@@ -180,10 +248,38 @@ const session = {
     refresh({ render:false });
   },
   mode:()=>mode,
-  neuronExperiment:()=>neuronRun.frame().config.experiment,
-  poolingExperiment:()=>poolRun.frame().config.experiment,
-  switchMode(next) {
-    if (next!==mode && Object.hasOwn(runs,next)) {
+  neuronExperiment:()=>activeRun().frame().config?.experiment,
+  poolingExperiment:()=>activeRun().frame().config?.experiment,
+  beginFlow(id){
+    if(!Object.hasOwn(flows,id))return false;
+    enterJourney(id,0,null);
+    return true;
+  },
+  continueFlow(){
+    const state=journeyView();
+    if(!state?.next||!state.ready||state.needsFiles)return null;
+    const producer=journeyPort();
+    let selection=state.selection;
+    if(mode==='rgb'){
+      const evidence=pixelEvidence(frame.result,frame.result.items[frame.n],selection);
+      const followsPixel=selection?.surface==='output'||evidence.dest&&evidence.trace.terms.some(tap=>
+        tap.xy[0]===evidence.dest[0]&&tap.xy[1]===evidence.dest[1]);
+      const [x,y]=evidence.trace.xy;
+      selection=followsPixel?{surface:'output',x,y,n:frame.n}:null;
+    }
+    const identity=flowIdentity(producer,frame.n??0);
+    const transport={from:mode,to:state.next.mode,id:state.next.link};
+    enterJourney(state.id,state.index+1,identity,selection);
+    return frame.error?null:transport;
+  },
+  leaveFlow(){
+    if(!journey)return;
+    journey=null;
+    refresh();
+  },
+  switchMode(next,keepJourney=false) {
+    if(Object.hasOwn(runs,next)&&(next!==mode||journey&&!keepJourney)){
+      if(!keepJourney)journey=null;
       mode=next;
       overviewLabels.show(visibleStation!==mode);
       elapsed=0;
@@ -193,6 +289,8 @@ const session = {
     }
   },
   link:overviewLabels.link,
+  transferFlow:overviewLabels.transfer,
+  animateFlow:overviewLabels.animate,
   visibility(next) {
     function detail(id,on){
       if(id==='convolution')convolution.detail(on);
@@ -227,6 +325,7 @@ const session = {
   loadManifest(source,expectedBranch,images) {
     if (mode!=='intake' || expectedBranch!==frame.activeBranch) return false;
     intakeRun.configure(source);
+    if(journey?.id==='data'&&journey.index===0)journey.branch=intakeRun.frame().activeBranch;
     imageFiles.set(intakeRun.frame().activeBranch,new Map(images.map(file=>[file.name,file])));
     filters={ classId:'all',field:'camera',value:'all' };
     elapsed=0;
@@ -243,6 +342,7 @@ const session = {
   },
   restart() {
     const pending=activeRun().reset();
+    if(journeyView())journey.branch=activeRun().frame().activeBranch;
     if (['rgb','split','intake','neuron'].includes(mode)) backbone.paint(backboneRun.frame());
     if (['rgb','split','intake','neuron','backbone','pooling'].includes(mode)) loss.paint(lossRun.frame());
     if (['rgb','split','intake','neuron','backbone','pooling','loss'].includes(mode)) backward.paint(backwardRun.frame());
@@ -273,7 +373,7 @@ const session = {
   branches:()=>activeRun().branches(),
   rgbEligible:purpose=>eligible(splitRun.outputPort(),purpose),
   configurePooling(config) {
-    poolRun.configure(config);
+    activeRun().configure(config);
     elapsed=0;
     refresh();
     neuron.paint(neuronRun.frame());
@@ -281,7 +381,7 @@ const session = {
     backward.paint(backwardRun.frame());
   },
   configureNeuron(config) {
-    neuronRun.configure(config);
+    activeRun().configure(config);
     pooling.paint(poolRun.frame());
     backbone.paint(backboneRun.frame());
     loss.paint(lossRun.frame());

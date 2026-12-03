@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { flowCorridors, stationCenters } from './station-layout.js';
 import { color, DETAIL_TARGET, OVERVIEW_TARGET } from './design.js';
 import { INTAKE_TARGET } from './intake-view.js';
 import { SPLIT_TARGET } from './split-view.js';
@@ -21,8 +22,8 @@ import { CALIBRATION_EYE,CALIBRATION_TARGET } from './calibration-view.js';
 import { CHECKPOINT_EYE,CHECKPOINT_TARGET } from './checkpoint-view.js';
 import { VALIDATION_EYE, VALIDATION_TARGET } from './validation-view.js';
 
-const overviewEye = [12, 121, 139];
-const stations = {
+const overviewEye = [8, 195, 178];
+const original = {
   intake:['Veri kökeni', INTAKE_TARGET, [-52.8,29.5,30.5], 49],
   split:['Gruplu bölme', SPLIT_TARGET, [-28.7,28.5,49.3], 46],
   rgb:['RGB ve tensör', RGB_TARGET, RGB_EYE, 45],
@@ -46,47 +47,103 @@ const stations = {
   transfer:['ResNet18', TRANSFER_TARGET, TRANSFER_EYE, 45],
 };
 
+export function stationOffset(mode){
+  const [,from]=original[mode];
+  const [x,z]=stationCenters[mode];
+  return [x-from[0],0,z-from[2]];
+}
+function placed(mode,point){
+  return point.map((value,index)=>value+stationOffset(mode)[index]);
+}
+const stations=Object.fromEntries(Object.keys(original).map(mode=>{
+  const [title,target,eye,radius]=original[mode];
+  return [mode,[title,placed(mode,target),placed(mode,eye),radius]];
+}));
+export function stationGroup(scene,mode){
+  const group=new THREE.Group();
+  group.position.set(...stationOffset(mode));
+  scene.add(group);
+  return group;
+}
+
 export function buildOverviewLabels(scene){
   const group=new THREE.Group();
   group.name='Bölüm işaretleri';
   scene.add(group);
   const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,color.data);
   arrow.visible=false;
-  scene.add(arrow);
-  for(const [mode,[title,[x,,z]]] of Object.entries(stations)){
+  const parcel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.60,1.25),
+    new THREE.MeshBasicMaterial({color:color.data,depthTest:false,toneMapped:false}));
+  parcel.renderOrder=8;
+  parcel.visible=false;
+  scene.add(arrow,parcel);
+  const fromPoint=new THREE.Vector3(),toPoint=new THREE.Vector3();
+  let travel=null;
+  function showLink(edge) {
+    arrow.visible=!!edge&&edge.from!==edge.to;
+    if(!arrow.visible)return;
+    const [,from]=stations[edge.from], [,to]=stations[edge.to];
+    fromPoint.set(from[0],4.25,from[2]);
+    toPoint.set(to[0],4.25,to[2]);
+    const delta=new THREE.Vector3().subVectors(toPoint,fromPoint);
+    arrow.position.copy(fromPoint);
+    arrow.setLength(delta.length(),2,.9);
+    arrow.setDirection(delta.normalize());
+    arrow.setColor(new THREE.Color(edge.id>='L058'?color.result:edge.id>='L039'?color.weight:color.data));
+  }
+  const targets=[];
+  function badge(title,[x,y,z],width,{tone='#fff9ec',ink='#302720',outline='#9b806d',height=3.44}={}){
     const canvas=document.createElement('canvas');
-    canvas.width=384;canvas.height=80;
+    canvas.width=512;canvas.height=88;
     const context=canvas.getContext('2d');
-    context.fillStyle='#fff9ec';
-    context.fillRect(0,0,384,80);
-    context.strokeStyle='#9b806d';context.lineWidth=5;
-    context.strokeRect(2.5,2.5,379,75);
-    context.fillStyle='#302720';
-    context.font='bold 49px system-ui';
+    context.fillStyle=tone;
+    context.fillRect(0,0,512,88);
+    context.strokeStyle=outline;context.lineWidth=5;
+    context.strokeRect(2.5,2.5,507,83);
+    context.fillStyle=ink;
+    context.font='bold 58px system-ui';
     context.textAlign='center';context.textBaseline='middle';
-    context.fillText(title,192,40,353);
+    context.fillText(title,256,45,470);
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,toneMapped:false,fog:false}));
-    sprite.position.set(x,5.5,z);
-    sprite.scale.set(14.2,2.96,1);
+    sprite.position.set(x,y,z);
+    sprite.scale.set(width,height,1);
     sprite.renderOrder=5;
-    sprite.userData.station=mode;
     group.add(sprite);
+    return sprite;
+  }
+  const corridorInk=['#7a3b25','#594277','#4c5f35','#5d5245'];
+  for(const [i,row] of flowCorridors.entries()){
+    badge(row.name,[-55,5,row.z],48,{tone:corridorInk[i],ink:'#fffaf0',outline:corridorInk[i],height:3.9});
+  }
+  for(const [mode,[title,[x,,z]]] of Object.entries(stations)){
+    const sprite=badge(title,[x,5.5,z],17.4);
+    sprite.userData.station=mode;
+    targets.push(sprite);
   }
   return {
     show(value){group.visible=value;},
-    link(edge){
-      arrow.visible=!!edge;
-      if(!edge)return;
-      const [,from]=stations[edge.from], [,to]=stations[edge.to];
-      arrow.position.set(from[0],4.2,from[2]);
-      const delta=new THREE.Vector3(to[0]-from[0],0,to[2]-from[2]);
-      arrow.setLength(delta.length(),3,1.5);
-      arrow.setDirection(delta.normalize());
-      arrow.setColor(new THREE.Color(edge.id>='L058'?color.result:edge.id>='L039'?color.weight:color.data));
+    link(edge){travel=null;parcel.visible=false;showLink(edge);},
+    transfer(edge){
+      showLink(edge);
+      if(!arrow.visible)return;
+      travel=0;
+      parcel.visible=true;
+      parcel.position.copy(fromPoint);
     },
-    targets:()=>group.visible?group.children:[],
+    animate(dt){
+      if(travel===null)return;
+      travel=Math.min(1,travel+dt/1.1);
+      parcel.position.lerpVectors(fromPoint,toPoint,travel);
+      parcel.position.y+=Math.sin(travel*Math.PI)*4;
+      if(travel===1){
+        parcel.visible=false;
+        arrow.visible=false;
+        travel=null;
+      }
+    },
+    targets:()=>group.visible?targets:[],
     dispose(){
       for(const label of group.children){
         label.material.map.dispose();
@@ -95,6 +152,7 @@ export function buildOverviewLabels(scene){
       group.removeFromParent();
       arrow.removeFromParent();
       arrow.dispose();
+      parcel.geometry.dispose();parcel.material.dispose();parcel.removeFromParent();
     },
   };
 }
@@ -132,7 +190,7 @@ export function bindNavigation(canvas, camera, session, signal) {
     const [,target,eye,radius]=stations[id];
     const special=id==='neuron'?NEURON_POSES[session.neuronExperiment()]:
       id==='pooling'?POOL_POSES[session.poolingExperiment()]:null;
-    const [position,center]=mode==='detail'?(special??[eye,target]):[overviewEye,OVERVIEW_TARGET];
+    const [position,center]=mode==='detail'?(special?special.map(point=>placed(id,point)):[eye,target]):[overviewEye,OVERVIEW_TARGET];
     goal.set(...position);
     pivot.set(...center);
     if(mode==='overview')goal.sub(pivot).multiplyScalar(THREE.MathUtils.clamp(1.49/camera.aspect,1,2)).add(pivot);
@@ -169,8 +227,8 @@ export function bindNavigation(canvas, camera, session, signal) {
 
   function clampPosition() {
     goal.x = THREE.MathUtils.clamp(goal.x,-160,160);
-    goal.y = THREE.MathUtils.clamp(goal.y,0.65,260);
-    goal.z = THREE.MathUtils.clamp(goal.z,-160,290);
+    goal.y = THREE.MathUtils.clamp(goal.y,0.65,410);
+    goal.z = THREE.MathUtils.clamp(goal.z,-160,390);
   }
 
   function pick(event) {
@@ -196,13 +254,14 @@ export function bindNavigation(canvas, camera, session, signal) {
   }
 
   camera.near = 0.15;
-  camera.far = 520;
+  camera.far = 700;
   camera.fov = 39;
   camera.updateProjectionMatrix();
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label','SimLearn 3B çalışma alanı');
   canvas.style.touchAction = 'none';
-  pose(session.mode()==='convolution'?'overview':'detail',true);
+  const deepLink=new URLSearchParams(globalThis.location?.search).has('mode');
+  pose(deepLink?'detail':'overview',true);
 
   listen(canvas,'pointerdown',(event) => {
     if (event.button !== 0 && event.button !== 2) return;
@@ -265,6 +324,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   listen(window,'focusin',(event) => { if (focusField(event.target)) keys.clear(); });
 
   function update(dt) {
+    session.animateFlow(dt);
     const now = performance.now();
     if (previousFrame && document.visibilityState === 'visible') samples.push(now-previousFrame);
     previousFrame = now;
@@ -313,6 +373,7 @@ export function bindNavigation(canvas, camera, session, signal) {
   return {
     update,overview:()=>pose('overview'),reset,
     focus(){session.link(null);pose('detail');},
+    followFlow(edge){session.transferFlow(edge);pose('detail');},
     showLink(edge){session.link(edge);pose('overview');},
     clearLink(){session.link(null);},
   };

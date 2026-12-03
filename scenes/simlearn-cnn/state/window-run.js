@@ -11,7 +11,7 @@ function phaseAt(offset, operationWindow, kernelArea) {
   return { type: offset === operationWindow.channels.length * (kernelArea + 1) + 1 ? 'bias' : 'commit' };
 }
 
-export function createWindowRun({ input, initial = defaults } = {}) {
+export function createWindowRun({ input, initial = defaults, microEngine = null } = {}) {
   let serial = 0;
   const runs = [];
   let active;
@@ -22,18 +22,19 @@ export function createWindowRun({ input, initial = defaults } = {}) {
     let engine = null;
     let error = null;
     try {
-      engine = correlationFor(config, input);
+      engine = microEngine??correlationFor(config, input);
     } catch (failure) {
       if (!(failure instanceof CorrelationInputError)) throw failure;
       error = failure.message;
     }
     const kernelArea = engine ? engine.kernelShape[2] * engine.kernelShape[3] : 0;
     const phases = engine ? 3 + engine.kernelShape[1] * (kernelArea + 1) : 0;
-    const branch_id = 'S04-' + String(++serial).padStart(3, '0');
+    const scenarioId=microEngine?'S07':scenario.id;
+    const branch_id = (microEngine?'S07-CONV':'S04')+'-' + String(++serial).padStart(3, '0');
     const address = Object.freeze({
-      run_id: 'S04', branch_id, scenario_id: scenario.id, provenance: scenario.mode,
-      op_id: operation.id, layer_id: 'O09', sample_id: 'S04:X:0',
-      tensor_revision: branch_id + '/X', weight_version: branch_id + '/K',
+      run_id:scenarioId,branch_id,scenario_id:scenarioId,provenance:scenario.mode,
+      op_id:operation.id,layer_id:'O09',sample_id:microEngine?'S07/sample/0':'S04:X:0',
+      tensor_revision:branch_id+'/X',weight_version:microEngine?'S07/before/K':branch_id+'/K',
     });
     active = {
       address, config: Object.freeze({ ...config }), engine, kernelArea, phases, error,
@@ -122,7 +123,8 @@ export function createWindowRun({ input, initial = defaults } = {}) {
     return Object.freeze({
       id: connections.L029.source_field, from: operation.id, connection: connections.L029.id,
       ...active.address, snapshot_id: last.snapshot_id,
-      shape: active.engine.shape, values: Object.freeze([...active.outputs]),
+      shape:active.engine.shape,values:Object.freeze([...active.outputs]),
+      ...(microEngine?{micro_engine:active.engine}:{}),
     });
   }
 

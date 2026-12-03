@@ -35,7 +35,7 @@ function microBefore() {
 export function microActivation() {
   const before=microBefore();
   return freeze({...activateTensor(before,'relu',actSpec.alpha),tensor_revision:'S07/reference/O08',
-    weight_version:before.weight_version,snapshot_id:'S07/reference/O08',scenario_id:'S07'});
+    weight_version:before.weight_version,snapshot_id:'S07/reference/O08',scenario_id:'S07',sample_id:'S07/sample/0'});
 }
 
 function reading(probe,config) {
@@ -60,7 +60,7 @@ function resultFor(config,getConv,getBN,getPool,branchId) {
   }
   if (config.experiment==='head') {
     const micro=tensors(microBefore(),'relu',actSpec.alpha);
-    const linked=config.headSource==='pool';
+    const linked=['pool','flow'].includes(config.headSource);
     const head=linked?getPool():null;
     if (linked && (head?.scenario_id!==S07.id || head.headInput?.shape.join()!=='1,2')) {
       throw new NeuronInputError('L033 · Pooling alanında S07 mikro GAP çıkışını yayımlayın.');
@@ -84,7 +84,7 @@ function resultFor(config,getConv,getBN,getPool,branchId) {
   const port=conv?getConv():getBN();
   if (!port) throw new NeuronInputError(conv?'O09 çıkışı bekleniyor. Konvolüsyonu son adıma kadar oynatın.':
     'L028 · BatchNorm deneyini son adıma kadar oynatın.');
-  return freeze({...tensors(port,config.kind,config.alpha),origin:conv?'S04 · Yayımlanan G01 konvolüsyonu':port.scenario_id+' · O11 normalizasyon çıkışı'});
+  return freeze({...tensors(port,config.kind,config.alpha),origin:conv?port.scenario_id+' · Yayımlanan O09 konvolüsyonu':port.scenario_id+' · O11 normalizasyon çıkışı'});
 }
 
 export function curveSegments(kind,alpha,component) {
@@ -120,15 +120,16 @@ function stepsFor(config,result) {
   }
 }
 
-export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null) {
+export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null,getFlowPool=()=>null,branchPrefix='ACT') {
   const archive=[];
   let active,view,cursor=null,selection=null;
   function follow() { view=active;cursor=null;selection=null; }
+  const headPort=config=>config.headSource==='flow'?getFlowPool:getPool;
   function fork(values,event_id) {
     const config=freeze({...neuronDefaults,...values});
-    const id='ACT-'+String(archive.length+1).padStart(3,'0');
+    const id=branchPrefix+'-'+String(archive.length+1).padStart(3,'0');
     let result=null,error=null;
-    try { result=resultFor(config,getConv,getBN,getPool,id); }
+    try { result=resultFor(config,getConv,getBN,headPort(config),id); }
     catch (failure) {
       if (!(failure instanceof NeuronInputError)) throw failure;
       error=failure.message;
@@ -148,7 +149,7 @@ export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null
     const {config,result}=active;
     if (!result) return false;
     if (config.experiment==='conv') return getConv()?.snapshot_id!==result.port.snapshot_id;
-    if (config.experiment==='head' && result.head) return getPool()?.snapshot_id!==result.head.snapshot_id;
+    if (config.experiment==='head' && result.head) return headPort(config)()?.snapshot_id!==result.head.snapshot_id;
     if (config.experiment==='bn') return getBN()?.snapshot_id!==result.port.snapshot_id;
     return false;
   }
@@ -184,14 +185,17 @@ export function createNeuronRun(getConv=()=>null,getBN=()=>null,getPool=()=>null
     const {result,config}=active;
     const snapshot=active.history[active.latest];
     if (snapshot.state!=='Q08'||stale()) return null;
-    const address={snapshot_id:snapshot.snapshot_id,scenario_id:snapshot.scenario_id,source_snapshot_id:snapshot.source_snapshot_id};
+    const address={snapshot_id:snapshot.snapshot_id,scenario_id:snapshot.scenario_id,source_snapshot_id:snapshot.source_snapshot_id,
+      sample_id:result.head?.sample_id??result.port?.sample_id??null};
     if (config.experiment==='init') return freeze({...address,op_id:'O13',weight_version:result.weights.version,weights:result.weights});
     if (config.experiment==='head') return freeze({...address,id:'fwd.logits',op_id:'O07',weight_version:result.dense.weightVersion,
       shape:freeze([1,result.dense.logits.length]),values:result.dense.logits,targets:freeze([S07.example_data.target]),
-      logits:result.dense.logits,affine_trace:result.dense});
+      logits:result.dense.logits,affine_trace:result.dense,
+      ...(result.head?.micro_cache?{micro_cache:result.head.micro_cache}:{})});
     if (result.map) return freeze({...address,op_id:'O08',id:'fwd.activation',connection:connections.L031.id,
       tensor_revision:snapshot.snapshot_id,source_tensor_revision:result.port.tensor_revision,
-      weight_version:result.port.weight_version,...result.map});
+      weight_version:result.port.weight_version,...result.map,
+      ...(result.port.micro_engine?{micro_engine:result.port.micro_engine}:{})});
     const i=activationKinds.indexOf(config.kind);
     return freeze({...address,op_id:'O08',activation:result.at[i],affine_trace:result.dense,weight_version:result.dense.weightVersion});
   }

@@ -21,15 +21,13 @@ Tarayıcıda [SimLearn sahnesini](http://127.0.0.1:3471/?scene=simlearn-cnn) aç
 
 ## İlk deneme
 
-1. Sağda **Explore → Bölüme git → Konvolüsyon** yolunu izle. Kamera filtreye ve çıkış hücrelerine yaklaşır.
-2. **Pause** ile duraklat. Alttaki **Tek adım** düğmesine basarak filtrenin çarpımlarını ve çıkışa yazdığı sonucu izle. **Play** otomatik ilerletir. **Baştan başlat** deneyi başa alır.
-3. Bir çıkış hücresine tıkla. **Genel · G** tüm sahneyi, **Odaklan · F** seçili bölümü gösterir. Genel görünümdeki 3B bir bölüm etiketine tıklayarak da odaklan. Sürükleyerek bak, sağ tuşla sürükleyerek yörüngede dön, tekerlekle yakınlaş. W/A/S/D ile hareket et, Q/E ile alçal veya yüksel.
+1. Alt çubuktaki **Ana akış** menüsünden **S02 · Pikselden karara** seç ve **Akışı başlat** düğmesine bas.
+2. RGB alanında bir piksel seç. **Tek adım** veya **Play** ile artırma, küçültme, dolgu, normalizasyon ve NCHW çıkışını izle. Çıkış yayımlandığında **Sonraki bölüme aktar** açılır.
+3. CNN alanında aynı kareyi ve tensör sürümünü **Giriş / işlem / çıkış** bölümünde gör. Konvolüsyon, BatchNorm, ReLU ve pooling her blokta ayrı adımlardır. GAP ve sınıflandırma başlığından sonra **Karar ve kayıp** alanına geç.
 
-**Teknik bağlantılar** panelinde bir L bağlantısının iki portunu ve kaynak koşulunu oku. **3B bağlantıyı göster** ilgili bölümler arasında yönü gösterir. **Bağlı bölüme git** mevcut hesap konumunu koruyarak diğer bölüme odaklanır.
+**S01 · Kaynaktan batch planına** manifest, fiziksel grup ayrımı ve train sırasını takip eder. RGB adımı için yerel train karelerini **Veri kökeni** bölümünden manifestle birlikte bağla. **S07 · Bir ağırlık güncellemesi** aynı mikro girdiyi konvolüsyondan yeni ileri geçişe kadar izletir. **S10 · Val seçiminden hata kaydına** temsili epoch verisinden kilitli rapora gider. Test sırasında **Protokol ve tek kare girdisi** panelinde dondurma ve test düğmelerini kullan.
 
-**Karar ve kayıp** modelin tahminini, **Geri yayılım** hatanın gradyanını, **Optimizer ve LR** ağırlıkların nasıl güncellendiğini gösterir. Bir deney girdi bekliyorsa sağ üstteki ayarlardan varsa hazır örneği seç. Bağlı girdiyi kullanmak için önce kaynak hesabı tamamla, ardından **Deney dalını uygula** düğmesine bas.
-
-Baştan keşfetmek için **Veri kökeni** bölümünde **Play** ile 13 adımı tamamla. Ardından menüden **Gruplu bölme**ye geç. **Günceli izle** geçmişten etkin denemenin son adımına döner. **Kamerayı sıfırla** genel görüşe döner ve hesap adımını korur.
+**Serbest incele**, Explore menüsü ve 3B bölüm etiketleri tek tek mekanizmalara eriştirir. **Teknik bağlantılar** iki portu ve kaynak koşulunu gösterir. **Genel · G** tüm sahneyi, **Odaklan · F** seçili bölümü gösterir. Fareyle bak, sağ tuşla yörüngede dön ve tekerlekle yakınlaş. W/A/S/D hareket, Q/E alçalma ve yükselme içindir.
 
 Scenie 0.1.2 komut listesi için `node scripts/scenie.mjs help` kullan. Çalışan sahne dosyalarındaki değişiklikleri görmek için tarayıcı sayfasını yenile.
 
@@ -99,6 +97,8 @@ npm run test:browser
 ```sh
 SIMLEARN_CHROMIUM_PATH=/usr/bin/chromium npm run test:browser
 ```
+
+Aynı ayarlarla `npm run test:flow` dört ana akışın aktarımlarını ve kilitlerini sınar.
 
 Yazılım WebGL ortamında `SIMLEARN_SOFTWARE_GL=1` kullanılabilir. CPU akışı ve ağırlık sorgusu için `npm run start:live` açıkken `SIMLEARN_BROWSER_LIVE=1` ile aynı testi çalıştır.
 

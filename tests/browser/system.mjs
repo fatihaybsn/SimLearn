@@ -268,7 +268,7 @@ try{
     report.flows.push('Camera drag, orbit, zoom, pan, and controls visible at 960/1366/1920 px');
     await page.reload();
     await root.waitFor();
-    assert.equal(await attribute('mode'),'convolution');
+    assert.equal(await attribute('mode'),'intake');
     assert.equal(await root.count(),1);
     report.flows.push('One normal scene and control instance after reopening');
   }

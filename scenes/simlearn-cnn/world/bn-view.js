@@ -82,8 +82,8 @@ export function buildBNView(scene,d) {
   detail.add(reverseHead);
   resources.push(reverseHead.geometry);
 
-  const wireA=[[-8.5,-.30,-17],[-7.75,-.61,-17],[-7.75,-.61,-7.3],[-9.8,-.61,-7.3],[-9.8,-.24,-5.9]];
-  const wireB=[[8.4,-.27,-5.9],[8.4,-.61,-6.7],[7.37,-.61,-6.7],[7.37,-.34,-10.04]];
+  const wireA=[[-11.6,-.39,-6.9],[-9.8,-.39,-6.9],[-9.8,-.24,-5.9]];
+  const wireB=[[8.4,-.27,-5.9],[8.4,-.39,-6.7],[11.6,-.39,-6.7]];
   const routes=[wireA,wireB].map((points,i)=>({
     waiting:trace(root,points,stageHex[i],true),active:trace(root,points,stageHex[i]),
   }));

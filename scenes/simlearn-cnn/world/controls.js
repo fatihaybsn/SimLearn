@@ -1,4 +1,5 @@
 import { isDerived, presets, presetNames, technicalKeys } from '../state/contract.js';
+import { attachFlow, flowMarkup } from './flow-controls.js';
 import { relationshipPanel } from './relationships.js';
 import { windowDescription } from './correlation-view.js';
 import { attachIntakePanel,intakeReadout } from './intake-controls.js';
@@ -41,6 +42,15 @@ export function attachControls(canvas, navigation, session, signal) {
     '.sl-deck{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(910px,calc(100% - 38px));',
     'background:#fff9ecf2;border:1px solid #cbbbab;border-top:3px solid #b64e27;box-shadow:0 10px 30px #55382717;padding:11px 14px;',
     'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;pointer-events:auto}',
+    '.sl-flow{grid-column:1/-1;border-bottom:1px solid #dfcdb8;padding-bottom:7px}',
+    '.sl-flow-actions{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}',
+    '.sl-flow-actions label,.sl-flow-actions summary{font-weight:700;font-size:12px}',
+    '.sl-flow-actions summary{cursor:pointer}',
+    '.sl-flow-ports{position:absolute;right:0;bottom:100%;z-index:2;width:min(420px,78cqw);padding:10px 12px;',
+    'margin:0;border:1px solid #bea893;background:#fff8eb;box-shadow:0 6px 18px #35211524;display:grid;grid-template-columns:49px 1fr;gap:5px}',
+    '.sl-flow-ports dt{font-weight:750}.sl-flow-ports dd{margin:0;overflow-wrap:anywhere}',
+    '.sl-flow-position{margin:4px 0 0;color:#514233;font-size:12px;overflow-wrap:anywhere}',
+    '.sl-flow-actions button[hidden],.sl-flow-position[hidden]{display:none}',
     '.sl-readout{min-width:0}.sl-formula{margin:0;font:700 14px/1.45 Consolas,monospace;overflow-wrap:anywhere}',
     '.sl-meta{color:#634645;font-size:11px;margin:2px 0 0}.sl-meta[data-fault=true]{color:#962b18;font-weight:750}',
     '.sl-actions,.sl-history,.sl-view{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
@@ -131,7 +141,7 @@ export function attachControls(canvas, navigation, session, signal) {
     errorPanelMarkup(),
     livePanelMarkup(),
     transferPanelMarkup(),
-    '<div class="sl-deck">',
+    '<div class="sl-deck">',flowMarkup(),
     '<div class="sl-readout"><span class="sl-kicker"></span><p class="sl-formula"></p><p class="sl-meta"></p></div>',
     '<div class="sl-actions">',
     '<button class="sl-controls-button" data-primary data-action="focus" type="button">Odaklan · F</button>',
@@ -148,6 +158,7 @@ export function attachControls(canvas, navigation, session, signal) {
   canvas.parentElement.append(root);
   signal.addEventListener('abort', () => root.remove(), { once:true });
   const find = (selector) => root.querySelector(selector);
+  const renderFlow=attachFlow(find('.sl-flow'),session,navigation,signal);
   const renderRelationships=relationshipPanel(find('.sl-links'),navigation,session,signal);
   const branch = find('.sl-branch');
   const seek = find('.sl-seek');
@@ -242,6 +253,7 @@ export function attachControls(canvas, navigation, session, signal) {
   let branchKey='';
   let shownMode;
   return (frame) => {
+    renderFlow(frame);
     const { snapshot, error, engine, config, totalSteps, latestIndex, historical } = frame;
     const intake=frame.mode==='intake';
     const splitting=frame.mode==='split';
@@ -264,6 +276,8 @@ export function attachControls(canvas, navigation, session, signal) {
     const live=frame.mode==='live';
     const transfer=frame.mode==='transfer';
     const convolution=frame.mode==='convolution';
+    windowPanel.hidden=!convolution||snapshot.scenario_id==='S07';
+    if(windowPanel.hidden)windowPanel.open=false;
     if (shownMode!==frame.mode) {
       shownMode=frame.mode;
       root.dataset.mode=frame.mode;
@@ -292,8 +306,6 @@ export function attachControls(canvas, navigation, session, signal) {
       errorPanel.hidden=!errors;
       livePanel.hidden=!live;
       transferPanel.hidden=!transfer;
-      windowPanel.hidden=!convolution;
-      if (windowPanel.hidden) windowPanel.open=false;
     }
     const branches=session.branches();
     const key=branches.map(({ id })=>id).join('/');
@@ -313,6 +325,7 @@ export function attachControls(canvas, navigation, session, signal) {
     root.dataset.phase = convolution?frame.phase.type:snapshot.type;
     root.dataset.state = snapshot.state;
     root.dataset.event = snapshot.event_id;
+    root.dataset.operation = snapshot.op_id;
     root.dataset.committed=intake?(snapshot.state==='Q08'?String(frame.data.product.accepted.length):'0'):
       splitting?(snapshot.state==='Q08'&&frame.result?.output?'1':'0'):
       rgb?(snapshot.state==='Q08'&&!frame.stale?String(frame.result.items.length):'0'):
@@ -499,7 +512,7 @@ export function attachControls(canvas, navigation, session, signal) {
       renderValidation(frame);
       return;
     }
-    caption.textContent = 'S04 · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +
+    caption.textContent = snapshot.scenario_id+' · ' + (isDerived(config) ? 'Analitik türetim' : 'Analitik örnek') + ' / O09' +
       (historical ? ' / GEÇMİŞ' : '');
     formula.textContent = error ?? (engine ? windowDescription(frame) : 'batch.X veya filtre ağırlığı bekleniyor.');
     const options = 's=' + config.sh + '×' + config.sw + '  p=' + config.ph + '×' + config.pw + '  d=' + config.dh + '×' + config.dw + '  groups=' + config.groups;

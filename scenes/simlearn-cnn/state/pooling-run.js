@@ -73,13 +73,13 @@ function sequence(config,result) {
     ...result.secondary?[['compose']]:[],['backward'],['publish']];
 }
 
-export function createPoolingRun(getInput=()=>null) {
+export function createPoolingRun(getInput=()=>null,branchPrefix='POOL') {
   const archive=[];
   let active,view,cursor=null,selection=null;
   function follow() { view=active;cursor=null;selection=null; }
   function fork(parameters,event_id) {
     const config=freeze({...poolingDefaults,...parameters});
-    const id='POOL-'+String(archive.length+1).padStart(3,'0');
+    const id=branchPrefix+'-'+String(archive.length+1).padStart(3,'0');
     let result,error;
     try {result=resultFor(config,getInput);}
     catch (failure) {
@@ -138,9 +138,12 @@ export function createPoolingRun(getInput=()=>null) {
     if (experiment==='rf') return freeze({...base,receptiveField:result.plan});
     if (experiment!=='window') return null;
     return freeze({...base,tensor_revision:snapshot.snapshot_id,source_tensor_revision:result.source.tensor_revision,
-      weight_version:result.source.weight_version,pooled:result.pool.dense?null:result.pool,gap:result.gap?.dense??null,
+      weight_version:result.source.weight_version,sample_id:result.source.sample_id??null,pooled:result.pool.dense?null:result.pool,gap:result.gap?.dense??null,
       headInput:result.headTrace&&result.source.scenario_id==='S07'?result.gap.dense:null,headTrace:result.headTrace,
-      poolCache:result.pool,gapCache:result.secondary?result.gap:null});
+      poolCache:result.pool,gapCache:result.secondary?result.gap:null,
+      ...(result.source.micro_engine&&result.pool.kind==='gap'?{micro_cache:freeze({
+        engine:result.source.micro_engine,activation:result.source,gap:result.pool,
+      })}:{})});
   }
   fork(poolingDefaults,'E01');
   return freeze({frame,step,seek,select,follow,outputPort,

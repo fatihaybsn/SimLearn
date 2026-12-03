@@ -12,7 +12,8 @@
     "validate": "node scripts/scenie.mjs validate",
     "start:live": "node scripts/live.mjs",
     "test:live": "node --test tests/live/runtime.mjs",
-    "test:browser": "node tests/browser/system.mjs"
+    "test:browser": "node tests/browser/system.mjs",
+    "test:flow": "node tests/browser/flow.mjs"
   },
   "dependencies": {
     "scenie": "0.1.2",

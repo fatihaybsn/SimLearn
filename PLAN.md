@@ -51,7 +51,7 @@ Uygulama dosyaları ilgili aşamada eklenir. `assets/` altındaki dört JSON ça
 
 ## 3. Mekânsal mimari ve keşif
 
-Y-up sağ elli koordinat sistemi ve `+Z` ilk görüş yönü. Geniş çalışma hacmi yaklaşık X `−62…70`, Y `−10…34`, Z `−36…32` dünya birimi. Yerleşim ölçüleri sahne ölçeğidir. Küçük örnek hücre aralığı başlangıçta yaklaşık 0,7–1,0 birim. Genel ve ayrıntılı bakışlar aynı geometriye yaklaşır. İz adresi kamera konumuna bağımlı değildir.
+Y-up sağ elli koordinat sistemi ve `+Z` ilk görüş yönü. Geniş çalışma hacmi yaklaşık X `−100…105`, Z `−66…65` dünya birimi. Bölüm merkezleri [3B rota yerleşiminde](scenes/simlearn-cnn/world/station-layout.js) tanımlıdır. Yerleşim ölçüleri sahne ölçeğidir. Küçük örnek hücre aralığı başlangıçta yaklaşık 0,7–1,0 birim. Genel ve ayrıntılı bakışlar aynı geometriye yaklaşır. İz adresi kamera konumuna bağımlı değildir.
 
 ```mermaid
 flowchart LR
@@ -72,7 +72,7 @@ flowchart LR
     M -.->|yeni bağımsız koşu| D
 ```
 
-| Bölge ve merkez (X, Y, Z) | Fiziksel yerleşim ve teknik ilişki |
+| İlk yerleşimde bölge ve merkez (X, Y, Z) | Korunan mekanizma görünümü ve teknik ilişki |
 |---|---|
 | Veri alımı `(−52,0,5)` ve bölme `(−28,0,22.5)` | Kare yüzeyleri dikey grup kolonlarında, metadata ve karar düğümleri ile bağlantılı. Yakın kopya, grup hacimleri arasında köprü. Train/val/test ayrımı üç yönlü ve derinlikte ayrı kanallara açılır. Review ve red dalları kabul yolunun yanına çıkar. |
 | Girdi dönüşümü `(−31.2,0,0)` | Kaynak, train dönüşümü ve resize/pad yüzeyi üç ayrı RGB levhasıdır. Seçilen hedef pikselin ağırlıklı kaynak katkıları hacim sütunlarına açılır. CHW kanalları yükseklikte, NCHW örnekleri derinlikte ayrılır. Val kimlik yolu train dönüşümünü çevreler. O04 kilitli test sınırı sahneye de uygulanır. |
@@ -90,6 +90,8 @@ flowchart LR
 | Checkpoint ve kalibrasyon `(15,0,−36.1)`, `(36.8,0,−38.05)` | O26 epoch sınırı ve iki sürdürme yolu. O25 logit ve confidence hacimleri, güven kovaları ve eşik çizgisi O30 ile O26 arasında. |
 | Doğrulama, kayıt, transfer `(18,13,−17)`, transfer `(−4,7,−25)` | Doğrulama ayrı eval hacmi. Epoch izi, val metriği, en iyi snapshot, kalibrasyon ve kilit üzerinde gerçek bağlantılar. Plateau ve early-stop okları eğitime geri döner. Transferin residual blokları alternatif backbone dalında, freeze maskesi ve LR gruplarıyla görünür. |
 | Kilitli test ve hata inceleme `(47,5,−9)`, `(57,10,11)` | Parmak izli paket test erişim geçidine bağlanır. Confusion hücresinden derinlikte o hücrenin gerçek örnek kayıtları ve grup kümeleri açılır. PR/ROC, reliability ve dilimler kendi kaydına yakın yerleşir. Hata→veri planı bağlantısı yeni koşu yönünü gösterir ve açık bir kullanıcı eylemiyle yeni protokol oluşturur. |
+
+Güncel bölüm koordinatları ve yönleri Bölüm 7 ile 3B rota yerleşiminde tanımlıdır. Yukarıdaki merkezler ilk sürümün yerleşim kaydıdır.
 
 **Görsel sistem.** Açık mineral arka plan, grafit yapısal çerçeveler ve sıcak, yönlü yumuşak aydınlatma. Temel veri turuncu, ağırlık mor, istatistik ve skor koyu zeytin, gradyan pozitif mor-kırmızı ve negatif çivit. İşaret, ok ve doku rengin yanında okunur. Split çizgilerinde dolu, kesikli ve çift çizgi ile açık isim; test kilidi çizgi kesintisi ve metin; bekleme durumunda işareti açık boş port. Katman tensor değerlerinde ortak sıfır noktası, etiketli ölçek ve kırpılma bilgisi. Önceden rastgele desen yerine mevcut tensörden renk/değer. Tek kullanımlık 3B raycast hedefleri, ortak geometri/malzeme, `InstancedMesh` ve seçime göre görünür ayrıntı. Merkez ve konum etiketleri genel planda, sayı ve formüller yalnız odak bölgesinde. Yakın görünümde bir seferde bir seçili hesap izinin katkıları açılır.
 
@@ -366,3 +368,11 @@ Gerçek cihaz gecikmesi ölçülürse warm-up, cihaz, batch, p50/p95 ve ayar bir
 - Genel görünümde 21 3B bölüm işareti, yakın görünümde tek istasyonun ayrıntısı. Gezinme ve port incelemesi teknik parametrelere yazmaz. E09 yayını test satırlarını parmak iziyle arşivler. O24 hücre ve satır sözleşmesi aynı parmak izine bağlıdır.
 - G22 ve G23 saha kabul koşulları Bölüm 4’teki sırayla açık. ResNet18 dosyası ve analitik CPU uçtan uca desteği doğrulanmıştır. Saha metriği için AÇ01 ve aynı protokole ait scratch referansı gerekir.
 - Görsel kabul görselleri ve komutlar [PROGRESS.md](PROGRESS.md#nihai-sistem-doğrulaması) içindedir. SwiftShader kare ölçümü uygulama ve yerleşim regresyonunu karşılaştırır. Hedef GPU ölçümü ayrıca yapılır.
+
+## 7. Süreç rotaları ve katman sürekliliği
+
+- Genel yerleşim veri hazırlığı ve ileri geçiş, katman incelemesi ve eğitim geri dönüşü, kilitli değerlendirme ve yan dallar olarak fiziksel koridorlara ayrılır. Başlangıç genel görünümü veri kökenine açılır.
+- S02 analitik RGB girdisi L017 üzerinden CNN’e, başlık logitleri L038 üzerinden etiketsiz karara taşınır. Kaynak pikselin katkısı gerçek resize izinden kontrol edilir. Seçilen çıkış koordinatı ilk blokta ilgili alıcı alanın inceleme konumuna karşılık gelir.
+- S07 kaynak işaretçileriyle aynı mikro girdi kullanılır. O09/O08/O10 ve O07 yayınları L029/L031/L033 boyunca bağlıdır. O16 yayımlanan aynı ileri geçiş cache’ini kullanır. O17 güncellemeden sonra aynı girdinin ileri geçişini tekrarlar.
+- S01 köken, split ve train planı L004/L007 ile bağlıdır. L016 sonrası yerel kare ve train fit gerekir. S10 epoch seçimi E07/E08 kapılarıyla test, metrik ve hata kaydına gider. Gerçek saha kabulü G22/G23 kapsamındaki veriyi gerektirir.
+- Akış aktarımı yayınlanmış çıkışla ve kullanıcı komutuyla gerçekleşir. Bir sonraki bölüm bağ girişinde aynı portu kullanır. 3B taşıyıcı yayın kimliğine bağlı görsel göstergedir. Genel koridorlar kaynak sözleşmesindeki olası yönleri gösterir. Oluşturulan teknik dallar ve serbest kamera ayrı tutulur.

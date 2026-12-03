@@ -33,6 +33,24 @@ function planExperiment(config) {
   return freeze({plan,comparison,residual:residual(config.shortcut)});
 }
 
+export function backboneTensorTrace(forward,inputRevision){
+  let input=forward.blocks[0].input;
+  let source=inputRevision;
+  const rows=[];
+  function append(block,op_id,name,output,revision,engine=null){
+    rows.push(freeze({block,op_id,name,input,output,inputRevision:source,revision,engine}));
+    input=output;
+    source=revision;
+  }
+  forward.blocks.forEach((block,i)=>{
+    for(const conv of block.convs)append(i,'O09',conv.id+' · Konvolüsyon',conv.tensor,conv.revision,conv.engine);
+    append(i,'O11','BatchNorm',block.norm,block.revision+'/O11');
+    append(i,'O08','ReLU',block.activation,block.revision+'/O08');
+    block.pools.forEach((pool,j)=>append(i,'O10','MaxPool',pool,block.revision+'/O10/'+j));
+  });
+  return freeze(rows);
+}
+
 export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
   const branches=[];
   let active,view,cursor=null,selection=null;
@@ -53,17 +71,22 @@ export function createBackboneRun(getRGB=()=>null,getO13=()=>null) {
         if (config.weights==='linked'&&init?.op_id!=='O13') throw new BackboneInputError('L025 · Nöron ve aktivasyon alanında O13 ağırlıklarını yayımlayın.');
         const weights=init?.weights??initializeWeights(result.plan.weights,{seed:config.seed,version:id+'/O13'});
         const forward=forwardBackbone(result.plan,rgb.batch,weights,{...example.architecture.batchnorm,mode:config.mode,revision:id+'/O28'});
-        result=freeze({...result,rgb,init,weights,forward});
-        ops.push(['O28','input'],...result.plan.blocks.map((_,i)=>['O28','block',i]),
-          ['O28','gap'],['O07','head']);
+        const layers=backboneTensorTrace(forward,rgb.snapshot_id);
+        result=freeze({...result,rgb,init,weights,forward,layers});
+        ops.push(['O28','input']);
+        for(const [i] of result.plan.blocks.entries()){
+          layers.forEach((layer,index)=>{if(layer.block===i)ops.push([layer.op_id,'layer',i,index]);});
+          ops.push(['O28','block',i]);
+        }
+        ops.push(['O10','gap'],['O07','head']);
       }
     } catch (failure) {
       if (![BackboneInputError,CorrelationInputError,NormInputError,NeuronInputError,PoolingInputError].some(kind=>failure instanceof kind)) throw failure;
       error=failure.message;
     }
     ops.push([config.experiment==='forward'?'O28':'O12','publish']);
-    const history=(error?[['O28','blocked']]:ops).map(([op_id,type,block],index)=>freeze({
-      op_id,type,block,index,branch_id:id,snapshot_id:id+'/'+index,scenario_id:'S06',run_id:'S06',
+    const history=(error?[['O28','blocked']]:ops).map(([op_id,type,block,layer],index)=>freeze({
+      op_id,type,block,layer,index,branch_id:id,snapshot_id:id+'/'+index,scenario_id:'S06',run_id:'S06',
       layer_id:block===undefined?null:result.plan.blocks[block].id,event_id:index?'E03':event_id,
       state:error?'Q01':index===0?'Q02':type==='publish'?'Q08':'Q03',
       provenance:result?.rgb?.provenance??'analytic',source_snapshot_id:result?.rgb?.snapshot_id??null,
@@ -146,10 +169,27 @@ export function backboneProbe(frame) {
   const {block,n,c,h,w}=address;
   const plan=result.plan.blocks[block];
   const rf=receptiveFootprint(result.plan.spatial,plan.rfIndex,[h,w]);
-  const traceVisible=snapshot.type==='block'&&snapshot.block>=block||['gap','head','publish'].includes(snapshot.type);
+  const traceVisible=snapshot.type==='layer'&&snapshot.block>block||snapshot.type==='block'&&snapshot.block>=block||['gap','head','publish'].includes(snapshot.type);
   const cache=traceVisible?result.forward?.blocks[block]:null;
   const [C,H,W]=plan.output;
   const coord=freeze([n,c,h,w]);
   const index=((n*C+c)*H+h)*W+w;
   return {address,coord,rf,plan,cache,index,value:cache?.output.values[index]};
+}
+
+
+export function backboneLayerProbe(frame){
+  if(frame.snapshot.type!=='layer')return null;
+  const {result,snapshot,selection}=frame;
+  const layer=result.layers[snapshot.layer];
+  const sample=result.forward.samples[selection?.n??0];
+  const [N,C,H,W]=layer.output.shape;
+  const n=Math.min(selection?.n??0,N-1), c=Math.min(selection?.c??0,C-1);
+  const reference=result.plan.blocks[layer.block].output;
+  const h=selection?Math.min(H-1,Math.floor(selection.h*H/reference[1])):Math.floor(H/2);
+  const w=selection?Math.min(W-1,Math.floor(selection.w*W/reference[2])):Math.floor(W/2);
+  const coord=freeze([n,c,h,w]);
+  const index=((n*C+c)*H+h)*W+w;
+  return {...layer,sample,coord,value:layer.output.values[index],
+    window:layer.engine?.window(coord),cell:layer.output.cells?.[index],pool:layer.output.records?.[index]};
 }

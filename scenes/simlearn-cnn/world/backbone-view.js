@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { backboneProbe } from '../state/backbone-run.js';
+import { backboneLayerProbe, backboneProbe } from '../state/backbone-run.js';
 import { color, valueText as val } from './design.js';
 
-export const BACKBONE_TARGET=[-28.8,.62,-28.4];
-export const BACKBONE_EYE=[-31.7,30.5,-7];
+export const BACKBONE_TARGET=[-28.8,.62,-26.6];
+export const BACKBONE_EYE=[-31.7,30.5,-5.2];
 const locations=[-7.2,-.6,6];
 const z=-.9;
 const olive=0x657548, gold=0xe4a84e, plum=0x70518e;
@@ -14,7 +14,7 @@ const number=new Intl.NumberFormat('tr-TR');
 export function buildBackboneView(scene,d) {
   const root=new THREE.Group(),detail=new THREE.Group(),overview=new THREE.Group();
   root.name='O12 / O28 · CNN backbone';
-  root.position.set(BACKBONE_TARGET[0],0,BACKBONE_TARGET[2]);
+  root.position.set(BACKBONE_TARGET[0],0,BACKBONE_TARGET[2]-1.8);
   root.add(detail,overview);
   scene.add(root);
   const resources=[],labels=[];
@@ -29,13 +29,6 @@ export function buildBackboneView(scene,d) {
     resources.push(line.geometry,line.material);
     return line;
   }
-  const route=points=>points.map(([x,y,z])=>[x-BACKBONE_TARGET[0],y,z-BACKBONE_TARGET[2]]);
-  const inlet=route([[-25.15,-.29,7.75],[-24.01,-.31,7.75],[-24.01,-.66,-12.7],
-    [-36.3,-.66,-17.9],[-42,-.66,-17.9],[-42,-.66,-27],[-41.35,-.22,-27]]);
-  const theta=route([[47.18,-.35,8.96],[50.7,-.68,8.96],[50.7,-.68,-33.1],[-14.9,-.68,-33.1],[-16.25,-.24,-33.1]]);
-  const links=[{points:inlet,hex:color.data},{points:theta,hex:color.weight}].map(({points,hex})=>({
-    guide:wire(root,points,hex,true),active:wire(root,points,hex),
-  }));
   box(root,0,-.64,0,25.4,.24,14.1,color.graphite);
   box(root,0,-.49,0,25.2,.09,13.9,color.stone);
   box(root,0,-.40,0,25,.075,13.7,color.paper);
@@ -64,6 +57,59 @@ export function buildBackboneView(scene,d) {
   const rfPatch=box(detail,10.57,.035,4.74,1.1,.07,1.1,olive);
   const rfLabel=label(detail,10.62,6.27,4.2,.53);
   const rfBeam=d.beam(detail,olive,.065);
+
+  const transform=new THREE.Group();
+  transform.position.set(0,0,3.95);
+  detail.add(transform);
+  const shapesBefore=box(transform,-7.3,.24,0,3.15,.48,.99,color.dataPale);
+  const operator=box(transform,0,.27,0,3.4,.54,1.05,plum);
+  const shapesAfter=box(transform,7.3,.24,0,3.15,.48,.99,color.resultPale);
+  const carrier=box(transform,-5.55,.58,0,.25,.25,.25,gold);
+  wire(transform,[[-5.55,.12,0],[-1.9,.12,0],[1.9,.12,0],[5.55,.12,0]],olive);
+  const beforeText=label(transform,-7.3,1.06,6.85,.55);
+  const opText=label(transform,0,1.06,6.85,.6);
+  const afterText=label(transform,7.3,1.06,6.85,.55);
+  const transformMaps=[shapesBefore,shapesAfter].map(()=>{
+    const material=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+    const plane=new THREE.Mesh(d.panelGeometry,material);
+    plane.rotation.x=-Math.PI/2;
+    transform.add(plane);
+    resources.push(material);
+    return {plane,key:null,texture:null};
+  });
+  function setTensor(volume,sample,n,c){
+    const [base,overlay]=volume;
+    const [,channels,h,w]=sample.shape;
+    base.scale.set(1.45+1.9*w/64,.20+.82*channels/64,.46+.95*h/64);
+    base.position.y=base.scale.y/2;
+    const {plane}=overlay;
+    plane.position.set(base.position.x,base.scale.y+.015,0);
+    plane.scale.set(base.scale.x,base.scale.z,1);
+    if(overlay.key?.sample===sample&&overlay.key.n===n&&overlay.key.c===c)return;
+    const start=(n*channels+c)*h*w;
+    const channel=sample.values.slice(start,start+h*w);
+    const max=channel.reduce((limit,value)=>Math.max(limit,Math.abs(value)),.001);
+    const bytes=new Uint8Array(h*w*4);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const value=channel[y*w+x]/max,offset=((h-1-y)*w+x)*4;
+      const shade=value<0?[116,79,158]:[195,89,38];
+      for(let k=0;k<3;k++)bytes[offset+k]=238+(shade[k]-238)*Math.abs(value);
+      bytes[offset+3]=255;
+    }
+    overlay.texture?.dispose();
+    const texture=new THREE.DataTexture(bytes,w,h);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.needsUpdate=true;
+    plane.material.map=texture;
+    plane.material.needsUpdate=true;
+    overlay.texture=texture;
+    overlay.key={sample,n,c};
+  }
+  function animate(progress){
+    if(!transform.visible)return;
+    carrier.position.x=-5.55+11.1*progress;
+    carrier.visible=progress>0&&progress<1;
+  }
 
   function makeStack(x,i) {
     const size=[4.74,4.22,3.65][i];
@@ -114,13 +160,23 @@ export function buildBackboneView(scene,d) {
     const plan=result?.plan;
     const probe=plan?backboneProbe(frame):null;
     const blocked=!!error;
+    const layer=blocked?null:backboneLayerProbe(frame);
+    transform.visible=!!layer;
+    if(layer){
+      const after=layer.output;
+      const [n,c]=layer.coord;
+      const inlet=layer.window?.channels[0]?.channel??Math.min(c,layer.input.shape[1]-1);
+      setTensor([shapesBefore,transformMaps[0]],layer.input,n,inlet);
+      setTensor([shapesAfter,transformMaps[1]],after,n,c);
+      operator.material=d.solid(layer.op_id==='O10'?olive:plum);
+      beforeText.setText('Giriş C'+inlet+' · '+shape(layer.input.shape));
+      opText.setText(layer.name+' · ['+layer.coord.slice(1).join(', ')+']');
+      afterText.setText('Çıkış C'+c+' · '+shape(after.shape)+' = '+val(layer.value));
+      animate(0);
+    }
     total.setText(plan?number.format(plan.parameters)+' θ · '+number.format(plan.macs)+' MAC':'O12 · Plan bekliyor');
     input.setText('L017 · '+(result?.rgb&&!blocked?result.rgb.snapshot_id:'O27 batch.X'));
     thetaLabel.setText('L025 · '+(result?.init&&!blocked?result.init.snapshot_id:'O13 θ'));
-    links.forEach(({guide,active},i)=>{
-      active.visible=!blocked&&!frame.historical&&!!(i===0?result?.rgb:result?.init);
-      guide.visible=!active.visible;
-    });
     const forwardReady=!blocked&&['head','publish'].includes(snapshot.type)&&!!result?.forward;
     terminalLabel.setText('GAP 64 → O07');
     endVector.setText(forwardReady?'logit · '+val(result.forward.heads[probe.address.n].logits[0]):'NC → 3');
@@ -136,7 +192,7 @@ export function buildBackboneView(scene,d) {
     residualLabel.setText(residual?(result.residual.projection?'P(x) · 1×1':'x · Özdeş')+' → ⊕ → ['+result.residual.values.map(val).join(', ')+']':'');
     const compare=snapshot.type==='comparison'&&!blocked;
     costs.forEach(({block,text},i)=>{
-      block.visible=!blocked&&!residual;
+      block.visible=!blocked&&!residual&&!layer;
       const labelValue=compare?[result.comparison.standard,result.comparison.depthwise,result.comparison.pointwise][i]:
         plan?.blocks[i].macs;
       block.scale.y=.08+(labelValue??0)/(compare?result.comparison.standard:plan?.macs??1)*2.3;
@@ -146,7 +202,7 @@ export function buildBackboneView(scene,d) {
     shapes=plan?.blocks.map(block=>block.output);
     caption.setText(blocked?'Q01 · '+error:probe?'NCHW ['+probe.coord.join(', ')+'] · '+
       (probe.value===undefined?'RF seçimi':('Değer '+val(probe.value)+' · '+probe.cache.revision)):'');
-    rfBase.visible=rfPatch.visible=!!probe&&!blocked&&!compare;
+    rfBase.visible=rfPatch.visible=!!probe&&!blocked&&!compare&&!layer;
     rfLabel.setText(rfBase.visible?'RF '+probe.rf.input.realCount+'/'+probe.rf.input.theoreticalCount:'');
     if (rfBase.visible) {
       const [[h0,h1],[w0,w1]]=probe.rf.input.reached.map(axis=>[axis[0],axis.at(-1)+1]);
@@ -196,7 +252,7 @@ export function buildBackboneView(scene,d) {
     overview.visible=!visible;
   }
   detailAt(false);
-  return {paint,detailAt,animate(){},
+  return {paint,detailAt,animate,
     targets:()=>near&&shapes?volumeFrames.map(row=>row.plate):[],
     hit({object,uv}) {
       const block=object.userData.block;
@@ -209,6 +265,7 @@ export function buildBackboneView(scene,d) {
         stack.dispose();plate.material.dispose();texture?.dispose();
       }
       labels.forEach(({mesh})=>{mesh.material.map.dispose();mesh.material.dispose();});
+      transformMaps.forEach(item=>item.texture?.dispose());
       resources.forEach(item=>item.dispose());
       root.removeFromParent();
     },

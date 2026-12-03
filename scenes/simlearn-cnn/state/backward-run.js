@@ -17,9 +17,10 @@ function microBackward(port) {
   if (port.weight_version!==before||!affine||affine.weightVersion!==before||port.shape.join()!=='1,3') {
     throw new BackwardInputError('S07 L041 ve L039 aynı forward ağırlık sürümünde olmalı.');
   }
-  const engine=microConvolution();
-  const activation=activateTensor({shape:engine.shape,values:Array.from(engine.evaluate())},'relu');
-  const gap=spatialPool(activation,{kind:'gap'});
+  const cache=port.forward.micro_cache;
+  const engine=cache?.engine??microConvolution();
+  const activation=cache?.activation??activateTensor({shape:engine.shape,values:Array.from(engine.evaluate())},'relu');
+  const gap=cache?.gap??spatialPool(activation,{kind:'gap'});
   if (!affine.features.every((value,i)=>value===gap.values[i])) {
     throw new BackwardInputError('L041 · GAP ve dense aynı ileri cache’ten gelmeli.');
   }

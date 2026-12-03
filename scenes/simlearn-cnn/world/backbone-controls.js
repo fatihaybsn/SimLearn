@@ -1,4 +1,4 @@
-import { backboneDefaults, backboneProbe } from '../state/backbone-run.js';
+import { backboneDefaults, backboneLayerProbe, backboneProbe } from '../state/backbone-run.js';
 import { valueText as val } from './design.js';
 
 const vector=xs=>'['+xs.map(val).join(', ')+']';
@@ -29,6 +29,15 @@ export function backboneReadout(frame) {
           'Özdeş kestirme · Aynı NCHW şekli · Aktivasyon öncesi');
     case 'input':
       return emit('L017 · NCHW '+shape(rgb.batch.X.shape),source+' · '+rgb.batch.sample_refs.map(x=>x.sample_id).join(', '));
+    case 'layer': {
+      const layer=backboneLayerProbe(frame);
+      const tap=layer.window?.channels[0]?.terms[0];
+      const detail=tap?'X '+val(tap.x)+' × K '+val(tap.k)+' · toplam '+val(layer.value):
+        layer.pool?'Pencere kazananı ['+layer.pool.winner.hw.join(', ')+']':
+        layer.cell?'x '+val(layer.cell.x??layer.cell.z)+' → '+val(layer.value):'Aynı örnek ve ağırlık sürümü';
+      return emit('Blok '+(layer.block+1)+' · '+layer.name+' · '+shape(layer.input.shape)+' → '+shape(layer.output.shape),
+        layer.sample.sample_id+' · ['+layer.coord.join(', ')+'] = '+val(layer.value)+' · '+detail);
+    }
     case 'block': {
       const {coord,cache,value,rf}=probe;
       const stats=rf.input.realCount+'/'+rf.input.theoreticalCount+' giriş konumu';

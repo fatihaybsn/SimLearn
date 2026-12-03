@@ -34,12 +34,12 @@ export function buildLossView(scene,d) {
   label(root,-4,-4.95,7.61,1.04,'CNN / Karar ve kayıp');
   const title=label(root,3.64,-4.93,7.34,.62);
   const io=label(root,2.8,-4.17,8.35,.53);
-  const headLink=[[-6.75,-.3,5.52],[-6.75,-.62,6.15],[5.27,-.62,6.15],[5.27,-.41,10.10]];
+  const headLink=[[-8.05,-.32,4.55],[-6.75,-.30,4.55],[-6.75,-.30,3.92]];
   wire(headLink,color.data,true);
   const inlet=wire(headLink,color.data);
-  const backboneLink=[[-51.46,.2,-14.6],[-49.0,-.61,-16.4],[-9.35,-.61,-16.4],[-9.35,-.61,-4.55],[-8.05,-.32,-4.55]];
+  const backboneLink=[[-8.05,-.32,-4.55],[-6.75,-.32,-4.55],[-6.75,-.32,-3.92]];
   const backboneInlet=wire(backboneLink,color.data);
-  const gradientLink=[[7.85,-.27,2.6],[10.05,-.62,2.6],[10.05,-.62,39.75],[-12.2,-.62,39.75],[-12.2,-.62,33.9]];
+  const gradientLink=[[7.20,-.28,2.6],[7.85,-.27,2.6],[8.10,-.31,3.18]];
   wire(gradientLink,color.weight,true);
   const outlet=wire(gradientLink,color.weight);
   const rows=new THREE.Group(),measure=new THREE.Group();
@@ -94,13 +94,15 @@ export function buildLossView(scene,d) {
         const values=stage>=i+1?vectors[i]:null;
         foot.setText(values?(i===1?'◆ '+classNames[row.prediction]:''):
           i===2&&!row.target?'Etiketsiz':i===3&&!result.dlogits?'Eval / Karar':'Bekleniyor');
+        const available=i<2||i===2&&!!row.target||i===3&&!!result.dlogits;
         bars.forEach(({bar,plinth,text,k:klass})=>{
+          plinth.visible=available;
           const value=values?.[klass];
           bar.visible=value!==undefined;
           const selected=klass===k;
           plinth.material=d.solid(selected?0xe6aa57:0xc5b4a0);
           text.setText(bar.visible?val(value):'',selected?'#432514':'#fff9ee');
-          targets.push(plinth);
+          if(available)targets.push(plinth);
           if (!bar.visible) return;
           targets.push(bar);
           const height=.15+Math.min(1.26,Math.abs(value)/(i===0?firstScale:1)*1.12);
@@ -110,9 +112,12 @@ export function buildLossView(scene,d) {
           text.mesh.position.y=y+height+.015;
         });
         const link=edge[i];
-        const end=Math.min(i+1,slots.length-1);
+        const end=i===0?1:3;
         const z=-1.89+1.83*k;
-        link.join(new THREE.Vector3(stageX[i]+1.09,y,z),new THREE.Vector3(stageX[end]-1.09,y,z),i<stage-1?1:0);
+        const visible=i===0?stage>=2:i<3&&gradientReady;
+        const offset=i===1?-.56:0;
+        link.join(new THREE.Vector3(stageX[i]+1.09,y,z+offset),
+          new THREE.Vector3(stageX[end]-1.09,y,z+offset),Number(visible));
       });
       summary.setText(['loss','reduce','gradient','publish'].includes(snapshot.type)&&row.target?
         'Örnek '+sample+' · CE '+val(row.loss)+' · '+(gradientReady?'L039 / Ters geçiş':'Örnek kaybı'):

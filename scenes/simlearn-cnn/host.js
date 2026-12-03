@@ -9,22 +9,22 @@ const sections = {
   'Veri kökeni':'intake',
   'Gruplu bölme':'split',
   'RGB ve tensör':'rgb',
+  'Mini-batch':'training',
+  'CNN topolojisi':'backbone',
   Konvolüsyon:'convolution',
   BatchNorm:'bn',
   'Nöron ve aktivasyon':'neuron',
   'Pooling ve alıcı alan':'pooling',
-  'CNN topolojisi':'backbone',
   'Karar ve kayıp':'loss',
   'Geri yayılım':'backward',
   'Optimizer ve LR':'optimizer',
-  'Mini-batch':'training',
-  'Sınıf dengesizliği':'imbalance',
   Doğrulama:'validation',
   Checkpoint:'checkpoint',
-  Kalibrasyon:'calibration',
   'Kilitli test':'inference',
   Metrikler:'metrics',
   'Hata dilimleri':'errors',
+  Kalibrasyon:'calibration',
+  'Sınıf dengesizliği':'imbalance',
   'Canlı CNN':'live',
   ResNet18:'transfer',
 };
@@ -33,7 +33,7 @@ const sectionPrompt = 'Bölüm seç…';
 export function params() {
   return [{ type:'card', title:'SimLearn bölümleri', children:[
     { type:'select', key:'section', label:'Bölüme git', options:[sectionPrompt,...Object.keys(sections)], default:sectionPrompt },
-    { type:'note', text:'İlk deneme için Konvolüsyon’u seç. Duraklat, ardından sahnenin altındaki Tek adım düğmesine bas. Ayrıntı için 3B sahnedeki bir çıkış hücresine tıkla.' },
+    { type:'note', text:'Pikselden karara gitmek için sahnenin altındaki Ana akış menüsünden S02’yi başlat. Bir çıkış hazır olduğunda Sonraki bölüme aktar açılır.' },
   ] }];
 }
 

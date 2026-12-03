@@ -55,12 +55,10 @@ export function buildPoolingView(scene,d) {
     block(overview,x,-.18,-.18,w,.49,7.29,tint);
     block(root,x,-.421,-.05,w,.035,11.6,0xeee4d5);
   }
-  const pathPoints=[[25.05,.02,7.73],[24.52,-.305,7.73],[24.52,-.313,1.8],[24.57,-.320,-17.6],[24.67,-.320,-20.7]];
-  const edge=pathPoints.map(([x,y,z])=>[x-originX,y,z-originZ]);
-  trace(root,edge,teal,true);
-  const route=trace(root,[...edge,[12.20,-.367,6.09],[-10.92,-.367,6.09],[-10.92,-.329,2.73]],teal);
-  const gapRoute=trace(root,[[-3.45,-.266,2.63],[-3.45,-.349,5.86],[12.67,-.35,5.86],
-    [24.99-originX,-.324,5.86],[24.99-originX,-.324,6.15-originZ],[26.08-originX,-.324,6.15-originZ]],gold);
+  const inlet=[[12.20,-.367,6.09],[-10.92,-.367,6.09],[-10.92,-.329,2.73]];
+  trace(root,inlet,teal,true);
+  const route=trace(root,inlet,teal);
+  const gapRoute=trace(root,[[-3.45,-.266,2.63],[-3.45,-.349,5.86],[12.67,-.35,5.86]],gold);
   const outlet=block(root,11.93,-.279,1.21,.33,.20,.39,teal);
   const wait=label(detail,-5.9,.10,11.4,.66);
 

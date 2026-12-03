@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stationCenters, flowCorridors } from './station-layout.js';
 import { color } from './design.js';
 
 export function buildLayout(scene, d) {
@@ -10,20 +11,37 @@ export function buildLayout(scene, d) {
   const edge = new THREE.DirectionalLight(0xf2eaff, 0.48);
   edge.position.set(20, 12, -20);
   scene.add(fill, sun, edge);
-  d.box(scene, [0, -1.08, -3], [145, 0.35, 79], color.paper);
+  d.box(scene, [3, -1.08, -1], [205, 0.35, 131], color.paper);
 
   const plan = new THREE.Group();
   plan.name = 'Sistem yerleşimi';
   scene.add(plan);
   const floorLines = [];
-  for (let x = -66; x <= 70; x += 4) floorLines.push(x, -0.88, -39, x, -0.88, 33);
-  for (let z = -39; z <= 33; z += 4) floorLines.push(-66, -0.88, z, 70, -0.88, z);
+  for (let x = -96; x <= 102; x += 4) floorLines.push(x, -0.88, -64, x, -0.88, 64);
+  for (let z = -64; z <= 64; z += 4) floorLines.push(-96, -0.88, z, 102, -0.88, z);
   const marks = new THREE.BufferGeometry();
   marks.setAttribute('position', new THREE.Float32BufferAttribute(floorLines, 3));
   plan.add(new THREE.LineSegments(marks, new THREE.LineBasicMaterial({ color: 0xd7ccbd })));
 
 
-  d.segmented(plan,[[-39.8,-0.11,13.6],[-38.9,-0.24,13.6],[-38.6,-0.28,14.7]],color.result,true);
+  for (const [index,row] of flowCorridors.entries()) {
+    const shade=[color.data,color.weight,color.result,color.rail][index];
+    d.box(plan,[-47,-.84,row.z],[93,.035,.19],shade);
+
+  }
+  for(const [from,to,kind] of [
+    ['intake','split','data'],['split','training','data'],['training','rgb','data'],['rgb','backbone','data'],
+    ['backbone','loss','data'],['convolution','bn','data'],['bn','neuron','data'],['neuron','pooling','data'],
+    ['loss','backward','weight'],['backward','optimizer','weight'],['validation','checkpoint','result'],
+    ['checkpoint','inference','result'],['inference','metrics','result'],['metrics','errors','result'],
+  ]){
+    const [x,z]=stationCenters[from], [a,b]=stationCenters[to];
+    d.segmented(plan,[[x,-.73,z],[a,-.73,b]],color[kind],true);
+  }
+
+  d.segmented(plan,[[91,-.63,3],[101,-.63,3],[101,-.63,-9],[-74,-.63,-9],[-74,-.63,3]],color.weight,true);
+  d.segmented(plan,[[39,-.63,37],[39,-.63,20],[65,-.63,20],[65,-.63,3]],color.weight,true);
+  d.segmented(plan,[[15,-.63,-27],[15,-.63,-37],[73,-.63,-37],[73,-.63,-27]],color.result,true);
 
   const stage = new THREE.Group();
   stage.name = 'CNN / O09';
@@ -45,10 +63,6 @@ export function buildLayout(scene, d) {
   const right = [23.5,-0.22,0];
   d.box(stage, left, [0.55,0.22,0.55], color.data);
   d.box(stage, right, [0.55,0.22,0.55], color.result);
-  d.segmented(plan, [[-24,-0.23,0],left], color.data, true);
-  d.segmented(plan, [right,[25.4,-0.23,0]], color.result, true);
-  d.box(plan,[25.4,-0.25,0],[0.18,0.20,0.70],color.result);
-  d.inscription(plan,[26.4,-0.75,1.4],4.2,0.85,{ text:'O08 · Aktivasyon', ink:'#505834', font:'700 66px Arial' });
   d.inscription(stage, [-18.6,-0.34,9.75], 8.1, 0.75, { text: 'L018 · batch.X', font: '700 80px Arial' });
   d.inscription(stage, [18.7,-0.34,9.75], 8.35, 0.75, { text: 'L029 · fwd.conv → O08', font: '700 80px Arial' });
 

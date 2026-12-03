@@ -243,6 +243,17 @@ Aynı Chromium/SwiftShader oturumunda 1046×768 sahne alanı ve 120 kareyle gene
 
 [Genel 3B görünüm](tests/evidence/nihai-genel.png) · [L027 bağlantısı](tests/evidence/nihai-baglanti.png) · [G07 BatchNorm](tests/evidence/nihai-batchnorm.png) · [S10 kilitli test](tests/evidence/nihai-test.png) · [960×720 görünüm](tests/evidence/nihai-960.png) · [Tarayıcı test komutu](tests/browser/system.mjs).
 
+### Uçtan uca süreç rotaları
+
+03.12.2026 · Aynı 3B sahneye **Ana akış**, **Akışı başlat**, **Sonraki bölüme aktar** ve **Serbest incele** eklendi. Dört koridorda veri hazırlığı/ileri, katman ve öğrenme geri dönüşü, val/test/rapor ve yan dallar yer alır. Serbest gezinin yanı sıra yayın kapısı, sürüm, örnek kimliği ve giriş/işlem/çıkış okunur.
+
+- **S02/S06 · L017/L027/L028/L031/L038** · O27 tensörü O28’e bağlanır. Conv, BN, ReLU ve pooling ayrı O adımlarında gerçek giriş/çıkış şekli ve kanal yüzeyini gösterir. GAP ve logitler aynı örneğe bağlı. Seçilen piksel resize örneklemiyle eşleştirildi. O14 etiketsiz kararı tamamlar.
+- **S07 · L029/L031/L033/L038/L039/L043/L045** · Kaynak işaretçisindeki örnek konvolüsyon, aktivasyon, GAP ve logit boyunca izlenir. O16 aynı ileri geçiş cache’ini kullanır. O17 commit’inden sonra aynı girdide CE 1,6134 → 1,0418.
+- **S01/S10 · V01/V04/V05/V06** · Manifest → aynı gruplu bölme → train planı. Yerel RGB için gerçek train kare kapısı. Val seçimi → E07/E08/E09 → aynı parmak izli test satırları, metrik ve hata kaydı. Bağımsız kalibrasyon ve transfer kendi bölgelerinde.
+- **Doğrulama** · Node 129/129 ve Scenie 4/4. `npm run test:flow` ile Chromium’da dört rota, yayın kapıları ve aktarım kimlikleri. S02 gerçek kanal izinin ve S07 ileri/geri cache kimliğinin regresyon testleri eklendi. Sistem tarayıcı testinde 21 bölüm, 960/1366/1920 px, kamera ve yeniden açılış geçti. 1046×768 SwiftShader genel görünümünde 120 karede 12,2 FPS ölçüldü. G22/G23 saha onayı bekliyor.
+
+[Genel akış](tests/evidence/akis-genel.png) · [CNN katman adımı](tests/evidence/akis-katman.png) · [Aynı karenin sınıf kararı](tests/evidence/akis-karar.png)
+
 ### Devam noktası
 
 - `simlearn/remaining-stages` dalında G01–G21 tamamlandı. G22, AÇ01 onaylı gerçek parça görüntüleri, etiketli manifest, çekim metadata/izin ve ayrık fiziksel gruplar gelince başlayabilir. Aynı veri/split üzerinde G22 scratch koşusu sonrası G23 ResNet18 kıyasına geç. Resmi ağırlığı `SIMLEARN_RESNET18_WEIGHTS` ile yerel CPU köprüsüne bağla.

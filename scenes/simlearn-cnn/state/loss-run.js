@@ -105,7 +105,7 @@ export function createLossRun(getHead=()=>null,getBackbone=()=>null,getWeights=(
     const snapshot=active.history[active.latest];
     if (snapshot.state!=='Q08'||stale()) return null;
     const {result}=active;
-    return freeze({...snapshot,id:'loss',total:result.total,probabilities:result.rows?freeze(result.rows.map(row=>row.probabilities)):null,
+    return freeze({...snapshot,id:'loss',sample_id:result.port?.sample_id??result.port?.sample_refs?.[0]?.sample_id??null,total:result.total,probabilities:result.rows?freeze(result.rows.map(row=>row.probabilities)):null,
       predictions:result.predictions??null,rows:result.rows});
   }
   function gradientPort() {
